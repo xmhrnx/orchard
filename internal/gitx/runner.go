@@ -70,7 +70,10 @@ func runBytes(ctx context.Context, dir string, stdin *strings.Reader, args ...st
 func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, Binary, args...)
 	cmd.Dir = dir
+	// Hooks, credential helpers and git-filter-repo are found through
+	// PATH, which a desktop app may lack.
 	cmd.Env = append(os.Environ(),
+		"PATH="+tools.SearchPath(),
 		"GIT_TERMINAL_PROMPT=0",
 		"GIT_OPTIONAL_LOCKS=0",
 		"FILTER_BRANCH_SQUELCH_WARNING=1",
@@ -82,7 +85,7 @@ func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
 
 // Available reports whether the git executable can be run.
 func Available() bool {
-	_, err := exec.LookPath(Binary)
+	_, err := tools.Find(Binary)
 	return err == nil
 }
 

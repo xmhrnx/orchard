@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"orchard/internal/tools"
 )
 
 // ErrNeedsFilterRepo is returned for rewrites only git-filter-repo can do.
@@ -16,7 +17,7 @@ var ErrNeedsFilterRepo = errors.New("this rewrite needs git-filter-repo (https:/
 // HasFilterRepo reports whether git-filter-repo is installed. It is far
 // faster and safer than filter-branch, so rewrites prefer it.
 func HasFilterRepo() bool {
-	_, err := exec.LookPath("git-filter-repo")
+	_, err := tools.Find("git-filter-repo")
 	return err == nil
 }
 

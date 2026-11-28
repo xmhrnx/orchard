@@ -11,8 +11,8 @@ import (
 )
 
 // extraDirs are where developer tools often live but a desktop app's
-// PATH may not reach: apps launched from the Dock or Start menu don't
-// read the shell profile that adds them.
+// PATH may not reach: apps launched from the Dock, Finder or Start menu
+// don't read the shell profile that adds them.
 func extraDirs() []string {
 	home, _ := os.UserHomeDir()
 	dirs := []string{filepath.Join(home, "go", "bin")}
@@ -21,43 +21,51 @@ func extraDirs() []string {
 	}
 	switch runtime.GOOS {
 	case "darwin":
-		dirs = append(dirs, "/opt/homebrew/bin", "/usr/local/bin", "/usr/local/go/bin", filepath.Join(home, ".bun", "bin"))
+		dirs = append(dirs, filepath.Join(home, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin",
+			"/usr/local/go/bin", filepath.Join(home, ".bun", "bin"))
 	case "linux":
-		dirs = append(dirs, "/usr/local/go/bin", "/usr/local/bin", filepath.Join(home, ".local", "bin"), filepath.Join(home, ".bun", "bin"))
+		dirs = append(dirs, filepath.Join(home, ".local", "bin"), "/usr/local/go/bin", "/usr/local/bin",
+			filepath.Join(home, ".bun", "bin"))
 	case "windows":
 		dirs = append(dirs, `C:\Program Files\Go\bin`, `C:\Program Files\nodejs`, filepath.Join(os.Getenv("APPDATA"), "npm"))
 	}
 	return dirs
 }
 
-// SearchPath is PATH with the usual tool folders added, for children.
+// SearchPath is where Orchard looks for tools, and the PATH it gives the
+// commands it runs: the login shell's PATH first, so a tool resolves as
+// it does in a terminal, then the app's own PATH, then the usual
+// install folders.
 func SearchPath() string {
-	parts := filepath.SplitList(os.Getenv("PATH"))
+	var parts []string
 	seen := map[string]bool{}
-	for _, p := range parts {
-		seen[p] = true
-	}
-	for _, d := range extraDirs() {
-		if !seen[d] {
-			parts = append(parts, d)
+	add := func(dirs []string) {
+		for _, d := range dirs {
+			if d != "" && !seen[d] {
+				seen[d] = true
+				parts = append(parts, d)
+			}
 		}
 	}
+	add(loginShellPath())
+	add(filepath.SplitList(os.Getenv("PATH")))
+	add(extraDirs())
 	return strings.Join(parts, string(os.PathListSeparator))
 }
 
 // Find locates a program on SearchPath.
 func Find(name string) (string, error) {
-	if p, err := exec.LookPath(name); err == nil {
-		return p, nil
-	}
 	exts := []string{""}
 	if runtime.GOOS == "windows" {
+		if p, err := exec.LookPath(name); err == nil {
+			return p, nil
+		}
 		exts = []string{".exe", ".cmd", ".bat"}
 	}
 	for _, dir := range filepath.SplitList(SearchPath()) {
 		for _, ext := range exts {
 			p := filepath.Join(dir, name+ext)
-			if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			if info, err := os.Stat(p); err == nil && !info.IsDir() && (runtime.GOOS == "windows" || info.Mode()&0o111 != 0) {
 				return p, nil
 			}
 		}

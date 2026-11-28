@@ -152,6 +152,7 @@ func (r *Runner) runStep(t *Task, step project.Command) error {
 		if hint := project.InstallHint(step.Args[0]); hint != "" {
 			t.append(Line{Text: hint, Info: true})
 		}
+		t.append(Line{Text: "Looked in: " + strings.ReplaceAll(tools.SearchPath(), string(os.PathListSeparator), "  "), Info: true})
 		return err
 	}
 	// Which program ran matters: an app started from the desktop can see
