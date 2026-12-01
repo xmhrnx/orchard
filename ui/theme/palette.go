@@ -4,39 +4,40 @@ package theme
 
 import "github.com/xmhrnx/giode"
 
-// darkPalette is "night orchard": deep forest surfaces, jade growth
-// and amber fruit.
+// darkPalette is "night orchard": warm charcoal surfaces and honey,
+// the colour of the fruit on the icon. Success is a soft blue, not
+// green, which also reads well for colour-blind people.
 var darkPalette = giode.Palette{
-	Primary:    "#1F9D74",
-	Secondary:  "#23B183",
-	Background: "#080C0B",
-	Surface:    "#111816",
-	Text:       "#E7EFEC",
-	Border:     "#22302B",
-	OnPrimary:  "#FFFFFF",
-	Muted:      "#8A9C95",
-	Accent:     "#F5B54A",
-	Success:    "#23B183",
-	Warning:    "#F5B54A",
-	Danger:     "#F87171",
-	Info:       "#60A5FA",
+	Primary:    "#E8A33D",
+	Secondary:  "#F2BC62",
+	Background: "#0D0C0B",
+	Surface:    "#161513",
+	Text:       "#ECEAE6",
+	Border:     "#2A2825",
+	OnPrimary:  "#1A1206",
+	Muted:      "#9A958D",
+	Accent:     "#E0B871",
+	Success:    "#7AA7F0",
+	Warning:    "#F08452",
+	Danger:     "#F06A6A",
+	Info:       "#A792F5",
 }
 
-// lightPalette is "morning orchard": parchment, deep leaves and honey.
+// lightPalette is "morning orchard": parchment and deep honey.
 var lightPalette = giode.Palette{
-	Primary:    "#0E9F6E",
-	Secondary:  "#0F766E",
-	Background: "#F4F2EC",
+	Primary:    "#B97814",
+	Secondary:  "#CF8E26",
+	Background: "#F5F3EF",
 	Surface:    "#FFFFFF",
-	Text:       "#14201B",
-	Border:     "#DCD8CC",
+	Text:       "#1C1915",
+	Border:     "#DDD8CF",
 	OnPrimary:  "#FFFFFF",
-	Muted:      "#66766F",
-	Accent:     "#C77A0A",
-	Success:    "#0E9F6E",
-	Warning:    "#C77A0A",
-	Danger:     "#DC2626",
-	Info:       "#2563EB",
+	Muted:      "#6F6A62",
+	Accent:     "#A8761F",
+	Success:    "#2F6FD6",
+	Warning:    "#D2601E",
+	Danger:     "#D23C3C",
+	Info:       "#7C5CD6",
 }
 
 // Install registers Orchard's palettes for both modes.

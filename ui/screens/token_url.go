@@ -44,7 +44,7 @@ func kindTint(k forge.Kind) string {
 	case forge.GitLab:
 		return "#FC6D26"
 	case forge.Gitea:
-		return "#609926"
+		return "theme.muted"
 	case forge.Bitbucket:
 		return "#2684FF"
 	}

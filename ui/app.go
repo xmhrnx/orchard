@@ -49,6 +49,10 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	r.settings = screens.NewSettingsScreen(e, r.applyTheme)
 	r.stage = giode.Transition(giode.Raw(r.layoutPage), giode.Fade|giode.SlideUp, theme.Smooth, giode.EaseOut)
 	e.Nav.OnChange(r.navigated)
+	e.ConnectHost = func(host string) {
+		e.Nav.Open(env.PageAccounts)
+		r.accounts.ConnectFor(host)
+	}
 	return r
 }
 

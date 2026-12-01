@@ -10,14 +10,13 @@ import (
 // DefaultSettings are the preferences of a fresh install.
 func DefaultSettings() Settings {
 	return Settings{
-		Theme:            "dark",
-		Concurrency:      4,
-		CloneDir:         defaultCloneDir(),
-		PullStrategy:     gitx.PullFastForward,
-		AutoStash:        true,
-		AutoFetchMinutes: 15,
-		ScanDepth:        4,
-		GroupBy:          "host",
+		Theme:        "dark",
+		Concurrency:  4,
+		CloneDir:     defaultCloneDir(),
+		PullStrategy: gitx.PullFastForward,
+		AutoStash:    true,
+		ScanDepth:    4,
+		GroupBy:      "host",
 	}
 }
 

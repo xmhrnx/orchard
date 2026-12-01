@@ -26,6 +26,9 @@ func NewAccountsScreen(e *env.Env) *AccountsScreen {
 	return s
 }
 
+// ConnectFor opens the connect dialog for a host that refused git.
+func (s *AccountsScreen) ConnectFor(host string) { s.dialog.OpenFor(host) }
+
 func (s *AccountsScreen) remove(acc forge.Account) {
 	s.confirm.Ask("Disconnect "+acc.Username+"?", "The token is deleted from this computer. Repositories you cloned stay where they are.", "Disconnect", true, func() {
 		giode.AfterLayout(func() { s.env.Fail("Disconnecting", s.env.WS.RemoveAccount(acc.ID)) })

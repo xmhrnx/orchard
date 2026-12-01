@@ -121,6 +121,7 @@ func (w *Workspace) Refresh(ids ...string) {
 			w.post(func() {
 				if r := w.repos[id]; r != nil {
 					r.Status, r.Origin, r.Loaded = st, origin, true
+					w.creds.assign(r.Path, origin, w.state.Accounts)
 					if r.Busy == "" {
 						r.Err = err
 					}

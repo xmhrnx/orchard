@@ -5,8 +5,8 @@ import "github.com/xmhrnx/giode"
 // laneColors colour the commit graph's lanes; they read on both the
 // dark and light canvas.
 var laneColors = []giode.Color{
-	"#23B183", "#F5B54A", "#60A5FA", "#F472B6", "#A78BFA",
-	"#2DD4BF", "#FB923C", "#A3E635", "#F87171", "#38BDF8",
+	"#E8A33D", "#6FA0F2", "#B79CF7", "#F07B6E", "#F28FC5",
+	"#5BC2E7", "#D9B36C", "#F59E5B", "#9AA6F8", "#E58FA8",
 }
 
 // Lane returns the colour of graph lane colour index i.

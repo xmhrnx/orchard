@@ -21,6 +21,8 @@ func RepoStatus(r *core.RepoState) giode.Element {
 			giode.Text(r.Busy+"…", giode.Styles{FontSize: 12, Color: theme.Primary})))
 	case !r.Loaded:
 		pills = append(pills, giode.Text("Reading…", theme.Caption))
+	case r.AuthFailed:
+		pills = append(pills, Pill("lock", "Needs sign-in", theme.Warning, theme.AccentSoft))
 	case r.Err != nil:
 		pills = append(pills, Pill("alert", "Needs attention", theme.Danger, theme.DangerSoft))
 	}

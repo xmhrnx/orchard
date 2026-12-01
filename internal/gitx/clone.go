@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/base64"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,10 +18,9 @@ type CloneOptions struct {
 	Branch    string
 	Depth     int
 	Recursive bool
-	// AuthUser and AuthToken, when set, authenticate an HTTPS clone for
-	// this one command without writing the token into .git/config.
-	AuthUser  string
-	AuthToken string
+	// Auth, when set, authenticates an HTTPS clone for this one command
+	// without writing the token into .git/config.
+	Auth *Credential
 }
 
 // Progress is a step of a long-running git operation.
@@ -39,9 +37,8 @@ func Clone(ctx context.Context, opts CloneOptions, onProgress func(Progress)) er
 		return err
 	}
 	var args []string
-	if opts.AuthToken != "" {
-		cred := base64.StdEncoding.EncodeToString([]byte(opts.AuthUser + ":" + opts.AuthToken))
-		args = append(args, "-c", "http.extraHeader=Authorization: Basic "+cred)
+	if opts.Auth != nil {
+		args = append(args, opts.Auth.configArgs()...)
 	}
 	args = append(args, "clone", "--progress")
 	if opts.Branch != "" {

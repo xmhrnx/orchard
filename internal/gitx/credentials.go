@@ -1,0 +1,88 @@
+package gitx
+
+import (
+	"encoding/base64"
+	"strings"
+	"sync"
+)
+
+// Credential is a token git sends to one host over HTTPS.
+type Credential struct {
+	// Host is the host (and port, if any) the token belongs to; git
+	// sends it to that host only.
+	Host  string
+	User  string
+	Token string
+}
+
+// CredentialFunc returns the credential for the repository at dir, or
+// false when git should use its own configuration.
+type CredentialFunc func(dir string) (Credential, bool)
+
+var (
+	credMu      sync.RWMutex
+	credentials CredentialFunc
+)
+
+// SetCredentials installs where git commands get tokens from. The
+// workspace sets it once at start-up, from the connected accounts.
+func SetCredentials(fn CredentialFunc) {
+	credMu.Lock()
+	credentials = fn
+	credMu.Unlock()
+}
+
+func credentialFor(dir string) (Credential, bool) {
+	credMu.RLock()
+	fn := credentials
+	credMu.RUnlock()
+	if fn == nil || dir == "" {
+		return Credential{}, false
+	}
+	return fn(dir)
+}
+
+// configArgs are the "-c" options that make git authenticate to the
+// credential's host with it, for one command, without writing the
+// token anywhere. The header is scoped to the host's URL, so it never
+// reaches another server (a submodule elsewhere, a redirect).
+func (c Credential) configArgs() []string {
+	if c.Token == "" || c.Host == "" {
+		return nil
+	}
+	basic := base64.StdEncoding.EncodeToString([]byte(c.User + ":" + c.Token))
+	return []string{"-c", "http.https://" + c.Host + "/.extraHeader=Authorization: Basic " + basic}
+}
+
+// authErrorSigns are how git and hosting services word a refused login.
+var authErrorSigns = []string{
+	"authentication failed",
+	"could not read username",
+	"could not read password",
+	"terminal prompts disabled",
+	"access denied",
+	"http basic: access denied",
+	"the requested url returned error: 401",
+	"the requested url returned error: 403",
+	"permission denied (publickey",
+	"invalid username or password",
+	"you are not allowed to",
+}
+
+// IsAuthError reports whether git failed because the server wanted a
+// login it didn't get.
+func IsAuthError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	if ge, ok := err.(*Error); ok {
+		msg += " " + strings.ToLower(ge.Stderr)
+	}
+	for _, s := range authErrorSigns {
+		if strings.Contains(msg, s) {
+			return true
+		}
+	}
+	return false
+}

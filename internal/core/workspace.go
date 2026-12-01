@@ -32,7 +32,10 @@ type RepoState struct {
 	Loaded bool
 	Busy   string
 	Err    error
-	Synced time.Time
+	// AuthFailed is set when the host refused git for want of a login;
+	// background fetches skip the repository until a sign-in works.
+	AuthFailed bool
+	Synced     time.Time
 }
 
 // Workspace owns the tracked repositories. Its methods must be called on
@@ -43,6 +46,7 @@ type Workspace struct {
 	post   func(func())
 	store  *store.Store
 	vault  Vault
+	creds  *credentialStore
 	state  store.State
 	repos  map[string]*RepoState
 }
@@ -52,6 +56,8 @@ type Workspace struct {
 func New(post func(func()), st *store.Store, vault Vault) (*Workspace, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	w := &Workspace{ctx: ctx, cancel: cancel, post: post, store: st, vault: vault, repos: map[string]*RepoState{}}
+	w.creds = newCredentialStore(vault)
+	gitx.SetCredentials(w.creds.lookup)
 	state, err := st.Load()
 	w.state = state
 	for _, r := range state.Repos {

@@ -40,6 +40,8 @@ func (w *Workspace) AddAccount(kind forge.Kind, host, username, token string, do
 		w.post(func() {
 			if err == nil {
 				w.state.Accounts = append(w.state.Accounts, acc)
+				w.creds.remember(acc, token)
+				w.assignCredentials()
 				err = w.save()
 			}
 			done(err)
@@ -59,8 +61,10 @@ func (w *Workspace) RemoveAccount(id string) error {
 		kept = append(kept, a)
 	}
 	w.state.Accounts = kept
+	w.assignCredentials()
 	err := w.save()
 	if removed != nil {
+		w.creds.forget(removed.ID)
 		err = errors.Join(err, w.vault.Delete(removed.TokenKey()))
 	}
 	return err
@@ -85,4 +89,13 @@ func (w *Workspace) HostedRepo(r *RepoState) (forge.Account, string, bool) {
 	}
 	acc, ok := forge.MatchAccount(w.state.Accounts, loc)
 	return acc, loc.Repo, ok
+}
+
+// assignCredentials re-matches every repository with the accounts, after
+// one is added or removed, and lets refused repositories try again.
+func (w *Workspace) assignCredentials() {
+	for _, r := range w.repos {
+		w.creds.assign(r.Path, r.Origin, w.state.Accounts)
+		r.AuthFailed = false
+	}
 }

@@ -49,9 +49,23 @@ func NewAccountDialog(e *env.Env) *AccountDialog {
 }
 
 // Open shows an empty form.
-func (d *AccountDialog) Open() {
-	d.kind.SetSelected(0)
-	d.host.SetText(forge.DefaultHost(forge.GitHub))
+func (d *AccountDialog) Open() { d.OpenFor("") }
+
+// OpenFor shows the form for a host, guessing its service from the
+// name; a self-hosted server is most often GitLab.
+func (d *AccountDialog) OpenFor(host string) {
+	kind := forge.GitHub
+	if host != "" {
+		kind = guessKind(host)
+	} else {
+		host = forge.DefaultHost(kind)
+	}
+	for i, k := range forge.Kinds {
+		if k == kind {
+			d.kind.SetSelected(i)
+		}
+	}
+	d.host.SetText(host)
 	d.username.SetText("")
 	d.token.SetText("")
 	d.connect.Loading(false)
@@ -93,3 +107,17 @@ func (d *AccountDialog) content() giode.Element {
 
 // Layout draws the dialog.
 func (d *AccountDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }
+
+// guessKind picks the likely service of a host.
+func guessKind(host string) forge.Kind {
+	h := strings.ToLower(host)
+	switch {
+	case strings.Contains(h, "github"):
+		return forge.GitHub
+	case strings.Contains(h, "bitbucket"):
+		return forge.Bitbucket
+	case strings.Contains(h, "gitea"), strings.Contains(h, "forgejo"), strings.Contains(h, "codeberg"):
+		return forge.Gitea
+	}
+	return forge.GitLab
+}

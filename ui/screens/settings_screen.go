@@ -57,8 +57,8 @@ func NewSettingsScreen(e *env.Env, setDark func(bool)) *SettingsScreen {
 	s.preferSSH.SetChecked(cur.PreferSSH)
 	s.concurrency = giode.Input.Number(float64(cur.Concurrency)).Range(1, 16).Step(1).Decimals(0).
 		OnChange(func(v float64) { set(func(st *store.Settings) { st.Concurrency = int(v) }) })
-	s.autoFetch = giode.Input.Number(float64(cur.AutoFetchMinutes)).Range(0, 240).Step(5).Decimals(0).
-		OnChange(func(v float64) { set(func(st *store.Settings) { st.AutoFetchMinutes = int(v) }) })
+	s.autoFetch = giode.Input.Number(float64(cur.BackgroundFetchMinutes)).Range(0, 240).Step(5).Decimals(0).
+		OnChange(func(v float64) { set(func(st *store.Settings) { st.BackgroundFetchMinutes = int(v) }) })
 	s.scanDepth = giode.Input.Number(float64(cur.ScanDepth)).Range(1, 10).Step(1).Decimals(0).
 		OnChange(func(v float64) { set(func(st *store.Settings) { st.ScanDepth = int(v) }) })
 	s.cloneDir = NewFolderField(e, "Default clone folder")
@@ -117,7 +117,7 @@ func (s *SettingsScreen) sections() giode.Element {
 			SettingRow("Pull strategy", "How Update integrates upstream commits. Fast-forward never creates merge commits and stops if branches diverged.", s.strategy),
 			SettingRow("Stash local changes", "Set aside uncommitted work while pulling and bring it back after, so dirty repositories still update.", s.autostash),
 			SettingRow("Parallel operations", "How many repositories are fetched or pulled at the same time.", s.concurrency),
-			SettingRow("Background fetch (minutes)", "Keep incoming-commit counts fresh by fetching every repository on this interval. 0 turns it off.", s.autoFetch),
+			SettingRow("Background fetch (minutes)", "Off (0) by default. When on, Orchard fetches every repository on this interval so incoming commits show; it only fetches, never pulls, and skips repositories that need a login it doesn't have.", s.autoFetch),
 		),
 		components.Section("Cloning", nil,
 			components.Field("Default clone folder", "New clones go here unless you choose another folder.",

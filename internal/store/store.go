@@ -29,14 +29,16 @@ type Repo struct {
 
 // Settings are the user's preferences.
 type Settings struct {
-	Theme            string            `json:"theme"`
-	Concurrency      int               `json:"concurrency"`
-	CloneDir         string            `json:"clone_dir"`
-	PullStrategy     gitx.PullStrategy `json:"pull_strategy"`
-	AutoStash        bool              `json:"auto_stash"`
-	AutoFetchMinutes int               `json:"auto_fetch_minutes"`
-	ScanDepth        int               `json:"scan_depth"`
-	PreferSSH        bool              `json:"prefer_ssh"`
+	Theme        string            `json:"theme"`
+	Concurrency  int               `json:"concurrency"`
+	CloneDir     string            `json:"clone_dir"`
+	PullStrategy gitx.PullStrategy `json:"pull_strategy"`
+	AutoStash    bool              `json:"auto_stash"`
+	// BackgroundFetchMinutes fetches every repository on this interval;
+	// 0, the default, turns it off.
+	BackgroundFetchMinutes int  `json:"background_fetch_minutes"`
+	ScanDepth              int  `json:"scan_depth"`
+	PreferSSH              bool `json:"prefer_ssh"`
 	// GroupBy sections the repository list: "host", "group" or "none".
 	GroupBy string `json:"group_by"`
 }

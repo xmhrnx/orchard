@@ -12,6 +12,7 @@ import (
 	"github.com/xmhrnx/giode"
 
 	"orchard/internal/core"
+	"orchard/internal/gitx"
 	"orchard/internal/tasks"
 )
 
@@ -22,6 +23,9 @@ type Env struct {
 	Tasks  *tasks.Runner
 	Toasts *giode.ToasterElement
 	Nav    *Navigator
+	// ConnectHost opens Accounts with the connect dialog filled in for a
+	// host, so a login git was refused can be added in one step.
+	ConnectHost func(host string)
 }
 
 // Fail shows an error toast; a nil error does nothing.
@@ -29,12 +33,38 @@ func (e *Env) Fail(what string, err error) {
 	if err == nil {
 		return
 	}
-	e.Toasts.Show(giode.ToastError, fmt.Sprintf("%s: %v", what, err))
+	msg := fmt.Sprintf("%s: %v", what, err)
+	if gitx.IsAuthError(err) {
+		e.offerToken(giode.ToastError, msg, e.currentHost())
+		return
+	}
+	e.Toasts.Show(giode.ToastError, msg)
+}
+
+// currentHost is the host of the repository on screen, if any.
+func (e *Env) currentHost() string {
+	if r := e.WS.Repo(e.Nav.Current().RepoID); r != nil {
+		return core.HostOf(r)
+	}
+	return ""
+}
+
+// offerToken shows a refused-login message with a way to add a token.
+func (e *Env) offerToken(kind giode.ToastKind, msg, host string) {
+	if host == "" || e.ConnectHost == nil {
+		e.Toasts.Show(kind, msg)
+		return
+	}
+	e.Toasts.ShowAction(kind, msg+" Add a token for "+host+" so git can sign in.", "Add token", func() { e.ConnectHost(host) })
 }
 
 // Done shows a success toast, or an error toast when err is set.
 func (e *Env) Done(success string, err error) {
 	if err != nil {
+		if gitx.IsAuthError(err) {
+			e.offerToken(giode.ToastError, err.Error(), e.currentHost())
+			return
+		}
 		e.Toasts.Show(giode.ToastError, err.Error())
 		return
 	}
@@ -49,6 +79,10 @@ func (e *Env) Report(r core.Result) {
 		if r.Done == 0 {
 			kind = giode.ToastError
 		}
+	}
+	if hosts := r.AuthHosts(); len(hosts) > 0 {
+		e.offerToken(kind, r.Summary(), hosts[0])
+		return
 	}
 	e.Toasts.Show(kind, r.Summary())
 }

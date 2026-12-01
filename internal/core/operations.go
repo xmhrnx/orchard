@@ -30,6 +30,22 @@ type Result struct {
 type RepoError struct {
 	Name string
 	Err  error
+	// Host is set when the failure was a refused login: the host that
+	// wants a token.
+	Host string
+}
+
+// AuthHosts lists the hosts that refused git for want of a login.
+func (r Result) AuthHosts() []string {
+	var hosts []string
+	seen := map[string]bool{}
+	for _, f := range r.Failed {
+		if f.Host != "" && !seen[f.Host] {
+			seen[f.Host] = true
+			hosts = append(hosts, f.Host)
+		}
+	}
+	return hosts
 }
 
 // Summary is a one-line description of the result.
@@ -99,16 +115,21 @@ func (w *Workspace) RunEach(title, busy string, ids []string, fn func(ctx contex
 			return fn(ctx, j.path)
 		}, func(j job, err error) {
 			w.post(func() {
-				if err != nil {
-					res.Failed = append(res.Failed, RepoError{Name: j.name, Err: err})
-				} else {
-					res.Done++
-				}
+				fail := RepoError{Name: j.name, Err: err}
 				if r := w.repos[j.id]; r != nil {
 					r.Busy, r.Err = "", err
+					w.noteAuth(r, err)
+					if r.AuthFailed {
+						fail.Host = HostOf(r)
+					}
 					if err == nil {
 						r.Synced = time.Now()
 					}
+				}
+				if err != nil {
+					res.Failed = append(res.Failed, fail)
+				} else {
+					res.Done++
 				}
 				w.Refresh(j.id)
 			})
@@ -137,4 +158,15 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+// noteAuth remembers whether the host refused git for want of a login,
+// so background fetches leave the repository alone until it works.
+func (w *Workspace) noteAuth(r *RepoState, err error) {
+	switch {
+	case gitx.IsAuthError(err):
+		r.AuthFailed = true
+	case err == nil:
+		r.AuthFailed = false
+	}
 }

@@ -44,8 +44,8 @@ func (w *Workspace) Clone(req CloneRequest, progress func(gitx.Progress), done f
 			opts.Depth = 1
 		}
 		if req.Account != nil {
-			if token, err := w.vault.Get(req.Account.TokenKey()); err == nil {
-				opts.AuthUser, opts.AuthToken = req.Account.GitUser(), string(token)
+			if token, ok := w.creds.token(*req.Account); ok {
+				opts.Auth = cloneCredential(req.URL, *req.Account, token)
 			}
 		}
 		err := gitx.Clone(w.ctx, opts, func(p gitx.Progress) {
