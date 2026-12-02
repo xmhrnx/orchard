@@ -23,7 +23,11 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 - **Update all**, **Fetch all**, or check a few and update, fetch, push, group or untrack them
   together. Updates run in parallel with a configurable limit, stash local changes around the
   pull if you want, and report a summary.
-- Background fetch keeps the counts fresh.
+- Optional background fetch (off by default) keeps the counts fresh; it only fetches, and skips
+  repositories that need a login Orchard doesn't have.
+- For HTTPS repositories on the host of a connected account (self-hosted GitLab included), git
+  signs in with that account's token, sent only to that host, so private repositories don't
+  prompt for passwords.
 - Add a folder, drop folders on the window, or scan a directory tree and pick which of the found
   repositories to add.
 - Remove repositories from the list, or delete them with their files: the folders go to the
@@ -79,8 +83,9 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 - Shortcuts: `Ctrl/⌘+Shift+U` update all, `Ctrl/⌘+Shift+F` fetch all, `F5` refresh,
   `Ctrl/⌘+1/2/3/,` for the pages, `Alt+←` back.
 - Open a repository in the file manager or a terminal, copy paths and hashes.
-- Dark ("night orchard") and light ("morning orchard") themes, custom frameless window with
-  macOS-style traffic lights on a Mac and Windows-style controls elsewhere, animated transitions.
+- Dark ("night orchard") and light ("morning orchard") themes in honey and charcoal, the
+  system's own window frame styled to match (on a Mac the content runs under the title bar, with
+  the native traffic lights), and animated transitions.
 
 ![Running and building](docs/screenshots/project.png)
 

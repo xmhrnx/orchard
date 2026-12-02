@@ -6,51 +6,53 @@
 <title>Orchard: tend every git repository</title>
 <meta name="description" content="Orchard is a desktop app for Windows, macOS and Linux that keeps every git repository on your computer in one place and updates them all with a click.">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#080C0B" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F4F2EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0C0B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F3EF" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  /* Night orchard: the app's dark palette. */
+  /* Night orchard: warm charcoal and honey, the app's dark palette. */
   :root {
-    --bg: #080C0B;
-    --bg-2: #0B1210;
-    --surface: #111816;
-    --surface-2: #15201C;
-    --text: #E7EFEC;
-    --muted: #8A9C95;
-    --border: #22302B;
-    --jade: #23B183;
-    --jade-deep: #1F9D74;
-    --jade-light: #6EE7B7;
-    --amber: #F5B54A;
-    --amber-deep: #C46A12;
-    --on-jade: #04130E;
-    --glow: rgba(52, 211, 153, .16);
+    --bg: #0D0C0B;
+    --bg-2: #12110F;
+    --surface: #161513;
+    --surface-2: #1C1A17;
+    --text: #ECEAE6;
+    --muted: #9A958D;
+    --border: #2A2825;
+    --honey: #E8A33D;
+    --honey-deep: #C98526;
+    --honey-light: #F2BC62;
+    --cream: #FDEBC8;
+    --on-honey: #1A1206;
+    --lane-blue: #6FA0F2;
+    --lane-violet: #B79CF7;
+    --glow: rgba(232, 163, 61, .14);
     --shadow: 0 30px 80px -20px rgba(0, 0, 0, .7);
     --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  /* Morning orchard: parchment, deep leaves and honey. */
+  /* Morning orchard: parchment and deep honey. */
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #F4F2EC;
-      --bg-2: #EEEBE2;
+      --bg: #F5F3EF;
+      --bg-2: #EFECE6;
       --surface: #FFFFFF;
-      --surface-2: #FAF8F3;
-      --text: #14201B;
-      --muted: #66766F;
-      --border: #DCD8CC;
-      --jade: #0E9F6E;
-      --jade-deep: #0F766E;
-      --jade-light: #0E9F6E;
-      --amber: #C77A0A;
-      --amber-deep: #9A5B05;
-      --on-jade: #FFFFFF;
-      --glow: rgba(14, 159, 110, .12);
-      --shadow: 0 30px 70px -25px rgba(40, 50, 30, .35);
+      --surface-2: #FAF8F4;
+      --text: #1C1915;
+      --muted: #6F6A62;
+      --border: #DDD8CF;
+      --honey: #B97814;
+      --honey-deep: #9A6210;
+      --honey-light: #B97814;
+      --cream: #F4D9A6;
+      --on-honey: #FFFFFF;
+      --lane-blue: #2F6FD6;
+      --lane-violet: #7C5CD6;
+      --glow: rgba(185, 120, 20, .12);
+      --shadow: 0 30px 70px -25px rgba(50, 40, 25, .35);
     }
   }
 
@@ -90,26 +92,26 @@
     content: ""; position: absolute; inset: -120px 0 auto; height: 720px; z-index: -1;
     background:
       radial-gradient(600px 380px at 50% 30%, var(--glow), transparent 70%),
-      radial-gradient(300px 200px at 72% 18%, color-mix(in srgb, var(--amber) 14%, transparent), transparent 70%);
+      radial-gradient(300px 200px at 72% 18%, color-mix(in srgb, var(--cream) 10%, transparent), transparent 70%);
   }
   .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
   .eyebrow {
     display: inline-flex; align-items: center; gap: 8px;
-    font: 500 13px/1 var(--mono); color: var(--jade-light);
-    padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--jade) 40%, transparent);
-    border-radius: 999px; background: color-mix(in srgb, var(--jade) 9%, transparent);
+    font: 500 13px/1 var(--mono); color: var(--honey-light);
+    padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--honey) 40%, transparent);
+    border-radius: 999px; background: color-mix(in srgb, var(--honey) 9%, transparent);
   }
-  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 10px var(--honey); }
   h1 {
     font-size: clamp(44px, 7.4vw, 84px); line-height: .98; letter-spacing: -.045em;
     margin: 22px 0 18px; font-weight: 800;
   }
   h1 .fruit {
-    background: linear-gradient(120deg, var(--amber) 10%, #FFE3A3 50%, var(--amber) 90%);
+    background: linear-gradient(120deg, var(--honey) 10%, var(--cream) 50%, var(--honey) 90%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   @media (prefers-color-scheme: light) {
-    h1 .fruit { background-image: linear-gradient(120deg, #9A5B05 10%, #E0950F 55%, #C77A0A 90%); }
+    h1 .fruit { background-image: linear-gradient(120deg, #8A560C 10%, #D9921F 55%, #B97814 90%); }
   }
   .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 34em; margin: 0 0 30px; }
   .lede strong { color: var(--text); font-weight: 600; }
@@ -119,10 +121,10 @@
     font-weight: 600; font-size: 15px; padding: 13px 20px; border-radius: 12px;
     border: 1px solid var(--border); background: var(--surface); transition: transform .15s, border-color .15s, background .15s;
   }
-  .btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--jade) 60%, var(--border)); }
-  .btn.primary { background: var(--jade); border-color: var(--jade); color: var(--on-jade); }
-  .btn.primary:hover { background: var(--jade-light); border-color: var(--jade-light); }
-  @media (prefers-color-scheme: light) { .btn.primary:hover { background: var(--jade-deep); border-color: var(--jade-deep); } }
+  .btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--honey) 60%, var(--border)); }
+  .btn.primary { background: var(--honey); border-color: var(--honey); color: var(--on-honey); }
+  .btn.primary:hover { background: var(--honey-light); border-color: var(--honey-light); }
+  @media (prefers-color-scheme: light) { .btn.primary:hover { background: var(--honey-deep); border-color: var(--honey-deep); } }
   .btn svg { width: 18px; height: 18px; }
   .platforms { margin-top: 18px; font-size: 13px; color: var(--muted); font-family: var(--mono); }
 
@@ -135,13 +137,13 @@
   }
   .tree svg.lanes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .lanes path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: grow 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
-  .lanes .l1 { stroke: color-mix(in srgb, var(--jade) 55%, transparent); }
-  .lanes .l2 { stroke: color-mix(in srgb, var(--amber) 50%, transparent); animation-delay: .3s; }
-  .lanes .l3 { stroke: color-mix(in srgb, var(--jade-light) 35%, transparent); animation-delay: .6s; }
+  .lanes .l1 { stroke: color-mix(in srgb, var(--honey) 55%, transparent); }
+  .lanes .l2 { stroke: color-mix(in srgb, var(--lane-blue) 50%, transparent); animation-delay: .3s; }
+  .lanes .l3 { stroke: color-mix(in srgb, var(--lane-violet) 40%, transparent); animation-delay: .6s; }
   .lanes circle { fill: var(--bg); stroke-width: 3; opacity: 0; animation: pop .5s ease forwards; }
-  .lanes .c1 { stroke: var(--jade); animation-delay: 1.4s; }
-  .lanes .c2 { stroke: var(--amber); animation-delay: 1.7s; }
-  .lanes .c3 { stroke: var(--jade-light); animation-delay: 2s; }
+  .lanes .c1 { stroke: var(--honey); animation-delay: 1.4s; }
+  .lanes .c2 { stroke: var(--lane-blue); animation-delay: 1.7s; }
+  .lanes .c3 { stroke: var(--lane-violet); animation-delay: 2s; }
   @keyframes grow { to { stroke-dashoffset: 0; } }
   @keyframes pop { to { opacity: 1; } }
   @keyframes float { 50% { transform: translateY(-10px); } }
@@ -161,14 +163,14 @@
   .frame {
     border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
     box-shadow: var(--shadow), 0 0 0 6px color-mix(in srgb, var(--surface) 60%, transparent);
-    background: #080C0B;
+    background: #0D0C0B;
   }
   .frame img { width: 100%; height: auto; aspect-ratio: 1360 / 860; }
   .caption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 16px; min-height: 1.6em; }
 
   /* ---------- sections ---------- */
   section.block { padding: 90px 0 30px; }
-  .kicker { font: 500 13px var(--mono); color: var(--amber); letter-spacing: .04em; }
+  .kicker { font: 500 13px var(--mono); color: var(--honey); letter-spacing: .04em; }
   h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.035em; margin: 10px 0 14px; font-weight: 800; }
   .sub { color: var(--muted); max-width: 40em; margin: 0 0 40px; font-size: 17px; }
 
@@ -181,9 +183,9 @@
   .card p { margin: 0; color: var(--muted); font-size: 15px; }
   .glyph {
     width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-    background: color-mix(in srgb, var(--jade) 14%, transparent); color: var(--jade-light);
+    background: color-mix(in srgb, var(--honey) 14%, transparent); color: var(--honey-light);
   }
-  .glyph.amber { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+  .glyph.amber { background: color-mix(in srgb, var(--lane-blue) 16%, transparent); color: var(--lane-blue); }
   .glyph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   /* inside a repository: a commit-lane list */
@@ -191,18 +193,18 @@
   .lane-list li { position: relative; padding: 14px 0 18px 40px; }
   .lane-list li::after {
     content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 3px;
-    background: linear-gradient(var(--jade-light), var(--jade-deep));
+    background: linear-gradient(var(--honey-light), var(--honey-deep));
   }
   .lane-list li:nth-child(-n+2)::after { top: 24px; }
   .lane-list li:nth-last-child(-n+2)::after { bottom: calc(100% - 26px); }
   .lane-list li::before {
     content: ""; position: absolute; z-index: 1; left: 4px; top: 18px; width: 17px; height: 17px; border-radius: 50%;
-    background: var(--bg); border: 3px solid var(--jade);
+    background: var(--bg); border: 3px solid var(--honey);
   }
   .lane-list li.fruit::before {
     left: 2px; top: 16px; width: 21px; height: 21px; border: 0;
-    background: radial-gradient(circle at 35% 30%, #FFE3A3, var(--amber) 50%, var(--amber-deep));
-    box-shadow: 0 0 14px color-mix(in srgb, var(--amber) 60%, transparent);
+    background: radial-gradient(circle at 35% 30%, #FFFFFF, var(--cream) 50%, var(--honey));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--cream) 60%, transparent);
   }
   .lane-list b { display: block; font-size: 16px; margin-bottom: 3px; }
   .lane-list span { color: var(--muted); font-size: 15px; }
@@ -215,7 +217,7 @@
   .policy p + p { margin-top: 10px; }
   .policy code { font-size: 13px; color: var(--text); }
   .policy-meta { color: var(--muted); font-size: 14px; margin-top: 22px; }
-  .policy-meta a { color: var(--jade-light); }
+  .policy-meta a { color: var(--honey-light); }
 
   .hosts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .pill {
@@ -239,7 +241,7 @@
   .download {
     margin-top: 90px; padding: 56px 40px; border-radius: 28px; text-align: center; position: relative; overflow: hidden;
     background:
-      radial-gradient(500px 260px at 50% 0%, color-mix(in srgb, var(--jade) 22%, transparent), transparent 70%),
+      radial-gradient(500px 260px at 50% 0%, color-mix(in srgb, var(--honey) 22%, transparent), transparent 70%),
       var(--surface);
     border: 1px solid var(--border);
   }
@@ -252,12 +254,12 @@
     padding: 20px 14px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--border);
     transition: transform .15s, border-color .15s;
   }
-  .os:hover { transform: translateY(-2px); border-color: var(--jade); }
+  .os:hover { transform: translateY(-2px); border-color: var(--honey); }
   .os svg { width: 30px; height: 30px; fill: var(--text); }
   .os b { font-size: 16px; }
   .os small { color: var(--muted); font-size: 13px; }
   .note { color: var(--muted); font-size: 14px; margin: 18px auto 0; max-width: 40em; }
-  .note a { color: var(--jade-light); }
+  .note a { color: var(--honey-light); }
   pre {
     text-align: left; margin: 22px auto 0; max-width: 560px; overflow-x: auto;
     padding: 16px 18px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
@@ -268,7 +270,7 @@
   footer { padding: 60px 0 50px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 28px; }
   footer a { color: var(--text); text-decoration: none; }
-  footer a:hover { color: var(--jade-light); }
+  footer a:hover { color: var(--honey-light); }
   footer .links { display: flex; gap: 20px; flex-wrap: wrap; }
 
   /* ---------- responsive ---------- */
@@ -352,7 +354,8 @@
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-shot="repositories" data-cap="Every tracked repository with its branch, incoming and outgoing commits, local changes and problems.">Repositories</button>
         <button role="tab" aria-selected="false" data-shot="history" data-cap="A commit tree with curved, coloured lanes across all branches, and a detail panel.">History</button>
-        <button role="tab" aria-selected="false" data-shot="tags" data-cap="Delete any number of tags at once, locally or everywhere, in a single push.">Tags</button>
+        <button role="tab" aria-selected="false" data-shot="build" data-cap="Run and build your projects: Giode targets checked with giode doctor and remembered per repository, npm scripts, live output.">Run &amp; build</button>
+        <button role="tab" aria-selected="false" data-shot="tags" data-cap="Tags here and on origin side by side; delete any number at once without touching a different tag on the server.">Tags</button>
         <button role="tab" aria-selected="false" data-shot="workflows" data-cap="CI runs from GitHub Actions, GitLab pipelines and Bitbucket Pipelines with live status.">Workflows</button>
         <button role="tab" aria-selected="false" data-shot="releases" data-cap="Releases with their notes rendered and their downloads; create, publish and delete them.">Releases</button>
       </div>
@@ -389,13 +392,13 @@
         </div>
         <div class="card">
           <div class="glyph"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></div>
-          <h3>Fresh in the background</h3>
-          <p>Background fetch keeps incoming and outgoing counts current without you asking.</p>
+          <h3>Fresh when you want it</h3>
+          <p>Turn on background fetch to keep incoming counts current. It only fetches, never pulls, and leaves alone repositories that need a login.</p>
         </div>
         <div class="card">
           <div class="glyph amber"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5h5"/></svg></div>
           <h3>Add them however</h3>
-          <p>Add a folder, drop folders on the window, or scan a directory tree and pick which of the found repositories to add.</p>
+          <p>Add a folder, drop folders on the window, or scan a directory tree and pick which to add. Remove them from the list, or move them to the Trash after Orchard names any unpushed work.</p>
         </div>
       </div>
 
@@ -403,7 +406,7 @@
         <div class="card wide">
           <div class="glyph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></div>
           <h3>Any host that speaks git</h3>
-          <p>Clone by URL with live progress. Connect accounts, public or self-hosted, to browse your repositories and <strong>clone many at once</strong>. Tokens are kept in the system credential store (Keychain, Credential Manager, Secret Service), never in the settings file.</p>
+          <p>Clone by URL with live progress. Connect accounts, public or self-hosted, to browse your repositories and <strong>clone many at once</strong>. git signs in with the account's token on that host, so private repositories stop asking for passwords. Tokens are kept in the system credential store (Keychain, Credential Manager, Secret Service), never in the settings file.</p>
           <div class="hosts">
             <span class="pill">GitHub</span><span class="pill">GitLab</span><span class="pill">Gitea</span><span class="pill">Forgejo</span><span class="pill">Codeberg</span><span class="pill">Bitbucket</span><span class="pill">Azure DevOps</span><span class="pill">self-hosted</span>
           </div>
@@ -431,14 +434,15 @@
       <ul class="lane-list">
         <li><b>History</b><span>A commit tree with curved, coloured lanes across all branches; search; branch, tag, check out, cherry-pick, revert or reset from any commit.</span></li>
         <li><b>Changes</b><span>Staged and unstaged files with diffs; stage, unstage, discard, commit, amend, commit &amp; push.</span></li>
+        <li><b>Run &amp; build</b><span>Giode apps get Run and a Build whose targets are checked with giode doctor and remembered; npm, pnpm, yarn and bun projects get their start, dev and build scripts; output streams into a console.</span></li>
         <li><b>Branches</b><span>Switch, merge, rebase, rename, prune merged branches, and delete several at once, on the server too.</span></li>
-        <li><b>Tags</b><span>Create, push, and delete any number of tags at once, locally or everywhere, in a single push.</span></li>
+        <li><b>Tags</b><span>Tags here and on origin side by side; create (pushed at once), fetch, and delete any number at once, never a different tag on the server that shares a name.</span></li>
         <li><b>Releases</b><span>GitHub, GitLab and Gitea/Forgejo releases: create, publish drafts, and delete many at once with their tags.</span></li>
         <li><b>Pull requests</b><span>List open pull and merge requests and close or merge many at once.</span></li>
         <li><b>Workflows</b><span>CI runs with live status; re-run, cancel or delete many runs at once, or start a workflow by hand on any branch or tag.</span></li>
         <li><b>Stashes &amp; remotes</b><span>Everything you'd expect.</span></li>
         <li class="fruit"><b>Rewrite</b><span>Remove files from all of history, scrub leaked secrets, fix an author, strip large files, squash, reword, undo, and force-push the result.</span></li>
-        <li class="fruit"><b>Night &amp; morning</b><span>Dark "night orchard" and light "morning orchard" themes, a custom frameless window and animated transitions.</span></li>
+        <li class="fruit"><b>Night &amp; morning</b><span>Dark "night orchard" and light "morning orchard" themes in honey and charcoal, the system's own window frame styled to match (on a Mac, the content runs under the title bar), and animated transitions.</span></li>
       </ul>
     </div>
   </section>
@@ -489,7 +493,7 @@ giode build linux windows</pre>
         </div>
         <div>
           <h3>What goes over the network</h3>
-          <p>Orchard runs the git installed on your computer, which talks to the remotes of your repositories when you fetch, pull, push or clone, and every 15 minutes for automatic fetching (you can change or turn this off in Settings). git uses your own SSH keys and credential helpers.</p>
+          <p>Orchard runs the git installed on your computer, which talks to the remotes of your repositories when you fetch, pull, push or clone, and, if you turn on background fetch in Settings (it is off by default), on the interval you choose. git uses your own SSH keys and credential helpers; for HTTPS repositories on the host of an account you connected, Orchard gives git that account's token, which is sent only to that host.</p>
           <p>When you connect a GitHub, GitLab, Gitea/Forgejo or Bitbucket account, Orchard calls that service's API with your token to show and manage repositories, releases, pull requests and workflows. Nothing else is contacted.</p>
         </div>
         <div>
@@ -501,7 +505,7 @@ giode build linux windows</pre>
           <p>Removing an account in Orchard deletes its token from the credential store. Deleting the <code>Orchard</code> folder in your configuration folder removes everything else. Your repositories themselves are never uploaded anywhere by Orchard.</p>
         </div>
       </div>
-      <p class="policy-meta">This website is hosted on GitHub Pages and loads its fonts from Google Fonts; it sets no cookies and has no analytics. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 19 November 2026.</p>
+      <p class="policy-meta">This website is hosted on GitHub Pages and loads its fonts from Google Fonts; it sets no cookies and has no analytics. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 2 December 2026.</p>
     </div>
   </section>
 </main>
