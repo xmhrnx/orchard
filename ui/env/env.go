@@ -6,10 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
-	"runtime"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/system/open"
 
 	"orchard/internal/core"
 	"orchard/internal/gitx"
@@ -99,7 +99,7 @@ func (e *Env) ReportFailures(r core.Result) {
 // goroutine; cancelling calls nothing.
 func (e *Env) PickFolder(title, start string, done func(string)) {
 	go func() {
-		dir, err := e.App.PickFolder(context.Background(), giode.FolderOptions{Title: title, Directory: start})
+		dir, err := files.PickFolder(context.Background(), e.App, files.FolderOptions{Title: title, Directory: start})
 		e.App.Post(func() {
 			switch {
 			case errors.Is(err, giode.ErrCanceled):
@@ -115,7 +115,7 @@ func (e *Env) PickFolder(title, start string, done func(string)) {
 // OpenURL opens a web page in the browser.
 func (e *Env) OpenURL(url string) {
 	go func() {
-		err := e.App.OpenURL(context.Background(), url)
+		err := open.URL(context.Background(), e.App, url)
 		e.App.Post(func() { e.Fail("Opening "+url, err) })
 	}()
 }
@@ -123,7 +123,7 @@ func (e *Env) OpenURL(url string) {
 // Reveal opens a folder in the system's file manager.
 func (e *Env) Reveal(path string) {
 	go func() {
-		err := openWith(fileManager(), path)
+		err := open.Folder(context.Background(), e.App, path)
 		e.App.Post(func() { e.Fail("Opening folder", err) })
 	}()
 }
@@ -140,18 +140,4 @@ func (e *Env) Terminal(path string) {
 func (e *Env) Copy(label, text string) {
 	e.App.SetClipboard(text)
 	e.Toasts.Show(giode.ToastInfo, label+" copied")
-}
-
-func fileManager() string {
-	switch runtime.GOOS {
-	case "windows":
-		return "explorer"
-	case "darwin":
-		return "open"
-	}
-	return "xdg-open"
-}
-
-func openWith(program string, args ...string) error {
-	return exec.Command(program, args...).Start()
 }

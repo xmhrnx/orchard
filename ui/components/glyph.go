@@ -4,7 +4,7 @@ package components
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 )
 
 // Glyph draws a registered UI icon at size dp in a colour; "" inherits

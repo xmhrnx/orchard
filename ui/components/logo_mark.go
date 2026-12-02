@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/styles/properties"
+	"github.com/xmhrnx/giode/ui/styles/properties"
 
 	"orchard/assets"
 	"orchard/ui/theme"

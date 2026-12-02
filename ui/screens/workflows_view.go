@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
-	"github.com/xmhrnx/giode/components/segmented"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/segmented"
 
 	"orchard/internal/core"
 	"orchard/internal/forge"

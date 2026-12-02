@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
 
 	"orchard/ui/theme"
 )

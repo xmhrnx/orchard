@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/scroll"
 
 	"orchard/ui/theme"
 )

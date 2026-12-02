@@ -7,17 +7,19 @@ import (
 	"log"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/securestore"
 
 	"orchard/assets"
 	"orchard/internal/core"
 	"orchard/internal/store"
 	"orchard/internal/tasks"
 	"orchard/ui"
+	"orchard/ui/shell"
 	"orchard/ui/theme"
 )
 
 func main() {
-	giode.SecureStore.Service = "com.orchard.app"
+	securestore.Service = "com.orchard.app"
 	theme.Install()
 	if err := theme.LoadFonts(); err != nil {
 		log.Fatalf("loading fonts: %v", err)
@@ -31,7 +33,7 @@ func main() {
 	}
 
 	var app *giode.App
-	ws, loadErr := core.New(func(fn func()) { app.Post(fn) }, st, giode.SecureStore)
+	ws, loadErr := core.New(func(fn func()) { app.Post(fn) }, st, systemVault{})
 	theme.SetDark(ws.Settings().Theme != "light")
 
 	// Task output arrives on other goroutines; an empty Post redraws.
@@ -39,15 +41,15 @@ func main() {
 
 	var root *ui.Root
 	app = giode.New(giode.Config{
-		Title:      "Orchard",
-		Size:       image.Pt(1360, 860),
-		MinSize:    image.Pt(980, 640),
-		Resizable:  true,
-		Frameless:  true,
-		Center:     true,
-		Background: "theme.background",
-		Icon:       assets.Icon,
-		Font:       theme.Sans,
+		Title:       "Orchard",
+		Size:        image.Pt(1360, 860),
+		MinSize:     image.Pt(980, 640),
+		Resizable:   true,
+		NativeFrame: shell.NativeFrame(),
+		Center:      true,
+		Background:  "theme.background",
+		Icon:        assets.Icon,
+		Font:        theme.Sans,
 		SingleInstanceLock: &giode.SingleInstanceLock{
 			UniqueID: "12447727-40df-497e-a756-77312bcc2ccf",
 		},

@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/dialog"
+	"github.com/xmhrnx/giode/ui/components/dialog"
 
 	"orchard/ui/theme"
 )

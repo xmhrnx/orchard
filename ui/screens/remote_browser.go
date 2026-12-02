@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/dropdown"
+	"github.com/xmhrnx/giode/ui/components/dropdown"
 
 	"orchard/internal/core"
 	"orchard/internal/forge"

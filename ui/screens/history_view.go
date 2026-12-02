@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"orchard/internal/core"
 	"orchard/internal/gitx"

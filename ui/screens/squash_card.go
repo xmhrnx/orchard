@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
-	"github.com/xmhrnx/giode/components/numberinput"
+	"github.com/xmhrnx/giode/ui/components/input"
+	"github.com/xmhrnx/giode/ui/components/numberinput"
 
 	"orchard/internal/gitx"
 	"orchard/ui/components"

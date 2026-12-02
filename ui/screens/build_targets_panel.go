@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
 
 	"orchard/internal/project"
 	"orchard/ui/components"

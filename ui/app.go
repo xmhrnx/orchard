@@ -39,8 +39,8 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 		Toasts: giode.Toaster().Placement(giode.ToastBottomEnd).Max(4).Inset(giode.Inset{Bottom: 8, Right: 8}),
 	}
 	r := &Root{env: e}
-	r.bar = shell.NewWindowBar(app, r.openPalette, r.toggleTheme)
-	r.sidebar = shell.NewSidebar(e)
+	r.bar = shell.NewWindowBar(app)
+	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme)
 	r.palette = shell.NewCommandPalette(r.commands)
 	r.repos = screens.NewReposScreen(e)
 	r.repo = screens.NewRepoScreen(e)

@@ -2,7 +2,7 @@ package screens
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/scroll"
 
 	"orchard/internal/core"
 	"orchard/internal/gitx"

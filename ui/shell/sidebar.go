@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/scroll"
 
 	"orchard/internal/core"
 	"orchard/ui/components"
@@ -15,14 +15,19 @@ import (
 // Sidebar is the left rail: the brand, the main destinations, pinned
 // repositories and a live activity footer.
 type Sidebar struct {
-	env    *env.Env
-	nav    []*components.NavItem
-	scroll *scroll.Scroll
+	env       *env.Env
+	nav       []*components.NavItem
+	scroll    *scroll.Scroll
+	search    *giode.PressableElement
+	themeMode *components.IconAction
 }
 
-// NewSidebar creates the sidebar. Create it once.
-func NewSidebar(e *env.Env) *Sidebar {
+// NewSidebar creates the sidebar; openPalette opens the command palette
+// and toggleTheme switches light and dark. Create it once.
+func NewSidebar(e *env.Env, openPalette, toggleTheme func()) *Sidebar {
 	s := &Sidebar{env: e}
+	s.search = components.SearchTrigger(openPalette)
+	s.themeMode = components.NewIconAction("sun", "Light or dark", toggleTheme)
 	page := func(p env.Page) func() bool {
 		return func() bool { return e.Nav.Current().Page == p }
 	}
@@ -108,10 +113,11 @@ func (s *Sidebar) footer() giode.Element {
 			giode.Text(fmt.Sprintf("Working on %d…", busy), giode.Styles{FontSize: 12, Color: theme.Primary}),
 		)
 	}
-	return giode.Box(giode.Styles{
-		Width: -1, Padding: giode.SymmetricInset(12, 10), BorderRadius: 12,
+	return giode.Row(giode.Styles{
+		Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		Padding: giode.Inset{Top: 6, Bottom: 6, Left: 12, Right: 4}, BorderRadius: 12,
 		Background: theme.Sunken, BorderWidth: 1, BorderColor: theme.Hairline,
-	}, status)
+	}, giode.Box(giode.Styles{FlexGrow: 1}, status), s.themeMode)
 }
 
 // Layout draws the sidebar.
@@ -125,7 +131,8 @@ func (s *Sidebar) Layout(gtx giode.Context) giode.Dimensions {
 		Background:         giode.Mix("theme.surface", "theme.background", 0.45),
 		BackgroundGradient: giode.Linear(180, giode.Mix("theme.primary", "theme.background", 0.06), "theme.background"),
 	},
-		giode.Box(giode.Styles{Padding: giode.Inset{Left: 6, Bottom: 18}}, components.BrandMark()),
+		giode.Box(giode.Styles{Padding: giode.Inset{Left: 6, Bottom: 14}}, components.BrandMark()),
+		giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Bottom: 14}}, s.search),
 		giode.Box(giode.Styles{Padding: giode.Inset{Left: 8, Bottom: 4}}, giode.Text("Workspace", theme.Overline)),
 		giode.Stack(giode.Styles{Width: -1, Gap: 2}, nav...),
 		giode.Box(giode.Styles{Padding: giode.Inset{Left: 8, Top: 18, Bottom: 4}}, giode.Text("Pinned", theme.Overline)),

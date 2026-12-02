@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/numberinput"
-	"github.com/xmhrnx/giode/components/scroll"
-	"github.com/xmhrnx/giode/components/segmented"
-	"github.com/xmhrnx/giode/components/toggle"
+	"github.com/xmhrnx/giode/ui/components/numberinput"
+	"github.com/xmhrnx/giode/ui/components/scroll"
+	"github.com/xmhrnx/giode/ui/components/segmented"
+	"github.com/xmhrnx/giode/ui/components/toggle"
 
 	"orchard/internal/gitx"
 	"orchard/internal/store"

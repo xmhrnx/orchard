@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/checkbox"
+	"github.com/xmhrnx/giode/ui/components/checkbox"
 
 	"orchard/internal/core"
 	"orchard/internal/forge"
