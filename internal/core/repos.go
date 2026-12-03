@@ -120,6 +120,9 @@ func (w *Workspace) Refresh(ids ...string) {
 			origin := gitx.OriginURL(ctx, path)
 			w.post(func() {
 				if r := w.repos[id]; r != nil {
+					if moved(r.Status, st) {
+						r.Revision++
+					}
 					r.Status, r.Origin, r.Loaded = st, origin, true
 					w.creds.assign(r.Path, origin, w.state.Accounts)
 					if r.Busy == "" {
@@ -176,4 +179,11 @@ func (w *Workspace) Trash(ids []string, done func(trashed int, err error)) {
 			done(len(gone), err)
 		})
 	}()
+}
+
+// moved reports whether a status change means the history may differ:
+// a new HEAD or branch, or new incoming or outgoing commits.
+func moved(before, after gitx.Status) bool {
+	return before.Head != after.Head || before.Branch != after.Branch ||
+		before.Ahead != after.Ahead || before.Behind != after.Behind
 }

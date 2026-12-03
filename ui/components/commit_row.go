@@ -18,6 +18,8 @@ type CommitRowState struct {
 	// Compact drops the author column and shows fewer ref badges, for
 	// when a detail panel shares the width.
 	Compact bool
+	// New marks a commit that arrived since the history was last shown.
+	New bool
 }
 
 // CommitRow is one line of the history: graph, refs, subject, author,
@@ -36,6 +38,9 @@ func CommitRow(c gitx.Commit, row graph.Row, lanes int, st CommitRowState) giode
 		bg = theme.Hover
 	}
 	subject := []giode.Element{}
+	if st.New {
+		subject = append(subject, Pill("", "new", theme.OnPrimary, theme.Primary))
+	}
 	for i, r := range c.Refs {
 		if i == maxRefBadges {
 			subject = append(subject, Pill("", fmt.Sprintf("+%d", len(c.Refs)-i), theme.Muted, theme.Hover))

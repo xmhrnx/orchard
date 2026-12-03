@@ -33,6 +33,8 @@ type HistoryView struct {
 	repo     *core.RepoState
 	data     historyData
 	loading  bool
+	revision int
+	fresh    map[string]bool
 	visible  []int
 	selected string
 	search   *components.SearchBox
@@ -64,6 +66,7 @@ func (v *HistoryView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.selected = ""
 		v.panel.Clear()
+		v.data, v.fresh = historyData{}, nil
 	}
 	v.repo = r
 	v.load()
@@ -73,8 +76,8 @@ func (v *HistoryView) load() {
 	if v.repo == nil {
 		return
 	}
-	path, all := v.repo.Path, v.all.Checked()
-	v.loading = true
+	path, all, repoID := v.repo.Path, v.all.Checked(), v.repo.ID
+	v.loading, v.revision = true, v.repo.Revision
 	core.Query(v.env.WS, func(ctx context.Context) (historyData, error) {
 		commits, err := gitx.Log(ctx, path, gitx.LogOptions{Limit: historyLimit, All: all})
 		if err != nil {
@@ -87,13 +90,40 @@ func (v *HistoryView) load() {
 		st, _ := gitx.ReadStatus(ctx, path)
 		return historyData{commits: commits, layout: graph.Compute(nodes), head: st.Head}, nil
 	}, func(d historyData, err error) {
+		if v.repo == nil || v.repo.ID != repoID {
+			return
+		}
 		v.loading = false
 		if err != nil {
 			v.env.Fail("Loading history", err)
 			return
 		}
-		v.data = d
+		v.show(d)
 	})
+}
+
+// show puts a freshly loaded history on screen. Commits that weren't
+// there before are marked, and a list that was showing its top stays at
+// the top, so what a pull brought in is in view rather than above it.
+func (v *HistoryView) show(d historyData) {
+	first, _ := v.list.VisibleRange()
+	atTop := first <= 0
+	if len(v.data.commits) > 0 {
+		known := make(map[string]bool, len(v.data.commits))
+		for _, c := range v.data.commits {
+			known[c.Hash] = true
+		}
+		v.fresh = map[string]bool{}
+		for _, c := range d.commits {
+			if !known[c.Hash] {
+				v.fresh[c.Hash] = true
+			}
+		}
+	}
+	v.data = d
+	if atTop && len(d.commits) > 0 {
+		v.list.ScrollToKey(d.commits[0].Hash, giode.LazyAlignStart)
+	}
 }
 
 func (v *HistoryView) filter() {
@@ -121,6 +151,7 @@ func (v *HistoryView) row(i int) giode.Element {
 			}
 			return components.CommitRow(c, row, lanes, components.CommitRowState{
 				Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
+				New: v.fresh[hash],
 			})
 		}).Label(v.data.commits[i].Subject).OnClick(func(giode.ClickEvent) {
 			idx := v.indexOf(hash)
@@ -155,6 +186,9 @@ func (v *HistoryView) listPane() giode.Element {
 
 // Layout draws the view.
 func (v *HistoryView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.repo != nil && v.repo.Revision != v.revision && !v.loading {
+		v.load() // a pull, fetch, commit or checkout changed the history
+	}
 	v.filter()
 	count := fmt.Sprintf("%d commits", len(v.visible))
 	if len(v.data.commits) == historyLimit {

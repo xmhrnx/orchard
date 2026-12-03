@@ -118,6 +118,7 @@ func (w *Workspace) RunEach(title, busy string, ids []string, fn func(ctx contex
 				fail := RepoError{Name: j.name, Err: err}
 				if r := w.repos[j.id]; r != nil {
 					r.Busy, r.Err = "", err
+					r.Revision++
 					w.noteAuth(r, err)
 					if r.AuthFailed {
 						fail.Host = HostOf(r)

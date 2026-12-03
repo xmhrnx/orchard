@@ -118,3 +118,47 @@ func TestTrashUntracksAndMovesTheFolder(t *testing.T) {
 		t.Error("the folder is still there")
 	}
 }
+
+func TestRevisionMovesWhenHistoryChanges(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	repo := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = repo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	git("commit", "-q", "--allow-empty", "-m", "one")
+	l := make(loop, 64)
+	w, err := New(l.post, store.OpenAt(filepath.Join(t.TempDir(), "state.json")), memVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	added := -1
+	w.AddPaths([]string{repo}, func(n int, _ error) { added = n })
+	l.until(t, func() bool { return added >= 0 && len(w.Repos()) == 1 && w.Repos()[0].Loaded })
+	r := w.Repos()[0]
+	before := r.Revision
+
+	git("commit", "-q", "--allow-empty", "-m", "two") // as a pull would
+	w.Refresh(r.ID)
+	l.until(t, func() bool { return r.Revision > before })
+
+	settled := r.Revision
+	w.Refresh(r.ID) // nothing changed this time
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); {
+		select {
+		case fn := <-l:
+			fn()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+	if r.Revision != settled {
+		t.Errorf("revision moved from %d to %d without a change", settled, r.Revision)
+	}
+}

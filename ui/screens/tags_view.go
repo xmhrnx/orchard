@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/checkbox"
@@ -36,7 +35,7 @@ type TagsView struct {
 	remote    []gitx.RemoteTag
 	remoteErr error
 	checking  bool
-	synced    time.Time
+	revision  int
 	tags      []tagEntry
 	shown     []tagEntry
 	sel       *components.Selection
@@ -100,7 +99,7 @@ func (v *TagsView) hasOrigin() bool { return v.repo != nil && v.repo.Origin != "
 // since asking the server takes a moment.
 func (v *TagsView) load() {
 	path, repoID := v.repo.Path, v.repo.ID
-	v.synced = v.repo.Synced
+	v.revision = v.repo.Revision
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Tag, error) {
 		return gitx.Tags(ctx, path)
 	}, func(tags []gitx.Tag, err error) {
@@ -363,7 +362,7 @@ func (v *TagsView) status() giode.Element {
 
 // Layout draws the view.
 func (v *TagsView) Layout(gtx giode.Context) giode.Dimensions {
-	if v.repo != nil && !v.repo.Synced.Equal(v.synced) {
+	if v.repo != nil && v.repo.Revision != v.revision {
 		v.load() // a fetch or pull just ran: show what it brought in
 	}
 	v.filter()

@@ -21,6 +21,7 @@ type BranchesView struct {
 	env      *env.Env
 	repo     *core.RepoState
 	branches []gitx.Branch
+	revision int
 	shown    []gitx.Branch
 	sel      *components.Selection
 	search   *components.SearchBox
@@ -75,6 +76,7 @@ func (v *BranchesView) Open(r *core.RepoState) {
 
 func (v *BranchesView) load() {
 	path := v.repo.Path
+	v.revision = v.repo.Revision
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Branch, error) {
 		return gitx.Branches(ctx, path)
 	}, func(list []gitx.Branch, err error) {
@@ -216,6 +218,9 @@ func (v *BranchesView) filter() {
 
 // Layout draws the view.
 func (v *BranchesView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.repo != nil && v.repo.Revision != v.revision {
+		v.load() // a pull, fetch or checkout changed the branches
+	}
 	v.filter()
 	list := giode.Element(giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}, v.list))
 	if len(v.shown) == 0 {

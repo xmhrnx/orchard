@@ -32,6 +32,10 @@ type RepoState struct {
 	Loaded bool
 	Busy   string
 	Err    error
+	// Revision goes up whenever the repository's history may have
+	// changed: an operation finished, or HEAD, the branch or the
+	// ahead/behind counts moved. Views reload when it changes.
+	Revision int
 	// AuthFailed is set when the host refused git for want of a login;
 	// background fetches skip the repository until a sign-in works.
 	AuthFailed bool

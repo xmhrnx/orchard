@@ -22,6 +22,7 @@ func (w *Workspace) Do(id, busy string, fn func(ctx context.Context, path string
 		w.post(func() {
 			if r := w.repos[id]; r != nil {
 				r.Busy = ""
+				r.Revision++
 				w.noteAuth(r, err)
 			}
 			w.Refresh(id)
