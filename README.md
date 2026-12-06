@@ -23,8 +23,11 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 - **Update all**, **Fetch all**, or check a few and update, fetch, push, group or untrack them
   together. Updates run in parallel with a configurable limit, stash local changes around the
   pull if you want, and report a summary.
-- Optional background fetch (off by default) keeps the counts fresh; it only fetches, and skips
-  repositories that need a login Orchard doesn't have.
+- Everything stays current on its own: commits, branch switches, tags, stashes and remotes changed
+  anywhere (a terminal, an editor, another app) show within seconds, and so do edited files in the
+  repository on screen. Orchard watches git's own files for this and never touches the network.
+- Optional background fetch (off by default) keeps the incoming counts fresh; it only fetches, and
+  skips repositories that need a login Orchard doesn't have.
 - For HTTPS repositories on the host of a connected account (self-hosted GitLab included), git
   signs in with that account's token, sent only to that host, so private repositories don't
   prompt for passwords.
@@ -45,8 +48,11 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   their commands in the repository header.
 - Giode: **Run** (`giode run`, which becomes Stop while the app runs) and **Build** with a target
   dropdown checked against `giode doctor`: targets this computer can't build say why. Tick the
-  targets once; Orchard remembers them per repository, so Build is one click after that. A
-  Giode menu runs doctor, upgrades Giode in the project, updates the giode CLI, bumps the
+  targets once; Orchard remembers them per repository, so Build is one click after that. A target
+  missing its tools has a **Set up** link that runs `giode doctor install` in the console (the
+  Android SDK and a JDK, NSIS, Gio's Linux libraries, Xcode's command-line tools); when system
+  packages need an administrator, the password is asked for in a dialog. A Giode menu runs doctor,
+  sets up every target at once, upgrades Giode in the project, updates the giode CLI, bumps the
   version, and opens or cleans the build output.
 - npm: **Run**, **Dev** and **Build** for the `start`, `dev` and `build` scripts that exist,
   installing dependencies first when `node_modules` is missing.
@@ -54,11 +60,12 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   while you look at other repositories, and stop when Orchard quits.
 
 **Inside a repository**
-- **History**: a commit tree with curved, coloured lanes across all branches; search; a detail
-  panel with the message, patch and actions (branch or tag here, check out, cherry-pick, revert,
-  reset).
-- **Changes**: staged and unstaged files with diffs, stage/unstage/discard (double-click to
-  stage), commit, amend, commit & push.
+- **History**: a commit tree with curved, coloured lanes across all branches that reloads itself
+  after a pull, fetch or commit (made in Orchard or anywhere else), stays at the top, and marks the
+  commits that just arrived; search; a detail panel with the message, patch and actions (branch
+  or tag here, check out, cherry-pick, revert, reset).
+- **Changes**: staged and unstaged files with diffs that follow your edits as you save,
+  stage/unstage/discard (double-click to stage), commit, amend, commit & push.
 - **Branches**: local and remote, switch, merge, rebase, rename, prune merged branches, and
   **delete several at once** (on the server too for remote branches).
 - **Tags**: create, push, and **delete any number of tags at once**, locally or everywhere, in a
@@ -73,6 +80,8 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   status (the list refreshes itself while runs are going), filters for active, failed and
   succeeded runs, **re-run, cancel or delete many runs at once**, and start a workflow by hand on
   any branch or tag.
+- Pull requests, releases and CI runs reload on their own while their tab is open (and after a
+  push or a new tag).
 - **Rewrite**: what git doesn't make easy. Remove files or folders from all of history, scrub
   leaked secrets, fix an author identity, strip large files, find the largest files ever
   committed, squash recent commits, reword or undo the last commit, and force-push the result.

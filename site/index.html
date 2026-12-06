@@ -353,8 +353,8 @@
     <div class="wrap">
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected="true" data-shot="repositories" data-cap="Every tracked repository with its branch, incoming and outgoing commits, local changes and problems.">Repositories</button>
-        <button role="tab" aria-selected="false" data-shot="history" data-cap="A commit tree with curved, coloured lanes across all branches, and a detail panel.">History</button>
-        <button role="tab" aria-selected="false" data-shot="build" data-cap="Run and build your projects: Giode targets checked with giode doctor and remembered per repository, npm scripts, live output.">Run &amp; build</button>
+        <button role="tab" aria-selected="false" data-shot="history" data-cap="A commit tree with curved, coloured lanes across all branches and a detail panel. It follows changes made anywhere and marks commits that just arrived.">History</button>
+        <button role="tab" aria-selected="false" data-shot="build" data-cap="Run and build your projects: Giode targets checked with giode doctor, set up with one click, and remembered per repository; npm scripts; live output.">Run &amp; build</button>
         <button role="tab" aria-selected="false" data-shot="tags" data-cap="Tags here and on origin side by side; delete any number at once without touching a different tag on the server.">Tags</button>
         <button role="tab" aria-selected="false" data-shot="workflows" data-cap="CI runs from GitHub Actions, GitLab pipelines and Bitbucket Pipelines with live status.">Workflows</button>
         <button role="tab" aria-selected="false" data-shot="releases" data-cap="Releases with their notes rendered and their downloads; create, publish and delete them.">Releases</button>
@@ -392,8 +392,8 @@
         </div>
         <div class="card">
           <div class="glyph"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></div>
-          <h3>Fresh when you want it</h3>
-          <p>Turn on background fetch to keep incoming counts current. It only fetches, never pulls, and leaves alone repositories that need a login.</p>
+          <h3>Always current</h3>
+          <p>Commit in a terminal, switch branches in your editor, save a file: Orchard sees it within seconds, no refresh needed, and without touching the network. Background fetch for incoming commits is there if you want it; it never pulls.</p>
         </div>
         <div class="card">
           <div class="glyph amber"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5h5"/></svg></div>
@@ -432,9 +432,9 @@
       <h2>Everything git does, and what it doesn't make easy.</h2>
       <p class="sub">Open any repository for its history, changes and branches, plus the forge features you'd otherwise visit a website for.</p>
       <ul class="lane-list">
-        <li><b>History</b><span>A commit tree with curved, coloured lanes across all branches; search; branch, tag, check out, cherry-pick, revert or reset from any commit.</span></li>
+        <li><b>History</b><span>A commit tree with curved, coloured lanes across all branches that updates itself after a pull or a commit made anywhere, with what just arrived marked new; search; branch, tag, check out, cherry-pick, revert or reset from any commit.</span></li>
         <li><b>Changes</b><span>Staged and unstaged files with diffs; stage, unstage, discard, commit, amend, commit &amp; push.</span></li>
-        <li><b>Run &amp; build</b><span>Giode apps get Run and a Build whose targets are checked with giode doctor and remembered; npm, pnpm, yarn and bun projects get their start, dev and build scripts; output streams into a console.</span></li>
+        <li><b>Run &amp; build</b><span>Giode apps get Run and a Build whose targets are checked with giode doctor and remembered, and whatever a target lacks (the Android SDK, NSIS, Linux libraries, Xcode tools) is one Set up click away; npm, pnpm, yarn and bun projects get their start, dev and build scripts; output streams into a console.</span></li>
         <li><b>Branches</b><span>Switch, merge, rebase, rename, prune merged branches, and delete several at once, on the server too.</span></li>
         <li><b>Tags</b><span>Tags here and on origin side by side; create (pushed at once), fetch, and delete any number at once, never a different tag on the server that shares a name.</span></li>
         <li><b>Releases</b><span>GitHub, GitLab and Gitea/Forgejo releases: create, publish drafts, and delete many at once with their tags.</span></li>
