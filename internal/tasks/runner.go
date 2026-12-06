@@ -162,6 +162,9 @@ func (r *Runner) runStep(t *Task, step project.Command) error {
 	cmd := exec.CommandContext(context.Background(), bin, step.Args[1:]...)
 	cmd.Dir = t.Dir
 	cmd.Env = append(os.Environ(), "PATH="+tools.SearchPath(), "FORCE_COLOR=0", "NO_COLOR=1")
+	if step.Askpass {
+		cmd.Env = append(cmd.Env, tools.AskpassEnv()...)
+	}
 	cmd.Stdin = nil
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

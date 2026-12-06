@@ -21,6 +21,9 @@ const (
 // Command is one program invocation of a task.
 type Command struct {
 	Args []string
+	// Askpass lets sudo inside the command ask for a password in a
+	// dialog, since tasks have no terminal to ask in.
+	Askpass bool
 }
 
 // Project is what Detect found in a folder.

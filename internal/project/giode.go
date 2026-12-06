@@ -17,22 +17,25 @@ type Target struct {
 	// Needs names the doctor section that must pass, when the target
 	// needs more than Go.
 	Needs string
+	// Setup is what giode doctor install sets up for the target, or ""
+	// when Go is all it needs.
+	Setup string
 }
 
 // Targets is what the build dropdown offers.
 var Targets = []Target{
-	{ID: "linux", Title: "Linux executable", OS: "linux", Needs: "Linux"},
-	{ID: "deb", Title: "Debian package", OS: "linux", Needs: "Linux"},
-	{ID: "rpm", Title: "RPM package", OS: "linux", Needs: "Linux"},
-	{ID: "appimage", Title: "AppImage", OS: "linux", Needs: "Linux"},
+	{ID: "linux", Title: "Linux executable", OS: "linux", Needs: "Linux", Setup: "linux"},
+	{ID: "deb", Title: "Debian package", OS: "linux", Needs: "Linux", Setup: "linux"},
+	{ID: "rpm", Title: "RPM package", OS: "linux", Needs: "Linux", Setup: "linux"},
+	{ID: "appimage", Title: "AppImage", OS: "linux", Needs: "Linux", Setup: "linux"},
 	{ID: "windows", Title: "Windows executable"},
-	{ID: "windows-installer", Title: "Windows installer", Needs: "Windows packaging"},
-	{ID: "macos", Title: "macOS app", OS: "darwin", Needs: "macOS"},
-	{ID: "dmg", Title: "macOS disk image", OS: "darwin", Needs: "macOS"},
-	{ID: "ios-sim", Title: "iOS simulator app", OS: "darwin", Needs: "iOS"},
-	{ID: "ios", Title: "iOS app", OS: "darwin", Needs: "iOS"},
-	{ID: "android", Title: "Android APK", Needs: "Android"},
-	{ID: "aab", Title: "Android App Bundle", Needs: "Android"},
+	{ID: "windows-installer", Title: "Windows installer", Needs: "Windows packaging", Setup: "windows"},
+	{ID: "macos", Title: "macOS app", OS: "darwin", Needs: "macOS", Setup: "macos"},
+	{ID: "dmg", Title: "macOS disk image", OS: "darwin", Needs: "macOS", Setup: "macos"},
+	{ID: "ios-sim", Title: "iOS simulator app", OS: "darwin", Needs: "iOS", Setup: "ios"},
+	{ID: "ios", Title: "iOS app", OS: "darwin", Needs: "iOS", Setup: "ios"},
+	{ID: "android", Title: "Android APK", Needs: "Android", Setup: "android"},
+	{ID: "aab", Title: "Android App Bundle", Needs: "Android", Setup: "android"},
 	{ID: "web", Title: "Web (WebAssembly)"},
 }
 
@@ -131,6 +134,12 @@ func DefaultTargets() []string {
 	return []string{"linux"}
 }
 
+// Settable reports whether giode doctor install can set up what t
+// lacks on this computer: it needs more than Go, and builds here.
+func (t Target) Settable() bool {
+	return t.Setup != "" && (t.OS == "" || t.OS == runtime.GOOS)
+}
+
 func osName(goos string) string {
 	switch goos {
 	case "darwin":
@@ -149,6 +158,15 @@ func GiodeRun() []Command { return []Command{{Args: []string{"giode", "run"}}} }
 // GiodeBuild builds the chosen targets in one invocation.
 func GiodeBuild(targets []string) []Command {
 	return []Command{{Args: append([]string{"giode", "build"}, targets...)}}
+}
+
+// GiodeSetup installs what the given setups (android, linux, windows,
+// macos, ios or all) need, without asking at each step and accepting
+// the Android SDK licenses, since a task can't answer questions.
+// System packages go through sudo, which asks in a dialog.
+func GiodeSetup(setups ...string) []Command {
+	args := append([]string{"giode", "doctor", "install"}, setups...)
+	return []Command{{Args: append(args, "-y"), Askpass: true}}
 }
 
 // GiodeTool runs another giode command (doctor, upgrade, clean, ...).

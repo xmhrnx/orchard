@@ -21,6 +21,7 @@ const (
 	taskDev   = "dev"
 	taskBuild = "build"
 	taskTool  = "tool"
+	taskSetup = "setup"
 )
 
 // detected is a repository's project, once looked for.
@@ -33,12 +34,15 @@ type detected struct {
 // Run and a Build with a target dropdown for Giode apps, the start, dev
 // and build scripts for npm projects, run and build for Go modules.
 type ProjectBar struct {
-	env      *env.Env
-	repoID   func() string
-	found    map[string]detected
-	doctor   *doctorCache
-	targets  *BuildTargetsPanel
-	popover  *components.Popover
+	env     *env.Env
+	repoID  func() string
+	found   map[string]detected
+	doctor  *doctorCache
+	targets *BuildTargetsPanel
+	popover *components.Popover
+	// setups is the setup task started from the bar, by repository, so
+	// doctor runs again once it ends.
+	setups   map[string]*tasks.Task
 	run      *giode.ButtonElement
 	dev      *giode.ButtonElement
 	build    *giode.ButtonElement
@@ -52,11 +56,11 @@ type ProjectBar struct {
 // NewProjectBar creates the bar for whichever repository repoID names.
 // Create it once.
 func NewProjectBar(e *env.Env, repoID func() string) *ProjectBar {
-	b := &ProjectBar{env: e, repoID: repoID, found: map[string]detected{}, doctor: newDoctorCache(e)}
+	b := &ProjectBar{env: e, repoID: repoID, found: map[string]detected{}, doctor: newDoctorCache(e), setups: map[string]*tasks.Task{}}
 	b.targets = NewBuildTargetsPanel(e, b.doctor, repoID, func() {
 		b.popover.Close()
 		b.startBuild()
-	})
+	}, b.setup, b.settingUp)
 	b.popover = components.NewPopover(func() giode.Element { return b.targets })
 	b.run = components.Button("Run", "play", components.Primary, func() { b.toggle(taskRun) })
 	b.dev = components.Button("Dev", "terminal", components.Secondary, func() { b.toggle(taskDev) })
@@ -64,6 +68,7 @@ func NewProjectBar(e *env.Env, repoID func() string) *ProjectBar {
 	b.chooser = components.NewIconAction("chevron-down", "Choose build targets", b.popover.Toggle)
 	b.giode = giode.Menu().
 		IconItem(components.GlyphSource("sparkle"), "Doctor: what can this computer build?", func() { b.tool("Doctor", "doctor") }).
+		IconItem(components.GlyphSource("download"), "Set up every target this computer can build", func() { b.setup("all") }).
 		Separator().
 		IconItem(components.GlyphSource("arrow-up"), "Upgrade Giode in this project", func() { b.tool("Upgrade Giode", "upgrade") }).
 		IconItem(components.GlyphSource("download"), "Update the giode CLI", func() { b.tool("Update giode CLI", "self-update") }).
@@ -148,6 +153,37 @@ func (b *ProjectBar) tool(title string, args ...string) {
 	b.start(taskTool, title, project.GiodeTool(args...))
 }
 
+// setup runs giode doctor install for setups (android, linux, windows,
+// macos, ios or all) in the console, and checks again with doctor when
+// it ends.
+func (b *ProjectBar) setup(setups ...string) {
+	r := b.env.WS.Repo(b.repoID())
+	if r == nil || len(setups) == 0 {
+		return
+	}
+	b.setups[r.ID] = b.env.Tasks.Start(r.ID, r.Path, taskSetup, "Set up "+strings.Join(setups, ", "), project.GiodeSetup(setups...))
+}
+
+// settingUp names the setups running for the repository, or "".
+func (b *ProjectBar) settingUp() string {
+	t := b.setups[b.repoID()]
+	if t == nil || t.State() != tasks.Running {
+		return ""
+	}
+	return strings.TrimPrefix(t.Title, "Set up ")
+}
+
+// afterSetup runs doctor again once a setup task has ended, for every
+// project: the tools are installed for the whole computer.
+func (b *ProjectBar) afterSetup() {
+	for id, t := range b.setups {
+		if t.State() != tasks.Running {
+			delete(b.setups, id)
+			b.doctor.refreshAll()
+		}
+	}
+}
+
 func (b *ProjectBar) install() {
 	if p, ok := b.current(); ok {
 		b.start(taskTool, "Install", p.NodeInstall())
@@ -183,6 +219,7 @@ func (b *ProjectBar) runButton(btn *giode.ButtonElement, kind, label string) gio
 // Layout draws the bar; it is empty for repositories that aren't a
 // recognised project.
 func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
+	b.afterSetup()
 	p, ok := b.current()
 	if !ok {
 		return giode.Box(giode.Styles{}).Layout(gtx)

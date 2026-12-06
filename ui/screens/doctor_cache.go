@@ -57,3 +57,11 @@ func (c *doctorCache) refresh(dir string) {
 		r.report, r.err, r.loaded, r.loading = d, err, true, false
 	})
 }
+
+// refreshAll runs doctor again for every project checked so far: what
+// a setup installs serves them all.
+func (c *doctorCache) refreshAll() {
+	for dir := range c.results {
+		c.refresh(dir)
+	}
+}
