@@ -17,6 +17,7 @@ import (
 
 // RemotesView shows where a repository syncs to and edits those links.
 type RemotesView struct {
+	fresh   freshness
 	env     *env.Env
 	repo    *core.RepoState
 	remotes []gitx.Remote
@@ -41,6 +42,7 @@ func (v *RemotesView) Open(r *core.RepoState) {
 }
 
 func (v *RemotesView) load() {
+	v.fresh.mark(v.repo)
 	path := v.repo.Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Remote, error) {
 		return gitx.Remotes(ctx, path)
@@ -123,6 +125,9 @@ func (v *RemotesView) rows() giode.Element {
 
 // Layout draws the view.
 func (v *RemotesView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.fresh.stale(v.repo, 0) {
+		v.load()
+	}
 	body := giode.Element(giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(12)}, v.list))
 	if len(v.remotes) == 0 {
 		body = components.EmptyState("globe", "No remotes", "This repository only lives here. Add a remote to back it up or share it.", nil)

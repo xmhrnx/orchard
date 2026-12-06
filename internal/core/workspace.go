@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"orchard/internal/gitx"
@@ -36,10 +37,17 @@ type RepoState struct {
 	// changed: an operation finished, or HEAD, the branch or the
 	// ahead/behind counts moved. Views reload when it changes.
 	Revision int
+	// Checked goes up each time the status is read, changed or not:
+	// views showing work-tree content (a diff) reload when it moves.
+	Checked int
 	// AuthFailed is set when the host refused git for want of a login;
 	// background fetches skip the repository until a sign-in works.
 	AuthFailed bool
 	Synced     time.Time
+
+	// reading is set while a status read runs; again (and bump) ask for
+	// one more read once it lands, so reads never pile up or race.
+	reading, again, bump bool
 }
 
 // Workspace owns the tracked repositories. Its methods must be called on
@@ -53,6 +61,9 @@ type Workspace struct {
 	creds  *credentialStore
 	state  store.State
 	repos  map[string]*RepoState
+	// paths mirrors the repositories' paths for the watcher's goroutine.
+	pathsMu sync.Mutex
+	paths   map[string]string
 }
 
 // New loads the saved state. A state file that fails to load still
@@ -67,6 +78,7 @@ func New(post func(func()), st *store.Store, vault Vault) (*Workspace, error) {
 	for _, r := range state.Repos {
 		w.repos[r.ID] = &RepoState{Repo: r}
 	}
+	w.notePaths()
 	return w, err
 }
 

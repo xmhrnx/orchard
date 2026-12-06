@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"orchard/internal/gitx"
 	"orchard/internal/store"
 )
 
@@ -161,4 +162,47 @@ func TestRevisionMovesWhenHistoryChanges(t *testing.T) {
 	if r.Revision != settled {
 		t.Errorf("revision moved from %d to %d without a change", settled, r.Revision)
 	}
+}
+
+func TestWatcherNoticesATagMadeOutsideOrchard(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	repo := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = repo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	git("commit", "-q", "--allow-empty", "-m", "one")
+	l := make(loop, 64)
+	w, err := New(l.post, store.OpenAt(filepath.Join(t.TempDir(), "state.json")), memVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	added := -1
+	w.AddPaths([]string{repo}, func(n int, _ error) { added = n })
+	l.until(t, func() bool { return added >= 0 && len(w.Repos()) == 1 && w.Repos()[0].Loaded })
+	r := w.Repos()[0]
+
+	last := map[string]gitx.Fingerprint{}
+	if changes := w.scan(last); len(changes) != 0 {
+		t.Fatalf("the first scan only remembers, got %v", changes)
+	}
+	if changes := w.scan(last); len(changes) != 0 {
+		t.Fatalf("nothing changed, got %v", changes)
+	}
+	before := r.Revision
+
+	git("tag", "v1") // HEAD and the counts stay put; only a ref appears
+	changes := w.scan(last)
+	if len(changes) != 1 || !changes[0].refs {
+		t.Fatalf("got %v, want the new tag noticed", changes)
+	}
+	w.noticeChanges(changes, "", false)
+	l.until(t, func() bool { return r.Revision > before })
 }

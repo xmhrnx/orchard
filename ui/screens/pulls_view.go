@@ -17,6 +17,7 @@ import (
 // PullsView lists a repository's open pull (or merge) requests on its
 // hosting service and closes or merges many at once.
 type PullsView struct {
+	fresh     freshness
 	env       *env.Env
 	repo      *core.RepoState
 	account   forge.Account
@@ -78,6 +79,7 @@ func (v *PullsView) load() {
 	if !v.linked {
 		return
 	}
+	v.fresh.mark(v.repo)
 	acc, slug := v.account, v.slug
 	v.loading = true
 	core.Query(v.env.WS, func(ctx context.Context) ([]forge.PullRequest, error) {
@@ -175,6 +177,9 @@ func (v *PullsView) body() giode.Element {
 
 // Layout draws the view.
 func (v *PullsView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.linked && !v.loading && v.fresh.stale(v.repo, hostedEvery) {
+		v.load()
+	}
 	v.selectAll.SetChecked(v.sel.AllOf(v.keys()))
 	head := []giode.Element{giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(v.slug, theme.CodeDim))}
 	if v.linked {

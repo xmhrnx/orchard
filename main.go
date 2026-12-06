@@ -56,6 +56,7 @@ func main() {
 		OnReady: func() {
 			ws.Refresh()
 			ws.StartAutoFetch(root.Env().ReportFailures)
+			ws.StartWatching(func() string { return root.Env().Nav.Current().RepoID })
 			root.Env().Fail("Loading saved state", loadErr)
 		},
 		OnFileDrop: func(paths []string) {

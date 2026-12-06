@@ -103,7 +103,7 @@ func (v *HistoryView) load() {
 }
 
 // show puts a freshly loaded history on screen. Commits that weren't
-// there before are marked, and a list that was showing its top stays at
+// there before are marked (until more arrive), and a list that was showing its top stays at
 // the top, so what a pull brought in is in view rather than above it.
 func (v *HistoryView) show(d historyData) {
 	first, _ := v.list.VisibleRange()
@@ -113,11 +113,15 @@ func (v *HistoryView) show(d historyData) {
 		for _, c := range v.data.commits {
 			known[c.Hash] = true
 		}
-		v.fresh = map[string]bool{}
+		arrived := map[string]bool{}
 		for _, c := range d.commits {
 			if !known[c.Hash] {
-				v.fresh[c.Hash] = true
+				arrived[c.Hash] = true
 			}
+		}
+		// A reload that brings nothing new keeps the last marks.
+		if len(arrived) > 0 {
+			v.fresh = arrived
 		}
 	}
 	v.data = d

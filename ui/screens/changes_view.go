@@ -3,6 +3,7 @@ package screens
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/components/checkbox"
@@ -28,6 +29,8 @@ type ChangesView struct {
 	env        *env.Env
 	repoID     string
 	selected   *fileSel
+	lines      []gitx.DiffLine
+	checked    int
 	diff       *components.DiffView
 	files      *scroll.Scroll
 	message    *input.Input
@@ -63,7 +66,7 @@ func NewChangesView(e *env.Env) *ChangesView {
 // Open shows a repository's changes.
 func (v *ChangesView) Open(r *core.RepoState) {
 	if v.repoID != r.ID {
-		v.selected = nil
+		v.selected, v.lines = nil, nil
 		v.diff.SetLines(nil)
 		v.message.SetText("")
 	}
@@ -79,6 +82,9 @@ func (v *ChangesView) repo() *core.RepoState {
 }
 
 func (v *ChangesView) show(c gitx.FileChange, staged bool) {
+	if v.selected == nil || v.selected.change.Path != c.Path || v.selected.staged != staged {
+		v.lines = nil // another file: its diff starts at the top
+	}
 	v.selected = &fileSel{change: c, staged: staged}
 	path := v.repo().Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.DiffLine, error) {
@@ -88,17 +94,42 @@ func (v *ChangesView) show(c gitx.FileChange, staged bool) {
 			v.env.Fail("Loading diff", err)
 			return
 		}
-		if v.selected != nil && v.selected.change.Path == c.Path && v.selected.staged == staged {
+		same := v.selected != nil && v.selected.change.Path == c.Path && v.selected.staged == staged
+		if same && !slices.Equal(lines, v.lines) {
+			v.lines = lines
 			v.diff.SetLines(lines)
 		}
 	})
+}
+
+// resync follows a fresh status: the open file's diff reloads (it may
+// have been edited), and a file that's no longer changed closes.
+func (v *ChangesView) resync() {
+	if v.selected == nil {
+		return
+	}
+	st := v.repo().Status
+	lists := [][]gitx.FileChange{st.Unstaged, st.Untracked, st.Conflicted}
+	if v.selected.staged {
+		lists = [][]gitx.FileChange{st.Staged}
+	}
+	for _, list := range lists {
+		for _, c := range list {
+			if c.Path == v.selected.change.Path {
+				v.show(c, v.selected.staged)
+				return
+			}
+		}
+	}
+	v.selected, v.lines = nil, nil
+	v.diff.SetLines(nil)
 }
 
 // after refreshes the open diff once an index change lands.
 func (v *ChangesView) after(what string) func(error) {
 	return func(err error) {
 		v.env.Fail(what, err)
-		v.selected = nil
+		v.selected, v.lines = nil, nil
 		v.diff.SetLines(nil)
 	}
 }
@@ -269,6 +300,10 @@ func (v *ChangesView) diffPane() giode.Element {
 
 // Layout draws the view.
 func (v *ChangesView) Layout(gtx giode.Context) giode.Dimensions {
+	if r := v.repo(); r.Checked != v.checked {
+		v.checked = r.Checked
+		v.resync()
+	}
 	busy := v.repo().Busy != ""
 	v.commit.Loading(v.repo().Busy == "Committing")
 	v.commitPush.Disabled(busy)

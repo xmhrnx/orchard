@@ -27,6 +27,7 @@ type releasesData struct {
 // read the notes, download assets, create, publish drafts, and delete
 // many releases at once, with or without their tags.
 type ReleasesView struct {
+	fresh     freshness
 	env       *env.Env
 	repo      *core.RepoState
 	account   forge.Account
@@ -100,6 +101,7 @@ func (v *ReleasesView) load() {
 	if !v.linked {
 		return
 	}
+	v.fresh.mark(v.repo)
 	acc, slug, repoID := v.account, v.slug, v.repo.ID
 	v.loading = true
 	core.Query(v.env.WS, func(ctx context.Context) (releasesData, error) {
@@ -323,6 +325,9 @@ func (v *ReleasesView) body() giode.Element {
 
 // Layout draws the view.
 func (v *ReleasesView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.linked && !v.loading && v.fresh.stale(v.repo, hostedEvery) {
+		v.load()
+	}
 	v.filter()
 	var head []giode.Element
 	if v.linked && v.supported {

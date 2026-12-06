@@ -40,6 +40,7 @@ type workflowsData struct {
 // pipelines, Bitbucket Pipelines) with live status, and re-runs,
 // cancels or deletes many at once.
 type WorkflowsView struct {
+	fresh      freshness
 	env        *env.Env
 	repo       *core.RepoState
 	account    forge.Account
@@ -112,6 +113,7 @@ func (v *WorkflowsView) load() {
 	if !v.linked {
 		return
 	}
+	v.fresh.mark(v.repo)
 	acc, slug, repoID := v.account, v.slug, v.repo.ID
 	v.loading = true
 	core.Query(v.env.WS, func(ctx context.Context) (workflowsData, error) {
@@ -349,6 +351,9 @@ func (v *WorkflowsView) body() giode.Element {
 
 // Layout draws the view.
 func (v *WorkflowsView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.linked && !v.loading && v.fresh.stale(v.repo, hostedEvery) {
+		v.load()
+	}
 	v.laidOut = time.Now()
 	v.filterRuns()
 	caps := v.data.caps

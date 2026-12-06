@@ -16,6 +16,7 @@ import (
 // StashesView manages the stash stack: shelve work, bring it back, or
 // throw it away.
 type StashesView struct {
+	fresh   freshness
 	env     *env.Env
 	repo    *core.RepoState
 	stashes []gitx.Stash
@@ -40,6 +41,7 @@ func (v *StashesView) Open(r *core.RepoState) {
 }
 
 func (v *StashesView) load() {
+	v.fresh.mark(v.repo)
 	path := v.repo.Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Stash, error) {
 		return gitx.Stashes(ctx, path)
@@ -99,6 +101,9 @@ func (v *StashesView) rows() giode.Element {
 
 // Layout draws the view.
 func (v *StashesView) Layout(gtx giode.Context) giode.Dimensions {
+	if v.fresh.stale(v.repo, 0) {
+		v.load()
+	}
 	body := giode.Element(giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(12)}, v.list))
 	if len(v.stashes) == 0 {
 		body = components.EmptyState("stash", "No stashes", "Stash shelves your uncommitted work so you can switch tasks with a clean tree.", nil)

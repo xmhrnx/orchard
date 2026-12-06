@@ -51,6 +51,7 @@ func (w *Workspace) track(roots []string) int {
 		w.repos[id] = &RepoState{Repo: store.Repo{ID: id, Path: root, Name: filepath.Base(root), AddedAt: time.Now()}}
 		ids = append(ids, id)
 	}
+	w.notePaths()
 	w.Refresh(ids...)
 	return len(ids)
 }
@@ -77,6 +78,7 @@ func (w *Workspace) Remove(ids ...string) error {
 	for _, id := range ids {
 		delete(w.repos, id)
 	}
+	w.notePaths()
 	return w.save()
 }
 
@@ -101,6 +103,7 @@ func (w *Workspace) SetGroup(group string, ids ...string) error {
 }
 
 // Refresh re-reads the status of repositories; no IDs refreshes all.
+// What follows an operation counts as a possible change to history.
 func (w *Workspace) Refresh(ids ...string) {
 	if len(ids) == 0 {
 		for id := range w.repos {
@@ -108,30 +111,54 @@ func (w *Workspace) Refresh(ids ...string) {
 		}
 	}
 	for _, id := range ids {
-		r := w.repos[id]
-		if r == nil {
-			continue
-		}
-		path := r.Path
-		go func() {
-			ctx, cancel := context.WithTimeout(w.ctx, 30*time.Second)
-			defer cancel()
-			st, err := gitx.ReadStatus(ctx, path)
-			origin := gitx.OriginURL(ctx, path)
-			w.post(func() {
-				if r := w.repos[id]; r != nil {
-					if moved(r.Status, st) {
-						r.Revision++
-					}
-					r.Status, r.Origin, r.Loaded = st, origin, true
-					w.creds.assign(r.Path, origin, w.state.Accounts)
-					if r.Busy == "" {
-						r.Err = err
-					}
-				}
-			})
-		}()
+		w.refresh(id, false)
 	}
+}
+
+// refresh reads one repository's status. With bump the revision goes
+// up even when HEAD and the counts stay put: tags, stashes or remotes
+// moved. A read already running is followed by one more instead.
+func (w *Workspace) refresh(id string, bump bool) {
+	r := w.repos[id]
+	if r == nil {
+		return
+	}
+	if r.reading {
+		r.again, r.bump = true, r.bump || bump
+		return
+	}
+	r.reading = true
+	path := r.Path
+	go func() {
+		ctx, cancel := context.WithTimeout(w.ctx, 30*time.Second)
+		defer cancel()
+		st, err := gitx.ReadStatus(ctx, path)
+		origin := gitx.OriginURL(ctx, path)
+		w.post(func() {
+			r := w.repos[id]
+			if r == nil {
+				return
+			}
+			r.reading = false
+			if err == nil && (bump || moved(r.Status, st)) {
+				r.Revision++
+			}
+			if err == nil || !r.Loaded {
+				r.Status, r.Origin = st, origin
+			}
+			r.Loaded = true
+			r.Checked++
+			w.creds.assign(r.Path, origin, w.state.Accounts)
+			if r.Busy == "" {
+				r.Err = err
+			}
+			if r.again {
+				again := r.bump
+				r.again, r.bump = false, false
+				w.refresh(id, again)
+			}
+		})
+	}()
 }
 
 // SetBuildTargets remembers which targets Build builds for a repository.
