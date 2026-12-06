@@ -3,6 +3,10 @@ package components
 import (
 	"image"
 
+	"gioui.org/io/event"
+	"gioui.org/io/pointer"
+	"gioui.org/op"
+	"gioui.org/op/clip"
 	"github.com/xmhrnx/giode"
 	"github.com/xmhrnx/giode/ui/elements"
 
@@ -17,6 +21,10 @@ type Popover struct {
 	content func() giode.Element
 	outside *giode.PressableElement
 	panel   giode.Element
+	// catch is the panel's own pointer target: clicks on the panel
+	// between its controls stop there instead of reaching the
+	// close-on-click-outside layer and the page under it.
+	catch int
 }
 
 // NewPopover creates a popover showing content. Create it once.
@@ -30,13 +38,30 @@ func NewPopover(content func() giode.Element) *Popover {
 		// The portal hands over its whole slot as a minimum; the panel
 		// keeps its own size within it.
 		gtx.Constraints.Min = image.Point{}
-		return giode.Box(giode.Styles{
+		p.swallow(gtx)
+		macro := op.Record(gtx.Ops)
+		dims := giode.Box(giode.Styles{
 			Padding: giode.UniformInset(14), BorderRadius: 14, Background: theme.Raised,
 			BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.border", 0.25),
 			BoxShadow: giode.BoxShadow{Y: 16, Blur: 40, Color: "#00000088"},
 		}, p.content()).Layout(gtx)
+		call := macro.Stop()
+		area := clip.UniformRRect(image.Rectangle{Max: dims.Size}, gtx.Dp(14)).Push(gtx.Ops)
+		event.Op(gtx.Ops, &p.catch)
+		area.Pop()
+		call.Add(gtx.Ops) // the controls go on top of the catcher
+		return dims
 	})
 	return p
+}
+
+// swallow takes the pointer events that land on the panel itself.
+func (p *Popover) swallow(gtx giode.Context) {
+	for {
+		if _, ok := gtx.Event(pointer.Filter{Target: &p.catch, Kinds: pointer.Press | pointer.Release}); !ok {
+			return
+		}
+	}
 }
 
 // Toggle opens or closes the popover.
