@@ -48,6 +48,7 @@ func main() {
 		NativeFrame: shell.NativeFrame(),
 		Center:      true,
 		Background:  "theme.background",
+		OnEvent:     shell.StartupCloak(func(fn func()) { app.Post(fn) }),
 		Icon:        assets.Icon,
 		Font:        theme.Sans,
 		SingleInstanceLock: &giode.SingleInstanceLock{
