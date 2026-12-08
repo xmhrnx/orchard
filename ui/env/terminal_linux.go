@@ -18,7 +18,7 @@ func openTerminal(dir string) error {
 		if path, err := exec.LookPath(t); err == nil {
 			cmd := exec.Command(path)
 			cmd.Dir = dir
-			return cmd.Start()
+			return startDetached(cmd)
 		}
 	}
 	return errors.New("no terminal emulator found; set $TERMINAL")

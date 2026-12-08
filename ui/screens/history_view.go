@@ -26,6 +26,13 @@ type historyData struct {
 	head    string
 }
 
+// historyFilter is what the visible rows were last computed from.
+type historyFilter struct {
+	query   string
+	shown   int // which load of the history
+	applied bool
+}
+
 // HistoryView is the commit tree: every branch's history drawn as
 // lanes, searchable, with the selected commit's details beside it.
 type HistoryView struct {
@@ -34,7 +41,10 @@ type HistoryView struct {
 	data     historyData
 	loading  bool
 	revision int
-	fresh    map[string]bool
+	shown    int
+	arrived  map[string]bool
+	index    map[string]int
+	filtered historyFilter
 	visible  []int
 	selected string
 	search   *components.SearchBox
@@ -66,7 +76,8 @@ func (v *HistoryView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.selected = ""
 		v.panel.Clear()
-		v.data, v.fresh = historyData{}, nil
+		v.data, v.arrived, v.index = historyData{}, nil, nil
+		v.shown++
 	}
 	v.repo = r
 	v.load()
@@ -87,8 +98,13 @@ func (v *HistoryView) load() {
 		for i, c := range commits {
 			nodes[i] = graph.Node{Hash: c.Hash, Parents: c.Parents}
 		}
-		st, _ := gitx.ReadStatus(ctx, path)
-		return historyData{commits: commits, layout: graph.Compute(nodes), head: st.Head}, nil
+		// Without the status the commits still show; only the marker
+		// for the current branch is missing.
+		d := historyData{commits: commits, layout: graph.Compute(nodes)}
+		if st, err := gitx.ReadStatus(ctx, path); err == nil {
+			d.head = st.Head
+		}
+		return d, nil
 	}, func(d historyData, err error) {
 		if v.repo == nil || v.repo.ID != repoID {
 			return
@@ -103,8 +119,9 @@ func (v *HistoryView) load() {
 }
 
 // show puts a freshly loaded history on screen. Commits that weren't
-// there before are marked (until more arrive), and a list that was showing its top stays at
-// the top, so what a pull brought in is in view rather than above it.
+// there before are marked (until more arrive), and a list that was
+// showing its top stays at the top, so what a pull brought in is in
+// view rather than above it.
 func (v *HistoryView) show(d historyData) {
 	first, _ := v.list.VisibleRange()
 	atTop := first <= 0
@@ -113,25 +130,37 @@ func (v *HistoryView) show(d historyData) {
 		for _, c := range v.data.commits {
 			known[c.Hash] = true
 		}
-		arrived := map[string]bool{}
+		added := map[string]bool{}
 		for _, c := range d.commits {
 			if !known[c.Hash] {
-				arrived[c.Hash] = true
+				added[c.Hash] = true
 			}
 		}
 		// A reload that brings nothing new keeps the last marks.
-		if len(arrived) > 0 {
-			v.fresh = arrived
+		if len(added) > 0 {
+			v.arrived = added
 		}
 	}
 	v.data = d
+	v.shown++
+	v.index = make(map[string]int, len(d.commits))
+	for i, c := range d.commits {
+		v.index[c.Hash] = i
+	}
 	if atTop && len(d.commits) > 0 {
 		v.list.ScrollToKey(d.commits[0].Hash, giode.LazyAlignStart)
 	}
 }
 
+// filter works out the visible rows, again only when the query or the
+// history changed: a history holds thousands of commits.
 func (v *HistoryView) filter() {
 	q := strings.ToLower(strings.TrimSpace(v.search.Query()))
+	key := historyFilter{query: q, shown: v.shown, applied: true}
+	if key == v.filtered {
+		return
+	}
+	v.filtered = key
 	v.visible = v.visible[:0]
 	for i, c := range v.data.commits {
 		if q == "" || strings.Contains(strings.ToLower(c.Subject+" "+c.Author+" "+c.Hash), q) {
@@ -155,7 +184,7 @@ func (v *HistoryView) row(i int) giode.Element {
 			}
 			return components.CommitRow(c, row, lanes, components.CommitRowState{
 				Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
-				New: v.fresh[hash],
+				New: v.arrived[hash],
 			})
 		}).Label(v.data.commits[i].Subject).OnClick(func(giode.ClickEvent) {
 			idx := v.indexOf(hash)
@@ -168,11 +197,10 @@ func (v *HistoryView) row(i int) giode.Element {
 	})
 }
 
+// indexOf finds a commit in the loaded history, or -1.
 func (v *HistoryView) indexOf(hash string) int {
-	for _, i := range v.visible {
-		if v.data.commits[i].Hash == hash {
-			return i
-		}
+	if i, ok := v.index[hash]; ok {
+		return i
 	}
 	return -1
 }

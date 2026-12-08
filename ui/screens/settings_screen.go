@@ -83,7 +83,7 @@ func NewSettingsScreen(e *env.Env, setDark func(bool)) *SettingsScreen {
 
 func (s *SettingsScreen) about() giode.Element {
 	filterRepo := "not installed (optional, enables every rewrite tool)"
-	if gitx.HasFilterRepo() {
+	if hasFilterRepo() {
 		filterRepo = "installed"
 	}
 	version := giode.AppVersion

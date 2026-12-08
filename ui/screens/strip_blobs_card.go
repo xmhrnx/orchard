@@ -39,7 +39,7 @@ func (s *StripBlobsCard) confirm() {
 
 // Layout draws the card.
 func (s *StripBlobsCard) Layout(gtx giode.Context) giode.Dimensions {
-	s.run.Disabled(!gitx.HasFilterRepo())
+	s.run.Disabled(!hasFilterRepo())
 	return RewriteCard("layers", "Strip large files",
 		"Remove every file larger than a size from the whole history at once.", true,
 		giode.Row(giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap},

@@ -43,13 +43,21 @@ func (d *PromptDialog) Ask(title, label, placeholder, initial, action string, fn
 	d.field.Focus()
 }
 
+// Close dismisses the dialog without submitting, as when what it asked
+// about is no longer on screen.
+func (d *PromptDialog) Close() {
+	d.open, d.onSubmit = false, nil
+}
+
 func (d *PromptDialog) submit() {
 	text := strings.TrimSpace(d.field.Text())
 	if text == "" {
 		return
 	}
 	d.open = false
-	d.onSubmit(text)
+	if d.onSubmit != nil {
+		d.onSubmit(text)
+	}
 }
 
 func (d *PromptDialog) content() giode.Element {

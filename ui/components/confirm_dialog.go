@@ -43,6 +43,12 @@ func (d *ConfirmDialog) Ask(title, body, confirmLabel string, danger bool, fn fu
 	d.open = true
 }
 
+// Close dismisses the dialog without running anything, as when what it
+// asked about is no longer on screen.
+func (d *ConfirmDialog) Close() {
+	d.open, d.onConfirm = false, nil
+}
+
 func (d *ConfirmDialog) content() giode.Element {
 	icon, tint, soft := "alert", theme.Warning, theme.AccentSoft
 	ok := d.confirm

@@ -21,6 +21,8 @@ var darkPalette = giode.Palette{
 	Warning:    "#F08452",
 	Danger:     "#F06A6A",
 	Info:       "#A792F5",
+	// Chart series: honey, blue, violet, coral, rose, sky, sand, stone.
+	Chart: []giode.Color{"#E8A33D", "#7AA7F0", "#A792F5", "#F08452", "#F472B6", "#5EC8E5", "#E0B871", "#B8B2A8"},
 }
 
 // lightPalette is "morning orchard": parchment and deep honey.
@@ -38,6 +40,7 @@ var lightPalette = giode.Palette{
 	Warning:    "#D2601E",
 	Danger:     "#D23C3C",
 	Info:       "#7C5CD6",
+	Chart:      []giode.Color{"#B97814", "#3B6FD0", "#7C5CD6", "#D2601E", "#C0397A", "#1E8FB0", "#A8761F", "#6E6A63"},
 }
 
 // Install registers Orchard's palettes for both modes.

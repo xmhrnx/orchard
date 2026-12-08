@@ -145,7 +145,7 @@ func stateDot(s tasks.State) giode.Element {
 	case tasks.Running:
 		return giode.Spinner(giode.Styles{Width: 11, Height: 11, Color: theme.Info})
 	case tasks.Succeeded:
-		return components.Glyph("check", 12, "theme.success")
+		return components.Glyph("check", 12, theme.Success)
 	case tasks.Failed:
 		return components.Glyph("x", 12, theme.Danger)
 	}

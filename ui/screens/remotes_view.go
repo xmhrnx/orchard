@@ -18,6 +18,7 @@ import (
 // RemotesView shows where a repository syncs to and edits those links.
 type RemotesView struct {
 	fresh   freshness
+	gen     generation
 	env     *env.Env
 	repo    *core.RepoState
 	remotes []gitx.Remote
@@ -37,32 +38,43 @@ func NewRemotesView(e *env.Env) *RemotesView {
 
 // Open loads a repository's remotes.
 func (v *RemotesView) Open(r *core.RepoState) {
+	if v.repo == nil || v.repo.ID != r.ID {
+		v.remotes = nil
+		v.prompt.Close()
+		v.confirm.Close()
+	}
 	v.repo = r
 	v.load()
 }
 
 func (v *RemotesView) load() {
+	tag := v.gen.next()
 	v.fresh.mark(v.repo)
 	path := v.repo.Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Remote, error) {
 		return gitx.Remotes(ctx, path)
 	}, func(list []gitx.Remote, err error) {
+		if !v.gen.current(tag) {
+			return
+		}
 		v.env.Fail("Loading remotes", err)
 		v.remotes = list
 	})
 }
 
-func (v *RemotesView) act(busy, success string, fn func(ctx context.Context, path string) error) {
-	v.env.WS.Do(v.repo.ID, busy, fn, func(err error) {
+// act runs a git action in repository id and reloads the remotes.
+func (v *RemotesView) act(id, busy, success string, fn func(ctx context.Context, path string) error) {
+	v.env.WS.Do(id, busy, fn, func(err error) {
 		v.env.Done(success, err)
 		v.load()
 	})
 }
 
 func (v *RemotesView) addRemote() {
+	id := v.repo.ID
 	v.prompt.Ask("Add remote", "Name", "upstream", "upstream", "Next", func(name string) {
 		v.prompt.Ask("Add remote "+name, "URL", "git@host:owner/repo.git", "", "Add", func(url string) {
-			v.act("Adding remote", "Added "+name, func(ctx context.Context, path string) error { return gitx.AddRemote(ctx, path, name, url) })
+			v.act(id, "Adding remote", "Added "+name, func(ctx context.Context, path string) error { return gitx.AddRemote(ctx, path, name, url) })
 		})
 	})
 }
@@ -99,16 +111,18 @@ func (v *RemotesView) row(r gitx.Remote) giode.Element {
 			}},
 			components.MenuItem{Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }},
 			components.MenuItem{Icon: "link", Label: "Change URL…", Run: func() {
+				id := v.repo.ID
 				v.prompt.Ask("Change "+r.Name+" URL", "URL", "", r.FetchURL, "Save", func(url string) {
-					v.act("Updating remote", "Remote updated", func(ctx context.Context, path string) error {
+					v.act(id, "Updating remote", "Remote updated", func(ctx context.Context, path string) error {
 						return gitx.SetRemoteURL(ctx, path, r.Name, strings.TrimSpace(url))
 					})
 				})
 			}},
 			components.MenuSeparator,
 			components.MenuItem{Icon: "trash", Label: "Remove", Run: func() {
+				id := v.repo.ID
 				v.confirm.Ask("Remove "+r.Name+"?", "The remote and its tracking branches are removed from this repository. Nothing changes on the server.", "Remove", true, func() {
-					v.act("Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })
+					v.act(id, "Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })
 				})
 			}},
 		),

@@ -96,7 +96,7 @@ func (p *PurgePathsCard) largestList() giode.Element {
 		rows = append(rows, components.SelectRow("blob", b.Path, p.sel, func() giode.Element {
 			return giode.Row(giode.Styles{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap},
 				giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(b.Path, theme.Ellipsis(theme.Code))),
-				giode.Text(humanSize(b.Size), theme.CodeDim))
+				giode.Text(components.Size(b.Size), theme.CodeDim))
 		}))
 	}
 	return giode.Stack(giode.Styles{Width: -1, Gap: 2}, rows...)
@@ -110,16 +110,4 @@ func (p *PurgePathsCard) Layout(gtx giode.Context) giode.Dimensions {
 		p.largestList(),
 		giode.Row(giode.Styles{Gap: 8, Justify: giode.JustifyEnd, Width: -1}, p.find, p.run),
 	).Layout(gtx)
-}
-
-func humanSize(n int64) string {
-	switch {
-	case n >= 1<<30:
-		return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.0f KB", float64(n)/(1<<10))
-	}
-	return fmt.Sprintf("%d B", n)
 }

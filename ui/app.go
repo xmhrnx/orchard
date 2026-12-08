@@ -60,8 +60,11 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 func (r *Root) Env() *env.Env { return r.env }
 
 func (r *Root) navigated(to env.Route) {
-	if to.Page == env.PageRepo {
+	switch to.Page {
+	case env.PageRepo:
 		r.repo.Open(to.RepoID)
+	case env.PageClone:
+		r.clone.Open()
 	}
 	r.stage.Hidden()
 	r.stage.Show()

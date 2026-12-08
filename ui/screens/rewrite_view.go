@@ -5,7 +5,6 @@ import (
 	"github.com/xmhrnx/giode/ui/components/scroll"
 
 	"orchard/internal/core"
-	"orchard/internal/gitx"
 	"orchard/ui/components"
 	"orchard/ui/env"
 	"orchard/ui/theme"
@@ -45,13 +44,14 @@ func (v *RewriteView) Open(r *core.RepoState) {
 		v.purge.Reset()
 		v.scrub.Reset()
 		v.author.Reset()
+		v.ctx.confirm.Close()
 	}
 	v.ctx.repo = r
 }
 
 func (v *RewriteView) banner() giode.Element {
 	tool := components.Pill("check", "git-filter-repo found: fast, thorough rewrites", theme.Primary, theme.PrimarySoft)
-	if !gitx.HasFilterRepo() {
+	if !hasFilterRepo() {
 		tool = components.Pill("alert", "git-filter-repo not found: using filter-branch; some tools are off", theme.Warning, theme.AccentSoft)
 	}
 	return giode.Row(giode.Styles{

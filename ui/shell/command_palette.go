@@ -27,6 +27,8 @@ type CommandPalette struct {
 	field    *input.Input
 	dlg      *dialog.Dialog
 	commands func() []Command
+	all      []Command
+	query    string
 	shown    []Command
 	cursor   int
 }
@@ -35,7 +37,7 @@ type CommandPalette struct {
 const maxResults = 9
 
 // NewCommandPalette creates the palette; commands is read each time it
-// filters. Create it once.
+// opens. Create it once.
 func NewCommandPalette(commands func() []Command) *CommandPalette {
 	c := &CommandPalette{commands: commands}
 	c.field = giode.Input.Text("Type a repository or an action…", giode.Styles{
@@ -53,6 +55,8 @@ func NewCommandPalette(commands func() []Command) *CommandPalette {
 // Open shows the palette with an empty query.
 func (c *CommandPalette) Open() {
 	c.field.SetText("")
+	c.all = c.commands()
+	c.query, c.shown = "", c.filter("")
 	c.cursor = 0
 	c.open = true
 	c.field.Focus()
@@ -71,7 +75,7 @@ func (c *CommandPalette) onKey(e key.Event) {
 }
 
 func (c *CommandPalette) run(i int) {
-	c.shown = c.filter()
+	c.refilter()
 	if i < 0 || i >= len(c.shown) {
 		return
 	}
@@ -80,11 +84,20 @@ func (c *CommandPalette) run(i int) {
 	giode.AfterLayout(cmd.Run)
 }
 
-// filter keeps commands whose title holds every word of the query.
-func (c *CommandPalette) filter() []Command {
-	words := strings.Fields(strings.ToLower(c.field.Text()))
+// refilter keeps the commands whose title holds every word of the
+// query, again only when the query changed.
+func (c *CommandPalette) refilter() {
+	if q := c.field.Text(); q != c.query {
+		c.query = q
+		c.shown = c.filter(q)
+	}
+}
+
+// filter keeps commands whose title holds every word of query.
+func (c *CommandPalette) filter(query string) []Command {
+	words := strings.Fields(strings.ToLower(query))
 	var out []Command
-	for _, cmd := range c.commands() {
+	for _, cmd := range c.all {
 		title := strings.ToLower(cmd.Title + " " + cmd.Hint)
 		ok := true
 		for _, w := range words {
@@ -104,7 +117,7 @@ func (c *CommandPalette) filter() []Command {
 }
 
 func (c *CommandPalette) content() giode.Element {
-	c.shown = c.filter()
+	c.refilter()
 	if c.cursor >= len(c.shown) {
 		c.cursor = 0
 	}

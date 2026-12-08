@@ -6,5 +6,5 @@ import "os/exec"
 
 // openTerminal opens Terminal.app in dir.
 func openTerminal(dir string) error {
-	return exec.Command("open", "-a", "Terminal", dir).Start()
+	return startDetached(exec.Command("open", "-a", "Terminal", dir))
 }

@@ -27,6 +27,8 @@ type CommitPanel struct {
 	repo     *core.RepoState
 	commit   gitx.Commit
 	body     string
+	loading  bool
+	loadErr  error
 	diff     *components.DiffView
 	changed  func()
 	menu     *giode.MenuElement
@@ -65,7 +67,7 @@ func NewCommitPanel(e *env.Env, changed, closed func()) *CommitPanel {
 
 // Show loads a commit into the panel.
 func (p *CommitPanel) Show(r *core.RepoState, c gitx.Commit) {
-	p.repo, p.commit, p.body = r, c, c.Subject
+	p.repo, p.commit, p.body, p.loading, p.loadErr = r, c, c.Subject, true, nil
 	p.diff.SetLines(nil)
 	path, hash := r.Path, c.Hash
 	core.Query(p.env.WS, func(ctx context.Context) (commitDetail, error) {
@@ -79,6 +81,7 @@ func (p *CommitPanel) Show(r *core.RepoState, c gitx.Commit) {
 		if p.commit.Hash != hash {
 			return
 		}
+		p.loading, p.loadErr = false, err
 		if err != nil {
 			p.env.Fail("Loading commit", err)
 			return
@@ -88,15 +91,17 @@ func (p *CommitPanel) Show(r *core.RepoState, c gitx.Commit) {
 	})
 }
 
-// Clear forgets the commit shown.
+// Clear forgets the commit shown and dismisses any question about it.
 func (p *CommitPanel) Clear() {
-	p.commit = gitx.Commit{}
+	p.commit, p.loading, p.loadErr = gitx.Commit{}, false, nil
 	p.diff.SetLines(nil)
+	p.prompt.Close()
+	p.confirm.Close()
 }
 
-// act runs a git action on the commit and reports the outcome.
-func (p *CommitPanel) act(busy, success string, fn func(ctx context.Context, path string) error) {
-	p.env.WS.Do(p.repo.ID, busy, fn, func(err error) {
+// act runs a git action in repository id and reports the outcome.
+func (p *CommitPanel) act(id, busy, success string, fn func(ctx context.Context, path string) error) {
+	p.env.WS.Do(id, busy, fn, func(err error) {
 		p.env.Done(success, err)
 		if err == nil {
 			p.changed()
@@ -105,19 +110,19 @@ func (p *CommitPanel) act(busy, success string, fn func(ctx context.Context, pat
 }
 
 func (p *CommitPanel) branchHere() {
-	hash := p.commit.Hash
+	hash, id := p.commit.Hash, p.repo.ID
 	p.prompt.Ask("New branch at "+p.commit.Short(), "Branch name", "feature/…", "", "Create & switch", func(name string) {
-		p.act("Branching", "Switched to "+name, func(ctx context.Context, path string) error {
+		p.act(id, "Branching", "Switched to "+name, func(ctx context.Context, path string) error {
 			return gitx.CreateBranch(ctx, path, name, hash, true)
 		})
 	})
 }
 
 func (p *CommitPanel) tagHere() {
-	hash := p.commit.Hash
+	hash, id := p.commit.Hash, p.repo.ID
 	p.prompt.Ask("Tag "+p.commit.Short(), "Tag name (pushed to origin too)", "v1.2.3", "", "Create tag", func(name string) {
 		pushed := false
-		p.env.WS.Do(p.repo.ID, "Tagging", func(ctx context.Context, path string) error {
+		p.env.WS.Do(id, "Tagging", func(ctx context.Context, path string) error {
 			var err error
 			pushed, err = createAndPushTag(ctx, path, name, hash)
 			return err
@@ -130,34 +135,34 @@ func (p *CommitPanel) tagHere() {
 
 func (p *CommitPanel) checkout() {
 	hash := p.commit.Hash
-	p.act("Checking out", "Checked out "+p.commit.Short(), func(ctx context.Context, path string) error {
+	p.act(p.repo.ID, "Checking out", "Checked out "+p.commit.Short(), func(ctx context.Context, path string) error {
 		return gitx.Checkout(ctx, path, gitx.Branch{Name: hash})
 	})
 }
 
 func (p *CommitPanel) cherryPick() {
 	hash := p.commit.Hash
-	p.act("Cherry-picking", "Cherry-picked "+p.commit.Short(), func(ctx context.Context, path string) error {
+	p.act(p.repo.ID, "Cherry-picking", "Cherry-picked "+p.commit.Short(), func(ctx context.Context, path string) error {
 		return gitx.CherryPick(ctx, path, hash)
 	})
 }
 
 func (p *CommitPanel) revert() {
 	hash := p.commit.Hash
-	p.act("Reverting", "Reverted "+p.commit.Short(), func(ctx context.Context, path string) error {
+	p.act(p.repo.ID, "Reverting", "Reverted "+p.commit.Short(), func(ctx context.Context, path string) error {
 		return gitx.Revert(ctx, path, hash)
 	})
 }
 
 func (p *CommitPanel) reset(mode gitx.ResetMode) {
-	hash, short := p.commit.Hash, p.commit.Short()
+	hash, short, id := p.commit.Hash, p.commit.Short(), p.repo.ID
 	body := "The current branch will point at " + short + ". Later commits stay in the reflog; your work-tree changes are kept."
 	danger := mode == gitx.ResetHard
 	if danger {
 		body = "The current branch will point at " + short + " and every uncommitted change will be thrown away. This can't be undone."
 	}
 	p.confirm.Ask("Reset to "+short+"?", body, "Reset", danger, func() {
-		p.act("Resetting", "Reset to "+short, func(ctx context.Context, path string) error {
+		p.act(id, "Resetting", "Reset to "+short, func(ctx context.Context, path string) error {
 			return gitx.Reset(ctx, path, hash, mode)
 		})
 	})
@@ -185,9 +190,19 @@ func (p *CommitPanel) meta() giode.Element {
 
 // Layout draws the panel.
 func (p *CommitPanel) Layout(gtx giode.Context) giode.Dimensions {
-	diff := giode.Element(giode.Box(giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter},
-		giode.Spinner(giode.Styles{Width: 22, Height: 22, Color: theme.Primary})))
-	if !p.diff.Empty() {
+	var diff giode.Element
+	switch {
+	case p.loading:
+		diff = giode.Box(giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter},
+			giode.Spinner(giode.Styles{Width: 22, Height: 22, Color: theme.Primary}))
+	case p.diff.Empty():
+		note := "No file changes in this commit"
+		if p.loadErr != nil {
+			note = "Couldn't load the changes"
+		}
+		diff = giode.Box(giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter},
+			giode.Text(note, theme.Caption))
+	default:
 		diff = giode.Box(giode.Styles{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}, p.diff)
 	}
 	return components.Frame(giode.Styles{Width: 460, Height: -1, Gap: 14, Padding: giode.UniformInset(18)},

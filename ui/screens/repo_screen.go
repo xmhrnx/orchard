@@ -40,6 +40,7 @@ func NewRepoScreen(e *env.Env) *RepoScreen {
 		NewRemotesView(e),
 		NewPullsView(e),
 		NewWorkflowsView(e),
+		NewInsightsView(e),
 		NewRewriteView(e),
 	}
 	s.tabs = components.NewTabStrip(s.switchTab,
@@ -57,6 +58,7 @@ func NewRepoScreen(e *env.Env) *RepoScreen {
 		components.Tab{Label: "Remotes", Icon: "globe"},
 		components.Tab{Label: "Pull requests", Icon: "pull-request"},
 		components.Tab{Label: "Workflows", Icon: "workflow"},
+		components.Tab{Label: "Insights", Icon: "chart"},
 		components.Tab{Label: "Rewrite", Icon: "scissors"},
 	)
 	s.stage = giode.Transition(giode.Raw(s.layoutView), giode.Fade|giode.SlideUp, theme.Quick*2, giode.EaseOut)

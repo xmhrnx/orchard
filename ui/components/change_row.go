@@ -38,7 +38,7 @@ func ChangeRow(c gitx.FileChange, selected, hovered bool) giode.Element {
 func changeColor(k gitx.ChangeKind) giode.Color {
 	switch k {
 	case gitx.Added, gitx.Untracked:
-		return "theme.success"
+		return theme.Success
 	case gitx.Deleted:
 		return theme.Danger
 	case gitx.Renamed, gitx.Copied:

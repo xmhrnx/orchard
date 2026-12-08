@@ -69,6 +69,7 @@ func (v *ChangesView) Open(r *core.RepoState) {
 		v.selected, v.lines = nil, nil
 		v.diff.SetLines(nil)
 		v.message.SetText("")
+		v.confirm.Close()
 	}
 	v.repoID = r.ID
 	v.env.WS.Refresh(r.ID)
@@ -125,13 +126,11 @@ func (v *ChangesView) resync() {
 	v.diff.SetLines(nil)
 }
 
-// after refreshes the open diff once an index change lands.
+// after reports how an index change went. The open diff follows on its
+// own: the change refreshes the status, and resync then reloads the
+// diff or closes it if the file moved or is no longer changed.
 func (v *ChangesView) after(what string) func(error) {
-	return func(err error) {
-		v.env.Fail(what, err)
-		v.selected, v.lines = nil, nil
-		v.diff.SetLines(nil)
-	}
+	return func(err error) { v.env.Fail(what, err) }
 }
 
 func (v *ChangesView) stage(paths []string) {
@@ -146,19 +145,20 @@ func (v *ChangesView) unstage(paths []string) {
 	}, v.after("Unstaging"))
 }
 
-func (v *ChangesView) discard(tracked, untracked []string) {
-	v.env.WS.Do(v.repoID, "Discarding", func(ctx context.Context, path string) error {
+// discard throws away changes in repository id.
+func (v *ChangesView) discard(id string, tracked, untracked []string) {
+	v.env.WS.Do(id, "Discarding", func(ctx context.Context, path string) error {
 		return gitx.Discard(ctx, path, tracked, untracked)
 	}, v.after("Discarding"))
 }
 
 func (v *ChangesView) confirmDiscardOne() {
-	c := v.selected.change
+	c, id := v.selected.change, v.repoID
 	v.confirm.Ask("Discard changes to "+c.Path+"?", "Your edits to this file will be lost. This can't be undone.", "Discard", true, func() {
 		if c.Kind == gitx.Untracked {
-			v.discard(nil, []string{c.Path})
+			v.discard(id, nil, []string{c.Path})
 		} else {
-			v.discard([]string{c.Path}, nil)
+			v.discard(id, []string{c.Path}, nil)
 		}
 	})
 }
@@ -173,7 +173,8 @@ func (v *ChangesView) confirmDiscardAll() {
 		untracked = append(untracked, c.Path)
 	}
 	body := fmt.Sprintf("%d modified and %d new files will be reset. Staged changes are kept. This can't be undone.", len(tracked), len(untracked))
-	v.confirm.Ask("Discard all unstaged changes?", body, "Discard all", true, func() { v.discard(tracked, untracked) })
+	id := v.repoID
+	v.confirm.Ask("Discard all unstaged changes?", body, "Discard all", true, func() { v.discard(id, tracked, untracked) })
 }
 
 func (v *ChangesView) doCommit(push bool) {

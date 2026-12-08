@@ -102,6 +102,7 @@ func (v *WorkflowsView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
 		v.data = workflowsData{}
+		v.confirm.Close()
 	}
 	v.repo = r
 	v.account, v.slug, v.linked = v.env.WS.HostedRepo(r)
@@ -207,15 +208,16 @@ func (v *WorkflowsView) confirmBulk(act runAction, ids []string) {
 	if skipped > 0 {
 		body += " " + count(skipped, "selected run doesn't apply and is", "selected runs don't apply and are") + " left alone."
 	}
+	acc, slug := v.account, v.slug
 	v.confirm.Ask(verb+" "+n+"?", body, verb, act == actDelete, func() {
 		v.sel.Clear()
-		v.apply(act, runs)
+		v.apply(acc, slug, act, runs)
 	})
 }
 
-func (v *WorkflowsView) apply(act runAction, runs []forge.WorkflowRun) {
-	slug := v.slug
-	forgeBulk(v.env, v.account, runs, func(r forge.WorkflowRun) string { return fmt.Sprintf("run #%d", r.Number) },
+// apply re-runs, cancels or deletes runs of the repository slug.
+func (v *WorkflowsView) apply(acc forge.Account, slug string, act runAction, runs []forge.WorkflowRun) {
+	forgeBulk(v.env, acc, runs, func(r forge.WorkflowRun) string { return fmt.Sprintf("run #%d", r.Number) },
 		func(ctx context.Context, c forge.Client, r forge.WorkflowRun) error {
 			wf, ok := forge.WorkflowsOf(c)
 			if !ok {
@@ -272,7 +274,7 @@ func (v *WorkflowsView) row(r forge.WorkflowRun) giode.Element {
 func runColor(s forge.RunState) giode.Color {
 	switch s {
 	case forge.RunSucceeded:
-		return "theme.success"
+		return theme.Success
 	case forge.RunFailed:
 		return theme.Danger
 	case forge.RunRunning:

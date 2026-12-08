@@ -56,7 +56,7 @@ func (p *ReleasePanel) ID() string { return p.release.ID }
 func (p *ReleasePanel) asset(a forge.ReleaseAsset) giode.Element {
 	meta := []string{}
 	if a.Size > 0 {
-		meta = append(meta, humanSize(a.Size))
+		meta = append(meta, components.Size(a.Size))
 	}
 	if a.Downloads > 0 {
 		meta = append(meta, fmt.Sprintf("%d downloads", a.Downloads))

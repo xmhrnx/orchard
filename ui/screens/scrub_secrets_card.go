@@ -52,7 +52,7 @@ func (s *ScrubSecretsCard) confirm() {
 
 // Layout draws the card.
 func (s *ScrubSecretsCard) Layout(gtx giode.Context) giode.Dimensions {
-	s.run.Disabled(!gitx.HasFilterRepo())
+	s.run.Disabled(!hasFilterRepo())
 	return RewriteCard("key", "Scrub leaked secrets",
 		"Replace API keys, tokens or passwords with ***REMOVED*** in every version of every file. One secret per line.", true,
 		s.secrets,

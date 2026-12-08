@@ -17,6 +17,7 @@ import (
 // throw it away.
 type StashesView struct {
 	fresh   freshness
+	gen     generation
 	env     *env.Env
 	repo    *core.RepoState
 	stashes []gitx.Stash
@@ -36,31 +37,42 @@ func NewStashesView(e *env.Env) *StashesView {
 
 // Open loads a repository's stashes.
 func (v *StashesView) Open(r *core.RepoState) {
+	if v.repo == nil || v.repo.ID != r.ID {
+		v.stashes = nil
+		v.prompt.Close()
+		v.confirm.Close()
+	}
 	v.repo = r
 	v.load()
 }
 
 func (v *StashesView) load() {
+	tag := v.gen.next()
 	v.fresh.mark(v.repo)
 	path := v.repo.Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Stash, error) {
 		return gitx.Stashes(ctx, path)
 	}, func(list []gitx.Stash, err error) {
+		if !v.gen.current(tag) {
+			return
+		}
 		v.env.Fail("Loading stashes", err)
 		v.stashes = list
 	})
 }
 
-func (v *StashesView) act(busy, success string, fn func(ctx context.Context, path string) error) {
-	v.env.WS.Do(v.repo.ID, busy, fn, func(err error) {
+// act runs a git action in repository id and reloads the stashes.
+func (v *StashesView) act(id, busy, success string, fn func(ctx context.Context, path string) error) {
+	v.env.WS.Do(id, busy, fn, func(err error) {
 		v.env.Done(success, err)
 		v.load()
 	})
 }
 
 func (v *StashesView) stash() {
+	id := v.repo.ID
 	v.prompt.Ask("Stash changes", "A note to recognise it later (optional words help)", "half-done refactor", "WIP", "Stash", func(msg string) {
-		v.act("Stashing", "Changes stashed", func(ctx context.Context, path string) error { return gitx.SaveStash(ctx, path, msg) })
+		v.act(id, "Stashing", "Changes stashed", func(ctx context.Context, path string) error { return gitx.SaveStash(ctx, path, msg) })
 	})
 }
 
@@ -76,15 +88,16 @@ func (v *StashesView) row(s gitx.Stash) giode.Element {
 		),
 		components.RowMenu("stash", s.Ref+s.Message,
 			components.MenuItem{Icon: "undo", Label: "Apply and drop (pop)", Run: func() {
-				v.act("Restoring", "Stash restored", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, true) })
+				v.act(v.repo.ID, "Restoring", "Stash restored", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, true) })
 			}},
 			components.MenuItem{Icon: "copy", Label: "Apply and keep", Run: func() {
-				v.act("Applying", "Stash applied", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, false) })
+				v.act(v.repo.ID, "Applying", "Stash applied", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, false) })
 			}},
 			components.MenuSeparator,
 			components.MenuItem{Icon: "trash", Label: "Drop", Run: func() {
+				id := v.repo.ID
 				v.confirm.Ask("Drop this stash?", "\""+s.Message+"\" will be deleted.", "Drop", true, func() {
-					v.act("Dropping", "Stash dropped", func(ctx context.Context, path string) error { return gitx.DropStash(ctx, path, s.Index) })
+					v.act(id, "Dropping", "Stash dropped", func(ctx context.Context, path string) error { return gitx.DropStash(ctx, path, s.Index) })
 				})
 			}},
 		),

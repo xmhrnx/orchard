@@ -186,7 +186,8 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	p.build.Label("Build " + count(len(p.Targets()), "target", "targets"))
 	foot := []giode.Element{giode.Box(giode.Styles{FlexGrow: 1})}
-	if p.missing = nil; loaded && err == nil {
+	p.missing = nil
+	if loaded && err == nil {
 		p.missing = missingSetups(d)
 	}
 	if len(p.missing) > 0 {

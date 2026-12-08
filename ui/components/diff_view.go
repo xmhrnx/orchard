@@ -42,9 +42,9 @@ func diffLine(l gitx.DiffLine) giode.Element {
 	fg, bg := theme.Text, giode.Color("transparent")
 	switch l.Kind {
 	case gitx.LineAdded:
-		fg, bg = giode.Mix("theme.success", "theme.text", 0.75), giode.Mix("theme.success", "theme.surface", 0.12)
+		fg, bg = giode.Mix(string(theme.Success), "theme.text", 0.75), giode.Mix(string(theme.Success), "theme.surface", 0.12)
 	case gitx.LineRemoved:
-		fg, bg = giode.Mix("theme.danger", "theme.text", 0.75), giode.Mix("theme.danger", "theme.surface", 0.12)
+		fg, bg = giode.Mix(string(theme.Danger), "theme.text", 0.75), giode.Mix(string(theme.Danger), "theme.surface", 0.12)
 	case gitx.LineHunk:
 		fg, bg = theme.Info, theme.InfoSoft
 	case gitx.LineMeta:

@@ -18,10 +18,12 @@ type Tab struct {
 
 // TabStrip is a row of tabs in a sunken track; the active tab rises out
 // of it as a raised chip with an underline. When the tabs don't fit,
-// the track scrolls sideways instead of wrapping.
+// only the active tab keeps its glyph, and past that the track scrolls
+// sideways instead of wrapping.
 type TabStrip struct {
 	tabs     []Tab
 	active   int
+	compact  bool
 	items    []*giode.PressableElement
 	onChange func(int)
 	track    *scroll.Scroll
@@ -63,7 +65,10 @@ func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
 	case s.Hovered:
 		fg = theme.Text
 	}
-	kids := []giode.Element{Glyph(tab.Icon, 15, fg), giode.Text(tab.Label, giode.Styles{FontSize: 13, FontWeight: giode.FontWeightMedium, Color: fg})}
+	kids := []giode.Element{giode.Text(tab.Label, giode.Styles{FontSize: 13, FontWeight: giode.FontWeightMedium, Color: fg})}
+	if on || !t.compact {
+		kids = append([]giode.Element{Glyph(tab.Icon, 15, fg)}, kids...)
+	}
 	if tab.Count != nil {
 		if n := tab.Count(); n > 0 {
 			kids = append(kids, Pill("", strconv.Itoa(n), theme.Primary, theme.PrimarySoft))
@@ -91,8 +96,22 @@ func (t *TabStrip) row() giode.Element {
 	return giode.Row(giode.Styles{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Left: 4, Right: 4}}, els...)
 }
 
+// fullWidth estimates the strip's width in dp with every glyph shown:
+// padding, glyph and gap, about 7dp a letter, and room for a count.
+func (t *TabStrip) fullWidth() float64 {
+	w := 8.0
+	for _, tab := range t.tabs {
+		w += 2 + 20 + 22 + 7.1*float64(len(tab.Label))
+		if tab.Count != nil && tab.Count() > 0 {
+			w += 30
+		}
+	}
+	return w
+}
+
 // Layout draws the strip.
 func (t *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
+	t.compact = float64(gtx.Constraints.Max.X) < t.fullWidth()*float64(gtx.Dp(100))/100
 	return giode.Box(giode.Styles{
 		BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
 		BorderWidth: 1, BorderColor: theme.Hairline,

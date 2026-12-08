@@ -90,6 +90,7 @@ func (v *ReleasesView) Open(r *core.RepoState) {
 		v.sel.Clear()
 		v.data = releasesData{}
 		v.opened = ""
+		v.confirm.Close()
 	}
 	v.repo = r
 	v.account, v.slug, v.linked = v.env.WS.HostedRepo(r)
@@ -185,15 +186,17 @@ func (v *ReleasesView) confirmDelete(releases []forge.Release, withTags bool) {
 		body = fmt.Sprintf("%s will be deleted from %s, and their tags removed from origin and this computer.", n, v.account.Host)
 		verb = "Delete all"
 	}
+	acc, slug, repoID := v.account, v.slug, v.repo.ID
 	v.confirm.Ask("Delete "+n+"?", body, verb, true, func() {
 		v.sel.Clear()
-		v.delete(releases, withTags)
+		v.delete(acc, slug, repoID, releases, withTags)
 	})
 }
 
-func (v *ReleasesView) delete(releases []forge.Release, withTags bool) {
-	slug, repoID := v.slug, v.repo.ID
-	forgeBulk(v.env, v.account, releases, releaseTitle,
+// delete removes releases of the repository slug, whose local copy is
+// repoID, from the hosting service.
+func (v *ReleasesView) delete(acc forge.Account, slug, repoID string, releases []forge.Release, withTags bool) {
+	forgeBulk(v.env, acc, releases, releaseTitle,
 		func(ctx context.Context, c forge.Client, r forge.Release) error {
 			rs, ok := forge.ReleasesOf(c)
 			if !ok {
@@ -250,7 +253,10 @@ func (v *ReleasesView) row(r forge.Release) giode.Element {
 			meta = append(meta, r.Author)
 		}
 		if n := len(r.Assets); n > 0 {
-			meta = append(meta, fmt.Sprintf("%d assets", n))
+			meta = append(meta, count(n, "asset", "assets"))
+			if d := r.Downloads(); d > 0 {
+				meta = append(meta, count(d, "download", "downloads"))
+			}
 		}
 		when := r.Published
 		if when.IsZero() {
@@ -323,6 +329,20 @@ func (v *ReleasesView) body() giode.Element {
 	return giode.Box(giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}, v.list)
 }
 
+// summary counts the releases and, where the service counts them,
+// their downloads.
+func (v *ReleasesView) summary() string {
+	s := count(len(v.data.releases), "release", "releases")
+	total := 0
+	for _, r := range v.data.releases {
+		total += r.Downloads()
+	}
+	if total > 0 {
+		s += " · " + components.Count(total) + " downloads"
+	}
+	return s
+}
+
 // Layout draws the view.
 func (v *ReleasesView) Layout(gtx giode.Context) giode.Dimensions {
 	if v.linked && !v.loading && v.fresh.stale(v.repo, hostedEvery) {
@@ -332,7 +352,7 @@ func (v *ReleasesView) Layout(gtx giode.Context) giode.Dimensions {
 	var head []giode.Element
 	if v.linked && v.supported {
 		head = []giode.Element{v.selectAll, giode.Box(giode.Styles{Width: 320}, v.search),
-			giode.Text(fmt.Sprintf("%d releases", len(v.data.releases)), theme.Caption),
+			giode.Text(v.summary(), theme.Caption),
 			giode.Box(giode.Styles{FlexGrow: 1}), v.reload, v.create}
 	} else {
 		head = []giode.Element{giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(v.slug, theme.CodeDim))}

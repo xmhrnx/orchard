@@ -37,9 +37,18 @@ func NewCloneScreen(e *env.Env) *CloneScreen {
 	return s
 }
 
+// Open readies the page each time it is shown: the destinations start
+// at the default clone folder and the account list is brought up to
+// date.
+func (s *CloneScreen) Open() {
+	s.form.Prefill()
+	if s.mode.Selected() == 1 {
+		s.browser.Prefill()
+	}
+}
+
 // Layout draws the page.
 func (s *CloneScreen) Layout(gtx giode.Context) giode.Dimensions {
-	s.form.Prefill()
 	body := giode.Element(giode.Box(giode.Styles{Width: -1, FlexGrow: 1, MaxWidth: 920}, s.scroll))
 	if s.mode.Selected() == 1 {
 		body = giode.Stack(giode.Styles{Width: -1, FlexGrow: 1, Gap: 14},

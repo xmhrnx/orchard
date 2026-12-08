@@ -18,6 +18,7 @@ import (
 // BranchesView lists local and remote branches for switching, merging
 // and cleaning up several at once.
 type BranchesView struct {
+	gen      generation
 	env      *env.Env
 	repo     *core.RepoState
 	branches []gitx.Branch
@@ -69,17 +70,24 @@ func branchKey(b gitx.Branch) string {
 func (v *BranchesView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
+		v.branches = nil
+		v.prompt.Close()
+		v.confirm.Close()
 	}
 	v.repo = r
 	v.load()
 }
 
 func (v *BranchesView) load() {
+	tag := v.gen.next()
 	path := v.repo.Path
 	v.revision = v.repo.Revision
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Branch, error) {
 		return gitx.Branches(ctx, path)
 	}, func(list []gitx.Branch, err error) {
+		if !v.gen.current(tag) {
+			return
+		}
 		v.env.Fail("Loading branches", err)
 		v.branches = list
 		keys := make([]string, len(list))
@@ -90,17 +98,18 @@ func (v *BranchesView) load() {
 	})
 }
 
-// act runs a git action and reloads the list.
-func (v *BranchesView) act(busy, success string, fn func(ctx context.Context, path string) error) {
-	v.env.WS.Do(v.repo.ID, busy, fn, func(err error) {
+// act runs a git action in repository id and reloads the list.
+func (v *BranchesView) act(id, busy, success string, fn func(ctx context.Context, path string) error) {
+	v.env.WS.Do(id, busy, fn, func(err error) {
 		v.env.Done(success, err)
 		v.load()
 	})
 }
 
 func (v *BranchesView) newBranch() {
+	id := v.repo.ID
 	v.prompt.Ask("New branch", "Branch name (created from the current commit)", "feature/…", "", "Create & switch", func(name string) {
-		v.act("Branching", "Switched to "+name, func(ctx context.Context, path string) error {
+		v.act(id, "Branching", "Switched to "+name, func(ctx context.Context, path string) error {
 			return gitx.CreateBranch(ctx, path, name, "", true)
 		})
 	})
@@ -139,9 +148,10 @@ func (v *BranchesView) confirmDelete(force bool) {
 	if force {
 		body += " Unmerged work on local branches will be lost."
 	}
+	id := v.repo.ID
 	v.confirm.Ask("Delete branches?", body, "Delete", true, func() {
 		v.sel.Clear()
-		v.act("Deleting branches", fmt.Sprintf("Deleted %d branches", len(targets)), func(ctx context.Context, path string) error {
+		v.act(id, "Deleting branches", fmt.Sprintf("Deleted %d branches", len(targets)), func(ctx context.Context, path string) error {
 			return gitx.DeleteBranches(ctx, path, targets, force)
 		})
 	})
@@ -150,13 +160,13 @@ func (v *BranchesView) confirmDelete(force bool) {
 func (v *BranchesView) menu(b gitx.Branch) giode.Element {
 	return components.RowMenu("branch", branchKey(b),
 		components.MenuItem{Icon: "check", Label: "Check out", Run: func() {
-			v.act("Switching", "Switched to "+b.Name, func(ctx context.Context, path string) error { return gitx.Checkout(ctx, path, b) })
+			v.act(v.repo.ID, "Switching", "Switched to "+b.Name, func(ctx context.Context, path string) error { return gitx.Checkout(ctx, path, b) })
 		}},
 		components.MenuItem{Icon: "merge", Label: "Merge into current branch", Run: func() {
-			v.act("Merging", "Merged "+b.Name, func(ctx context.Context, path string) error { return gitx.Merge(ctx, path, b.Name, false) })
+			v.act(v.repo.ID, "Merging", "Merged "+b.Name, func(ctx context.Context, path string) error { return gitx.Merge(ctx, path, b.Name, false) })
 		}},
 		components.MenuItem{Icon: "branch", Label: "Rebase current branch onto this", Run: func() {
-			v.act("Rebasing", "Rebased onto "+b.Name, func(ctx context.Context, path string) error { return gitx.Rebase(ctx, path, b.Name) })
+			v.act(v.repo.ID, "Rebasing", "Rebased onto "+b.Name, func(ctx context.Context, path string) error { return gitx.Rebase(ctx, path, b.Name) })
 		}},
 		components.MenuSeparator,
 		components.MenuItem{Icon: "settings", Label: "Rename…", Run: func() { v.rename(b) }},
@@ -169,8 +179,9 @@ func (v *BranchesView) rename(b gitx.Branch) {
 		v.env.Toasts.Show(giode.ToastInfo, "Remote branches are renamed on the server")
 		return
 	}
+	id := v.repo.ID
 	v.prompt.Ask("Rename "+b.Name, "New name", "", b.Name, "Rename", func(name string) {
-		v.act("Renaming", "Renamed to "+name, func(ctx context.Context, path string) error { return gitx.RenameBranch(ctx, path, b.Name, name) })
+		v.act(id, "Renaming", "Renamed to "+name, func(ctx context.Context, path string) error { return gitx.RenameBranch(ctx, path, b.Name, name) })
 	})
 }
 

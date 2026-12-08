@@ -210,7 +210,6 @@ func (s *ReposScreen) buildItems() {
 	by := core.GroupBy(s.env.WS.Settings().GroupBy)
 	s.items = s.items[:0]
 	for _, sec := range core.Sections(s.rows, by) {
-		sec := sec
 		if by != core.GroupByNone {
 			s.items = append(s.items, repoListItem{section: &sec})
 			if s.collapsed[sec.Key] {

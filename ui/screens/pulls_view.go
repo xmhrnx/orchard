@@ -18,12 +18,14 @@ import (
 // hosting service and closes or merges many at once.
 type PullsView struct {
 	fresh     freshness
+	gen       generation
 	env       *env.Env
 	repo      *core.RepoState
 	account   forge.Account
 	slug      string
 	linked    bool
 	loading   bool
+	loadErr   error
 	pulls     []forge.PullRequest
 	sel       *components.Selection
 	selectAll *checkbox.Checkbox
@@ -31,6 +33,7 @@ type PullsView struct {
 	bulk      *components.BulkBar
 	reload    *components.IconAction
 	connect   *giode.ButtonElement
+	retry     *giode.ButtonElement
 	confirm   *components.ConfirmDialog
 }
 
@@ -41,6 +44,7 @@ func NewPullsView(e *env.Env) *PullsView {
 		OnChange(func(on bool) { v.sel.SetAll(v.keys(), on) })
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
+	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
 	v.list = giode.LazyList(
 		func() int { return len(v.pulls) },
 		func(i int) any { return v.pulls[i].Number },
@@ -68,7 +72,8 @@ func (v *PullsView) keys() []string {
 func (v *PullsView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
-		v.pulls = nil
+		v.pulls, v.loadErr = nil, nil
+		v.confirm.Close()
 	}
 	v.repo = r
 	v.account, v.slug, v.linked = v.env.WS.HostedRepo(r)
@@ -76,7 +81,9 @@ func (v *PullsView) Open(r *core.RepoState) {
 }
 
 func (v *PullsView) load() {
+	tag := v.gen.next()
 	if !v.linked {
+		v.loading = false
 		return
 	}
 	v.fresh.mark(v.repo)
@@ -89,8 +96,15 @@ func (v *PullsView) load() {
 		}
 		return client.PullRequests(ctx, slug)
 	}, func(list []forge.PullRequest, err error) {
-		v.loading = false
-		v.env.Fail("Loading pull requests", err)
+		if !v.gen.current(tag) {
+			return
+		}
+		// A failed load keeps the last list and says so inline: it
+		// retries every minute, and a toast each time would nag.
+		v.loading, v.loadErr = false, err
+		if err != nil {
+			return
+		}
 		v.pulls = list
 		v.sel.Retain(v.keys())
 	})
@@ -107,19 +121,21 @@ func (v *PullsView) confirmBulk(merge bool) {
 	if merge {
 		verb, body = "Merge", "Each will be merged into its target branch with the service's default merge method."
 	}
+	acc, slug := v.account, v.slug
 	v.confirm.Ask(fmt.Sprintf("%s %d requests?", verb, len(numbers)), body, verb, !merge, func() {
 		v.sel.Clear()
-		v.apply(numbers, merge)
+		v.apply(acc, slug, numbers, merge)
 	})
 }
 
-// apply closes or merges requests a few at a time.
-func (v *PullsView) apply(numbers []int, merge bool) {
-	verb, slug := "Closed", v.slug
+// apply closes or merges requests of the repository slug a few at a
+// time.
+func (v *PullsView) apply(acc forge.Account, slug string, numbers []int, merge bool) {
+	verb := "Closed"
 	if merge {
 		verb = "Merged"
 	}
-	forgeBulk(v.env, v.account, numbers, func(n int) string { return fmt.Sprintf("#%d", n) },
+	forgeBulk(v.env, acc, numbers, func(n int) string { return fmt.Sprintf("#%d", n) },
 		func(ctx context.Context, c forge.Client, n int) error {
 			if merge {
 				return c.MergePullRequest(ctx, slug, n)
@@ -169,6 +185,8 @@ func (v *PullsView) body() giode.Element {
 	case v.loading && len(v.pulls) == 0:
 		return giode.Box(giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter},
 			giode.Spinner(giode.Styles{Width: 28, Height: 28, Color: theme.Primary}))
+	case v.loadErr != nil && len(v.pulls) == 0:
+		return components.EmptyState("alert", "Couldn't load requests", v.loadErr.Error(), v.retry)
 	case len(v.pulls) == 0:
 		return components.EmptyState("check", "No open requests", "Everything has been reviewed. Nice and tidy.", nil)
 	}
@@ -183,7 +201,11 @@ func (v *PullsView) Layout(gtx giode.Context) giode.Dimensions {
 	v.selectAll.SetChecked(v.sel.AllOf(v.keys()))
 	head := []giode.Element{giode.Box(giode.Styles{FlexGrow: 1}, giode.Text(v.slug, theme.CodeDim))}
 	if v.linked {
-		head = append([]giode.Element{v.selectAll}, append(head, components.Pill("server", v.account.Kind.Title(), theme.Info, theme.InfoSoft), v.reload)...)
+		tail := []giode.Element{components.Pill("server", v.account.Kind.Title(), theme.Info, theme.InfoSoft), v.reload}
+		if v.loadErr != nil && len(v.pulls) > 0 {
+			tail = append([]giode.Element{components.Pill("alert", "Couldn't refresh: showing the last list", theme.Warning, theme.AccentSoft)}, tail...)
+		}
+		head = append([]giode.Element{v.selectAll}, append(head, tail...)...)
 	}
 	return giode.Box(giode.Styles{Width: -1, Height: -1},
 		giode.Stack(giode.Styles{Width: -1, Height: -1, Gap: 12},

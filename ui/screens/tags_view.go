@@ -62,10 +62,10 @@ func NewTagsView(e *env.Env) *TagsView {
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.create = components.Button("New tag", "plus", components.Primary, v.newTag)
 	v.pushAll = components.Button("Push tags", "push", components.Secondary, func() {
-		v.act("Pushing tags", "Tags pushed to origin", gitx.PushTags)
+		v.act(v.repo.ID, "Pushing tags", "Tags pushed to origin", gitx.PushTags)
 	})
 	v.fetchAll = components.Button("Fetch tags", "pull", components.Secondary, func() {
-		v.act("Fetching tags", "Tags fetched from origin", func(ctx context.Context, path string) error {
+		v.act(v.repo.ID, "Fetching tags", "Tags fetched from origin", func(ctx context.Context, path string) error {
 			return gitx.FetchTags(ctx, path, "origin")
 		})
 	})
@@ -87,6 +87,8 @@ func (v *TagsView) Open(r *core.RepoState) {
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
 		v.local, v.remote, v.tags = nil, nil, nil
+		v.prompt.Close()
+		v.confirm.Close()
 	}
 	v.repo = r
 	v.load()
@@ -163,8 +165,9 @@ func (v *TagsView) merge() {
 	v.sel.Retain(names)
 }
 
-func (v *TagsView) act(busy, success string, fn func(ctx context.Context, path string) error) {
-	v.env.WS.Do(v.repo.ID, busy, fn, func(err error) {
+// act runs a git action in repository id and reloads the tags.
+func (v *TagsView) act(id, busy, success string, fn func(ctx context.Context, path string) error) {
+	v.env.WS.Do(id, busy, fn, func(err error) {
 		v.env.Done(success, err)
 		v.load()
 	})
@@ -175,9 +178,10 @@ func (v *TagsView) newTag() {
 	if !v.hasOrigin() {
 		label = "Tag name (on the current commit)"
 	}
+	id := v.repo.ID
 	v.prompt.Ask("New tag", label, "v1.0.0", "", "Create tag", func(name string) {
 		pushed := false
-		v.env.WS.Do(v.repo.ID, "Tagging", func(ctx context.Context, path string) error {
+		v.env.WS.Do(id, "Tagging", func(ctx context.Context, path string) error {
 			var err error
 			pushed, err = createAndPushTag(ctx, path, name, "")
 			return err
@@ -203,10 +207,10 @@ func (v *TagsView) confirmDelete(everywhere bool) {
 			v.env.Toasts.Show(giode.ToastInfo, "None of these tags exist on this computer")
 			return
 		}
-		n := count(len(local), "tag", "tags")
+		n, id := count(len(local), "tag", "tags"), v.repo.ID
 		v.confirm.Ask("Delete "+n+"?", n+" will be deleted from this computer. Origin keeps its copies.", "Delete", true, func() {
 			v.sel.Clear()
-			v.act("Deleting tags", "Deleted "+n, func(ctx context.Context, path string) error {
+			v.act(id, "Deleting tags", "Deleted "+n, func(ctx context.Context, path string) error {
 				return gitx.DeleteTags(ctx, path, local, "")
 			})
 		})
@@ -216,10 +220,10 @@ func (v *TagsView) confirmDelete(everywhere bool) {
 		v.env.Toasts.Show(giode.ToastWarning, "Orchard couldn't check origin's tags yet, so it won't delete there. Reload and try again.")
 		return
 	}
-	plan := gitx.PlanTagDeletions(v.local, v.remote, names, gitx.KeepOrigin)
+	plan, id := gitx.PlanTagDeletions(v.local, v.remote, names, gitx.KeepOrigin), v.repo.ID
 	v.confirm.Ask("Delete "+count(len(plan), "tag", "tags")+"?", deletionSummary(plan, v.differing(names)), "Delete", true, func() {
 		v.sel.Clear()
-		v.act("Deleting tags", "Deleted "+count(len(plan), "tag", "tags"), func(ctx context.Context, path string) error {
+		v.act(id, "Deleting tags", "Deleted "+count(len(plan), "tag", "tags"), func(ctx context.Context, path string) error {
 			return gitx.DeleteTagsSafely(ctx, path, "origin", plan)
 		})
 	})
@@ -288,12 +292,12 @@ func (v *TagsView) menu(t tagEntry) giode.Element {
 	return components.RowMenu("tag", t.Name,
 		components.MenuItem{Icon: "copy", Label: "Copy name", Run: func() { v.env.Copy("Tag", t.Name) }},
 		components.MenuItem{Icon: "push", Label: "Push to origin", Run: func() {
-			v.act("Pushing "+t.Name, "Pushed "+t.Name, func(ctx context.Context, path string) error {
+			v.act(v.repo.ID, "Pushing "+t.Name, "Pushed "+t.Name, func(ctx context.Context, path string) error {
 				return gitx.PushTag(ctx, path, "origin", t.Name)
 			})
 		}},
 		components.MenuItem{Icon: "pull", Label: "Fetch from origin", Run: func() {
-			v.act("Fetching tags", "Fetched tags from origin", func(ctx context.Context, path string) error {
+			v.act(v.repo.ID, "Fetching tags", "Fetched tags from origin", func(ctx context.Context, path string) error {
 				return gitx.FetchTags(ctx, path, "origin")
 			})
 		}},

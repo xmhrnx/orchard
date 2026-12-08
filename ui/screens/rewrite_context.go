@@ -18,8 +18,9 @@ type rewriteContext struct {
 
 // guarded asks before running a rewrite, then runs it and reports.
 func (c *rewriteContext) guarded(title, body, action, busy, success string, fn func(ctx context.Context, path string) error) {
+	id := c.repo.ID
 	c.confirm.Ask(title, body, action, true, func() {
-		c.env.WS.Do(c.repo.ID, busy, fn, func(err error) { c.env.Done(success, err) })
+		c.env.WS.Do(id, busy, fn, func(err error) { c.env.Done(success, err) })
 	})
 }
 

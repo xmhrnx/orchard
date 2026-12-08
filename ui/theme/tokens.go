@@ -22,6 +22,7 @@ var (
 	Primary     giode.Color = "theme.primary"
 	OnPrimary   giode.Color = "theme.onprimary"
 	Accent      giode.Color = "theme.accent"
+	Success     giode.Color = "theme.success"
 	Danger      giode.Color = "theme.danger"
 	Warning     giode.Color = "theme.warning"
 	Info        giode.Color = "theme.info"

@@ -20,7 +20,7 @@ func RunBadge(s forge.RunState) giode.Element {
 	case forge.RunWaiting:
 		icon, fg = "alert", theme.Warning
 	case forge.RunSucceeded:
-		icon, fg = "check", "theme.success"
+		icon, fg = "check", theme.Success
 	case forge.RunFailed:
 		icon, fg = "x", theme.Danger
 	case forge.RunCancelled:

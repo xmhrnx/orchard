@@ -18,6 +18,7 @@ import (
 // RemoteBrowser lists an account's repositories and clones any number
 // of them in one go, marking the ones already on this computer.
 type RemoteBrowser struct {
+	gen       generation
 	env       *env.Env
 	jobs      *CloneJobs
 	account   *dropdown.Select
@@ -92,9 +93,16 @@ func (b *RemoteBrowser) current() (forge.Account, bool) {
 }
 
 func (b *RemoteBrowser) fetch() {
+	tag := b.gen.next()
 	acc, ok := b.current()
 	if !ok {
+		b.loading = false
 		return
+	}
+	if acc.ID != b.loadedFor {
+		// Another account's list and picks must not be cloned as this one's.
+		b.repos = nil
+		b.sel.Clear()
 	}
 	b.loading, b.loadedFor = true, acc.ID
 	core.Query(b.env.WS, func(ctx context.Context) ([]forge.RemoteRepo, error) {
@@ -104,6 +112,9 @@ func (b *RemoteBrowser) fetch() {
 		}
 		return client.Repositories(ctx)
 	}, func(repos []forge.RemoteRepo, err error) {
+		if !b.gen.current(tag) {
+			return // another account was picked meanwhile
+		}
 		b.loading = false
 		b.env.Fail("Listing repositories", err)
 		b.repos = repos
@@ -122,7 +133,11 @@ func (b *RemoteBrowser) cloned(r forge.RemoteRepo) bool {
 }
 
 func (b *RemoteBrowser) cloneSelected() {
-	acc, _ := b.current()
+	acc, ok := b.current()
+	if !ok {
+		b.env.Toasts.Show(giode.ToastWarning, "Pick an account first")
+		return
+	}
 	ssh := b.env.WS.Settings().PreferSSH
 	n := 0
 	for _, r := range b.repos {
