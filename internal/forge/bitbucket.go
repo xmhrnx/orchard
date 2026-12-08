@@ -60,6 +60,24 @@ type bitbucketPage[T any] struct {
 	Next   string `json:"next"`
 }
 
+// repoURL is the API URL of a repository.
+func (c *bitbucketClient) repoURL(repo string) (string, error) {
+	p, err := repoPath(repo)
+	if err != nil {
+		return "", err
+	}
+	return c.base + "/repositories/" + p, nil
+}
+
+// nextPage is the page link to follow, or "" when there is none or it
+// points away from the API (where the credentials mustn't go).
+func (c *bitbucketClient) nextPage(next string) string {
+	if next == "" || !sameEndpoint(c.base, next) {
+		return ""
+	}
+	return next
+}
+
 func (c *bitbucketClient) CurrentUser(ctx context.Context) (string, error) {
 	var u struct {
 		Username string `json:"username"`
@@ -93,14 +111,18 @@ func (c *bitbucketClient) Repositories(ctx context.Context) ([]RemoteRepo, error
 			}
 			all = append(all, repo)
 		}
-		next = p.Next
+		next = c.nextPage(p.Next)
 	}
 	return all, nil
 }
 
 func (c *bitbucketClient) PullRequests(ctx context.Context, repo string) ([]PullRequest, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var all []PullRequest
-	next := fmt.Sprintf("%s/repositories/%s/pullrequests?state=OPEN&pagelen=50", c.base, repo)
+	next := base + "/pullrequests?state=OPEN&pagelen=50"
 	for page := 0; next != "" && page < maxPages; page++ {
 		var p bitbucketPage[bitbucketPull]
 		if _, err := c.http.get(ctx, next, &p); err != nil {
@@ -112,19 +134,24 @@ func (c *bitbucketClient) PullRequests(ctx context.Context, repo string) ([]Pull
 				Target: pr.Destination.Branch.Name, Updated: pr.UpdatedOn, WebURL: pr.Links.HTML.Href,
 			})
 		}
-		next = p.Next
+		next = c.nextPage(p.Next)
 	}
 	return all, nil
 }
 
 func (c *bitbucketClient) ClosePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repositories/%s/pullrequests/%d/decline", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPost, url, nil, nil)
-	return err
+	return c.pullAction(ctx, repo, number, "decline")
 }
 
 func (c *bitbucketClient) MergePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repositories/%s/pullrequests/%d/merge", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPost, url, nil, nil)
+	return c.pullAction(ctx, repo, number, "merge")
+}
+
+func (c *bitbucketClient) pullAction(ctx context.Context, repo string, number int, action string) error {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPost, fmt.Sprintf("%s/pullrequests/%d/%s", base, number, action), nil, nil)
 	return err
 }

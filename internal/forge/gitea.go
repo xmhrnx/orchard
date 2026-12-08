@@ -43,6 +43,15 @@ type giteaPull struct {
 	} `json:"base"`
 }
 
+// repoURL is the API URL of a repository.
+func (c *giteaClient) repoURL(repo string) (string, error) {
+	p, err := repoPath(repo)
+	if err != nil {
+		return "", err
+	}
+	return c.base + "/repos/" + p, nil
+}
+
 func (c *giteaClient) CurrentUser(ctx context.Context) (string, error) {
 	var u struct {
 		Login string `json:"login"`
@@ -55,9 +64,12 @@ func (c *giteaClient) Repositories(ctx context.Context) ([]RemoteRepo, error) {
 	var all []RemoteRepo
 	for page := 1; page <= maxPages; page++ {
 		var batch []giteaRepo
-		url := fmt.Sprintf("%s/user/repos?limit=50&page=%d", c.base, page)
-		if _, err := c.http.get(ctx, url, &batch); err != nil {
+		endpoint := fmt.Sprintf("%s/user/repos?limit=50&page=%d", c.base, page)
+		if _, err := c.http.get(ctx, endpoint, &batch); err != nil {
 			return all, err
+		}
+		if len(batch) == 0 {
+			break
 		}
 		for _, r := range batch {
 			all = append(all, RemoteRepo{
@@ -66,20 +78,24 @@ func (c *giteaClient) Repositories(ctx context.Context) ([]RemoteRepo, error) {
 				Stars: r.Stars, Updated: r.Updated,
 			})
 		}
-		if len(batch) < 50 {
-			break
-		}
 	}
 	return all, nil
 }
 
 func (c *giteaClient) PullRequests(ctx context.Context, repo string) ([]PullRequest, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var all []PullRequest
 	for page := 1; page <= maxPages; page++ {
 		var batch []giteaPull
-		url := fmt.Sprintf("%s/repos/%s/pulls?state=open&limit=50&page=%d", c.base, repo, page)
-		if _, err := c.http.get(ctx, url, &batch); err != nil {
+		endpoint := fmt.Sprintf("%s/pulls?state=open&limit=50&page=%d", base, page)
+		if _, err := c.http.get(ctx, endpoint, &batch); err != nil {
 			return all, err
+		}
+		if len(batch) == 0 {
+			break
 		}
 		for _, p := range batch {
 			all = append(all, PullRequest{
@@ -87,21 +103,24 @@ func (c *giteaClient) PullRequests(ctx context.Context, repo string) ([]PullRequ
 				Target: p.Base.Ref, Draft: p.Draft, Updated: p.UpdatedAt, WebURL: p.HTMLURL,
 			})
 		}
-		if len(batch) < 50 {
-			break
-		}
 	}
 	return all, nil
 }
 
 func (c *giteaClient) ClosePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repos/%s/pulls/%d", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPatch, url, map[string]string{"state": "closed"}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPatch, fmt.Sprintf("%s/pulls/%d", base, number), map[string]string{"state": "closed"}, nil)
 	return err
 }
 
 func (c *giteaClient) MergePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repos/%s/pulls/%d/merge", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPost, url, map[string]string{"Do": "merge"}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPost, fmt.Sprintf("%s/pulls/%d/merge", base, number), map[string]string{"Do": "merge"}, nil)
 	return err
 }

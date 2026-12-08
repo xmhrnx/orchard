@@ -42,6 +42,15 @@ type githubPull struct {
 	} `json:"base"`
 }
 
+// repoURL is the API URL of a repository.
+func (c *githubClient) repoURL(repo string) (string, error) {
+	p, err := repoPath(repo)
+	if err != nil {
+		return "", err
+	}
+	return c.base + "/repos/" + p, nil
+}
+
 func (c *githubClient) CurrentUser(ctx context.Context) (string, error) {
 	var u struct {
 		Login string `json:"login"`
@@ -54,8 +63,8 @@ func (c *githubClient) Repositories(ctx context.Context) ([]RemoteRepo, error) {
 	var all []RemoteRepo
 	for page := 1; page <= maxPages; page++ {
 		var batch []githubRepo
-		url := fmt.Sprintf("%s/user/repos?per_page=100&sort=pushed&page=%d", c.base, page)
-		if _, err := c.http.get(ctx, url, &batch); err != nil {
+		endpoint := fmt.Sprintf("%s/user/repos?per_page=100&sort=pushed&page=%d", c.base, page)
+		if _, err := c.http.get(ctx, endpoint, &batch); err != nil {
 			return all, err
 		}
 		for _, r := range batch {
@@ -73,11 +82,15 @@ func (c *githubClient) Repositories(ctx context.Context) ([]RemoteRepo, error) {
 }
 
 func (c *githubClient) PullRequests(ctx context.Context, repo string) ([]PullRequest, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var all []PullRequest
 	for page := 1; page <= maxPages; page++ {
 		var batch []githubPull
-		url := fmt.Sprintf("%s/repos/%s/pulls?state=open&per_page=100&page=%d", c.base, repo, page)
-		if _, err := c.http.get(ctx, url, &batch); err != nil {
+		endpoint := fmt.Sprintf("%s/pulls?state=open&per_page=100&page=%d", base, page)
+		if _, err := c.http.get(ctx, endpoint, &batch); err != nil {
 			return all, err
 		}
 		for _, p := range batch {
@@ -94,13 +107,19 @@ func (c *githubClient) PullRequests(ctx context.Context, repo string) ([]PullReq
 }
 
 func (c *githubClient) ClosePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repos/%s/pulls/%d", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPatch, url, map[string]string{"state": "closed"}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPatch, fmt.Sprintf("%s/pulls/%d", base, number), map[string]string{"state": "closed"}, nil)
 	return err
 }
 
 func (c *githubClient) MergePullRequest(ctx context.Context, repo string, number int) error {
-	url := fmt.Sprintf("%s/repos/%s/pulls/%d/merge", c.base, repo, number)
-	_, err := c.http.do(ctx, http.MethodPut, url, map[string]string{}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPut, fmt.Sprintf("%s/pulls/%d/merge", base, number), map[string]string{}, nil)
 	return err
 }

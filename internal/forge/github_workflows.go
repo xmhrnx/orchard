@@ -2,7 +2,6 @@ package forge
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -31,10 +30,14 @@ func (c *githubClient) WorkflowCaps() WorkflowCaps {
 }
 
 func (c *githubClient) WorkflowRuns(ctx context.Context, repo string) ([]WorkflowRun, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var page struct {
 		Runs []githubRun `json:"workflow_runs"`
 	}
-	if _, err := c.http.get(ctx, fmt.Sprintf("%s/repos/%s/actions/runs?per_page=100", c.base, repo), &page); err != nil {
+	if _, err := c.http.get(ctx, base+"/actions/runs?per_page=100", &page); err != nil {
 		return nil, err
 	}
 	runs := make([]WorkflowRun, len(page.Runs))
@@ -71,6 +74,10 @@ func githubState(status, conclusion string) RunState {
 }
 
 func (c *githubClient) WorkflowDefinitions(ctx context.Context, repo string) ([]Workflow, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var page struct {
 		Workflows []struct {
 			ID    int64  `json:"id"`
@@ -79,7 +86,7 @@ func (c *githubClient) WorkflowDefinitions(ctx context.Context, repo string) ([]
 			State string `json:"state"`
 		} `json:"workflows"`
 	}
-	if _, err := c.http.get(ctx, fmt.Sprintf("%s/repos/%s/actions/workflows?per_page=100", c.base, repo), &page); err != nil {
+	if _, err := c.http.get(ctx, base+"/actions/workflows?per_page=100", &page); err != nil {
 		return nil, err
 	}
 	var list []Workflow
@@ -92,8 +99,11 @@ func (c *githubClient) WorkflowDefinitions(ctx context.Context, repo string) ([]
 }
 
 func (c *githubClient) runAction(ctx context.Context, method, repo, id, action string) error {
-	url := fmt.Sprintf("%s/repos/%s/actions/runs/%s%s", c.base, repo, id, action)
-	_, err := c.http.do(ctx, method, url, nil, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, method, base+"/actions/runs/"+escapeID(id)+action, nil, nil)
 	return err
 }
 
@@ -110,7 +120,10 @@ func (c *githubClient) DeleteWorkflowRun(ctx context.Context, repo, id string) e
 }
 
 func (c *githubClient) DispatchWorkflow(ctx context.Context, repo, workflowID, ref string) error {
-	url := fmt.Sprintf("%s/repos/%s/actions/workflows/%s/dispatches", c.base, repo, workflowID)
-	_, err := c.http.do(ctx, http.MethodPost, url, map[string]string{"ref": ref}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPost, base+"/actions/workflows/"+escapeID(workflowID)+"/dispatches", map[string]string{"ref": ref}, nil)
 	return err
 }

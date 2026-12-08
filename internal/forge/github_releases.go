@@ -2,7 +2,6 @@ package forge
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -48,8 +47,12 @@ func (c *githubClient) ReleaseCaps() ReleaseCaps {
 }
 
 func (c *githubClient) Releases(ctx context.Context, repo string) ([]Release, error) {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return nil, err
+	}
 	var list []githubRelease
-	if _, err := c.http.get(ctx, fmt.Sprintf("%s/repos/%s/releases?per_page=100", c.base, repo), &list); err != nil {
+	if _, err := c.http.get(ctx, base+"/releases?per_page=100", &list); err != nil {
 		return nil, err
 	}
 	out := make([]Release, len(list))
@@ -60,6 +63,10 @@ func (c *githubClient) Releases(ctx context.Context, repo string) ([]Release, er
 }
 
 func (c *githubClient) CreateRelease(ctx context.Context, repo string, r NewRelease) error {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
 	body := map[string]any{
 		"tag_name": r.Tag, "name": r.Name, "body": r.Notes, "draft": r.Draft,
 		"prerelease": r.Prerelease, "generate_release_notes": r.GenerateNotes,
@@ -67,17 +74,24 @@ func (c *githubClient) CreateRelease(ctx context.Context, repo string, r NewRele
 	if r.Target != "" {
 		body["target_commitish"] = r.Target
 	}
-	_, err := c.http.do(ctx, http.MethodPost, fmt.Sprintf("%s/repos/%s/releases", c.base, repo), body, nil)
+	_, err = c.http.do(ctx, http.MethodPost, base+"/releases", body, nil)
 	return err
 }
 
 func (c *githubClient) DeleteRelease(ctx context.Context, repo, id string) error {
-	_, err := c.http.do(ctx, http.MethodDelete, fmt.Sprintf("%s/repos/%s/releases/%s", c.base, repo, id), nil, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodDelete, base+"/releases/"+escapeID(id), nil, nil)
 	return err
 }
 
 func (c *githubClient) PublishRelease(ctx context.Context, repo, id string) error {
-	url := fmt.Sprintf("%s/repos/%s/releases/%s", c.base, repo, id)
-	_, err := c.http.do(ctx, http.MethodPatch, url, map[string]bool{"draft": false}, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPatch, base+"/releases/"+escapeID(id), map[string]bool{"draft": false}, nil)
 	return err
 }

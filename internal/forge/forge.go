@@ -72,16 +72,48 @@ type Client interface {
 	MergePullRequest(ctx context.Context, repo string, number int) error
 }
 
-// New returns the client for an account.
+// Compile-time checks that each client offers what its service has.
+var (
+	_ Client         = (*githubClient)(nil)
+	_ Client         = (*gitlabClient)(nil)
+	_ Client         = (*giteaClient)(nil)
+	_ Client         = (*bitbucketClient)(nil)
+	_ Releases       = (*githubClient)(nil)
+	_ Releases       = (*gitlabClient)(nil)
+	_ Releases       = (*giteaClient)(nil)
+	_ Workflows      = (*githubClient)(nil)
+	_ Workflows      = (*gitlabClient)(nil)
+	_ Workflows      = (*bitbucketClient)(nil)
+	_ InsightsSource = (*githubClient)(nil)
+	_ InsightsSource = (*gitlabClient)(nil)
+	_ InsightsSource = (*giteaClient)(nil)
+	_ InsightsSource = (*bitbucketClient)(nil)
+)
+
+// New returns the client for an account. The account's host must be a
+// plain host name (with an optional port or path), never a URL with
+// credentials, a query or a fragment.
 func New(a Account, token string) (Client, error) {
 	h := newHTTP(token)
 	switch a.Kind {
 	case GitHub:
-		return &githubClient{http: h, base: githubAPI(a.Host)}, nil
+		base, err := githubAPI(a.Host)
+		if err != nil {
+			return nil, err
+		}
+		return &githubClient{http: h, base: base}, nil
 	case GitLab:
-		return &gitlabClient{http: h, base: "https://" + a.Host + "/api/v4"}, nil
+		base, err := apiBase(a.Host, "/api/v4")
+		if err != nil {
+			return nil, err
+		}
+		return &gitlabClient{http: h, base: base}, nil
 	case Gitea:
-		return &giteaClient{http: h, base: "https://" + a.Host + "/api/v1"}, nil
+		base, err := apiBase(a.Host, "/api/v1")
+		if err != nil {
+			return nil, err
+		}
+		return &giteaClient{http: h, base: base}, nil
 	case Bitbucket:
 		return &bitbucketClient{http: h.withBasic(a.Username), base: "https://api.bitbucket.org/2.0"}, nil
 	}
@@ -132,9 +164,10 @@ func (a Account) GitUser() string {
 // TokenKey is the secure-store entry holding the account's token.
 func (a Account) TokenKey() string { return "token:" + a.ID }
 
-func githubAPI(host string) string {
+// githubAPI is the API root for github.com or a GitHub Enterprise host.
+func githubAPI(host string) (string, error) {
 	if host == "" || host == "github.com" {
-		return "https://api.github.com"
+		return "https://api.github.com", nil
 	}
-	return "https://" + host + "/api/v3"
+	return apiBase(host, "/api/v3")
 }

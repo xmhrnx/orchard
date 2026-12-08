@@ -24,6 +24,15 @@ type Release struct {
 	Assets     []ReleaseAsset
 }
 
+// Downloads is how often the release's files were downloaded, summed.
+func (r Release) Downloads() int {
+	n := 0
+	for _, a := range r.Assets {
+		n += a.Downloads
+	}
+	return n
+}
+
 // ReleaseAsset is a file attached to a release.
 type ReleaseAsset struct {
 	Name      string

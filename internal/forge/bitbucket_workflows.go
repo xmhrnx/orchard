@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	neturl "net/url"
 	"time"
 )
 
@@ -48,19 +47,23 @@ func (c *bitbucketClient) WorkflowCaps() WorkflowCaps {
 }
 
 func (c *bitbucketClient) WorkflowRuns(ctx context.Context, repo string) ([]WorkflowRun, error) {
+	p, err := repoPath(repo)
+	if err != nil {
+		return nil, err
+	}
 	var page bitbucketPage[bitbucketPipeline]
-	url := fmt.Sprintf("%s/repositories/%s/pipelines/?sort=-created_on&pagelen=50", c.base, repo)
-	if _, err := c.http.get(ctx, url, &page); err != nil {
+	endpoint := c.base + "/repositories/" + p + "/pipelines/?sort=-created_on&pagelen=50"
+	if _, err := c.http.get(ctx, endpoint, &page); err != nil {
 		return nil, err
 	}
 	runs := make([]WorkflowRun, len(page.Values))
-	for i, p := range page.Values {
+	for i, pl := range page.Values {
 		runs[i] = WorkflowRun{
-			ID: p.UUID, Number: p.BuildNumber, Workflow: "Pipeline",
-			Title:  fmt.Sprintf("Pipeline #%d on %s", p.BuildNumber, p.Target.RefName),
-			Branch: p.Target.RefName, Commit: p.Target.Commit.Hash, Event: p.Trigger.Name, Actor: p.Creator.DisplayName,
-			State: bitbucketState(p), WebURL: fmt.Sprintf("https://bitbucket.org/%s/pipelines/results/%d", repo, p.BuildNumber),
-			Created: p.CreatedOn, Updated: p.CompletedOn,
+			ID: pl.UUID, Number: pl.BuildNumber, Workflow: "Pipeline",
+			Title:  fmt.Sprintf("Pipeline #%d on %s", pl.BuildNumber, pl.Target.RefName),
+			Branch: pl.Target.RefName, Commit: pl.Target.Commit.Hash, Event: pl.Trigger.Name, Actor: pl.Creator.DisplayName,
+			State: bitbucketState(pl), WebURL: fmt.Sprintf("https://bitbucket.org/%s/pipelines/results/%d", p, pl.BuildNumber),
+			Created: pl.CreatedOn, Updated: pl.CompletedOn,
 		}
 	}
 	return runs, nil
@@ -97,8 +100,11 @@ func (c *bitbucketClient) RerunWorkflow(context.Context, string, string) error {
 }
 
 func (c *bitbucketClient) CancelWorkflow(ctx context.Context, repo, id string) error {
-	url := fmt.Sprintf("%s/repositories/%s/pipelines/%s/stopPipeline", c.base, repo, neturl.PathEscape(id))
-	_, err := c.http.do(ctx, http.MethodPost, url, nil, nil)
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
+	_, err = c.http.do(ctx, http.MethodPost, base+"/pipelines/"+escapeID(id)+"/stopPipeline", nil, nil)
 	return err
 }
 
@@ -107,7 +113,11 @@ func (c *bitbucketClient) DeleteWorkflowRun(context.Context, string, string) err
 }
 
 func (c *bitbucketClient) DispatchWorkflow(ctx context.Context, repo, _, ref string) error {
+	base, err := c.repoURL(repo)
+	if err != nil {
+		return err
+	}
 	body := map[string]any{"target": map[string]string{"type": "pipeline_ref_target", "ref_type": "branch", "ref_name": ref}}
-	_, err := c.http.do(ctx, http.MethodPost, fmt.Sprintf("%s/repositories/%s/pipelines/", c.base, repo), body, nil)
+	_, err = c.http.do(ctx, http.MethodPost, base+"/pipelines/", body, nil)
 	return err
 }

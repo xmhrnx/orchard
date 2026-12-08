@@ -2,7 +2,6 @@ package forge
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -71,7 +70,7 @@ func (c *gitlabClient) WorkflowDefinitions(context.Context, string) ([]Workflow,
 }
 
 func (c *gitlabClient) pipelineAction(ctx context.Context, method, repo, id, action string) error {
-	_, err := c.http.do(ctx, method, fmt.Sprintf("%s/pipelines/%s%s", c.project(repo), id, action), nil, nil)
+	_, err := c.http.do(ctx, method, c.project(repo)+"/pipelines/"+escapeID(id)+action, nil, nil)
 	return err
 }
 

@@ -93,3 +93,14 @@ func TestEveryClientExceptGiteaHasWorkflows(t *testing.T) {
 		}
 	}
 }
+
+func TestRunStateTitleOutOfRange(t *testing.T) {
+	if got := RunWaiting.Title(); got != "Waiting" {
+		t.Errorf("RunWaiting.Title() = %q", got)
+	}
+	for _, s := range []RunState{-1, RunWaiting + 1} {
+		if got := s.Title(); got != "Unknown" {
+			t.Errorf("RunState(%d).Title() = %q, want Unknown", s, got)
+		}
+	}
+}

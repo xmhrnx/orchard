@@ -77,9 +77,15 @@ var ErrNoWorkflows = errors.New("this service's CI isn't supported yet")
 // Active reports whether a run hasn't finished.
 func (s RunState) Active() bool { return s == RunQueued || s == RunRunning || s == RunWaiting }
 
+// runStateTitles are the states as shown to people, indexed by RunState.
+var runStateTitles = [...]string{"Queued", "Running", "Succeeded", "Failed", "Cancelled", "Skipped", "Waiting"}
+
 // Title is the state as shown to people.
 func (s RunState) Title() string {
-	return [...]string{"Queued", "Running", "Succeeded", "Failed", "Cancelled", "Skipped", "Waiting"}[s]
+	if s < 0 || int(s) >= len(runStateTitles) {
+		return "Unknown"
+	}
+	return runStateTitles[s]
 }
 
 // Duration is how long a run took, or has been going.
