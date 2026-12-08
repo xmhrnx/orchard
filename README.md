@@ -71,17 +71,24 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 - **Tags**: create, push, and **delete any number of tags at once**, locally or everywhere, in a
   single push.
 - **Releases**: GitHub, GitLab and Gitea/Forgejo releases with their notes rendered and their
-  downloads; create releases (from an existing or new tag, as drafts or pre-releases, with
-  generated notes on GitHub), publish drafts, and **delete many releases at once**, optionally
-  removing their tags from origin and this computer too.
+  downloads and how many times each was downloaded; create releases (from an existing or new
+  tag, as drafts or pre-releases, with generated notes on GitHub), publish drafts, and **delete
+  many releases at once**, optionally removing their tags from origin and this computer too.
 - **Stashes** and **Remotes**: everything you'd expect.
 - **Pull requests**: list open pull/merge requests and **close or merge many at once**.
 - **Workflows**: CI runs from GitHub Actions, GitLab pipelines and Bitbucket Pipelines with live
   status (the list refreshes itself while runs are going), filters for active, failed and
   succeeded runs, **re-run, cancel or delete many runs at once**, and start a workflow by hand on
   any branch or tag.
-- Pull requests, releases and CI runs reload on their own while their tab is open (and after a
-  push or a new tag).
+- **Insights**: what the hosting service knows about a repository: stars, forks, watchers, open
+  issues and pull requests, release downloads (in all and per release), views, unique visitors
+  and clones over the last 14 days, referring sites and popular pages, weekly commit activity
+  over the past year, languages, top contributors and the community-standards checklist. GitHub
+  reports all of it (traffic only to people who can push); GitLab reports stars, forks, issues,
+  merge requests, commits, languages, contributors and a month of fetches; Gitea/Forgejo and
+  Bitbucket report the repository's numbers, languages and download counts where they keep them.
+- Pull requests, releases, CI runs and insights reload on their own while their tab is open (and
+  after a push or a new tag).
 - **Rewrite**: what git doesn't make easy. Remove files or folders from all of history, scrub
   leaked secrets, fix an author identity, strip large files, find the largest files ever
   committed, squash recent commits, reword or undo the last commit, and force-push the result.
@@ -105,6 +112,8 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 ![Workflows](docs/screenshots/workflows.png)
 
 ![Releases](docs/screenshots/releases.png)
+
+![Insights](docs/screenshots/insights.png)
 
 ## Requirements
 
