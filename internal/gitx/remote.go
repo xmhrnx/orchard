@@ -46,18 +46,27 @@ func Remotes(ctx context.Context, dir string) ([]Remote, error) {
 
 // AddRemote adds a remote.
 func AddRemote(ctx context.Context, dir, name, url string) error {
+	if err := notOptions(name, url); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "remote", "add", name, url)
 	return err
 }
 
 // RemoveRemote removes a remote and its tracking branches.
 func RemoveRemote(ctx context.Context, dir, name string) error {
+	if err := notOptions(name); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "remote", "remove", name)
 	return err
 }
 
 // SetRemoteURL changes where a remote points.
 func SetRemoteURL(ctx context.Context, dir, name, url string) error {
+	if err := notOptions(name, url); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "remote", "set-url", name, url)
 	return err
 }

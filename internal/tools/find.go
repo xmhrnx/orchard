@@ -39,9 +39,11 @@ func extraDirs() []string {
 func SearchPath() string {
 	var parts []string
 	seen := map[string]bool{}
+	// Relative entries are dropped: they'd resolve against whatever
+	// folder a command runs in, e.g. when HOME or APPDATA is unset.
 	add := func(dirs []string) {
 		for _, d := range dirs {
-			if d != "" && !seen[d] {
+			if filepath.IsAbs(d) && !seen[d] {
 				seen[d] = true
 				parts = append(parts, d)
 			}

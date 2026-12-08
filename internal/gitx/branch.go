@@ -64,6 +64,9 @@ func Checkout(ctx context.Context, dir string, b Branch) error {
 // CreateBranch creates a branch at start (HEAD when empty), optionally
 // switching to it.
 func CreateBranch(ctx context.Context, dir, name, start string, checkout bool) error {
+	if err := notOptions(name, start); err != nil {
+		return err
+	}
 	args := []string{"branch", name}
 	if checkout {
 		args = []string{"switch", "-c", name}
@@ -107,12 +110,18 @@ func DeleteBranches(ctx context.Context, dir string, branches []Branch, force bo
 
 // RenameBranch renames a local branch.
 func RenameBranch(ctx context.Context, dir, from, to string) error {
+	if err := notOptions(from, to); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "branch", "-m", from, to)
 	return err
 }
 
 // Merge merges ref into the current branch.
 func Merge(ctx context.Context, dir, ref string, noFF bool) error {
+	if err := notOptions(ref); err != nil {
+		return err
+	}
 	args := []string{"merge", ref}
 	if noFF {
 		args = append(args, "--no-ff")
@@ -123,6 +132,9 @@ func Merge(ctx context.Context, dir, ref string, noFF bool) error {
 
 // Rebase rebases the current branch onto ref.
 func Rebase(ctx context.Context, dir, ref string) error {
+	if err := notOptions(ref); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "rebase", ref)
 	return err
 }

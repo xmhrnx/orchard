@@ -75,6 +75,9 @@ func Tags(ctx context.Context, dir string) ([]Tag, error) {
 // tags record when and by whom they were made, so a new tag never
 // borrows an old commit's date; an empty message uses the tag's name.
 func CreateTag(ctx context.Context, dir, name, ref, message string) error {
+	if err := notOptions(name, ref); err != nil {
+		return err
+	}
 	if message == "" {
 		message = name
 	}
@@ -227,6 +230,9 @@ func FetchTags(ctx context.Context, dir, remote string) error {
 
 // PushTag sends one tag to a remote.
 func PushTag(ctx context.Context, dir, remote, name string) error {
+	if err := notOptions(remote, name); err != nil {
+		return err
+	}
 	_, err := run(ctx, dir, "push", remote, "refs/tags/"+name)
 	return err
 }
