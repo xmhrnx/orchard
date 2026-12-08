@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -76,15 +77,11 @@ func (r *Runner) Running(repoID, kind string) *Task {
 }
 
 // Remove forgets a finished task.
+// It must release the lock before notifying, which takes it again.
 func (r *Runner) Remove(t *Task) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	for i, x := range r.tasks {
-		if x == t && t.State() != Running {
-			r.tasks = append(r.tasks[:i], r.tasks[i+1:]...)
-			break
-		}
-	}
+	r.tasks = slices.DeleteFunc(r.tasks, func(x *Task) bool { return x == t && t.State() != Running })
+	r.mu.Unlock()
 	r.notify()
 }
 

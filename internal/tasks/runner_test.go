@@ -106,3 +106,25 @@ func TestMissingProgramFails(t *testing.T) {
 		t.Fatalf("snapshot = %+v", s)
 	}
 }
+
+func TestRemoveForgetsAFinishedTask(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses sh")
+	}
+	r := NewRunner(func() {})
+	task := r.Start("repo", t.TempDir(), "build", "Build", []project.Command{sh("echo done")})
+	waitFor(t, task)
+	removed := make(chan struct{})
+	go func() {
+		r.Remove(task)
+		close(removed)
+	}()
+	select {
+	case <-removed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Remove never returned")
+	}
+	if n := len(r.Tasks("repo")); n != 0 {
+		t.Errorf("%d tasks left, want 0", n)
+	}
+}
