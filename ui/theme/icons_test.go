@@ -3,7 +3,7 @@ package theme
 import (
 	"testing"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 func TestLoadIconsRegistersBareNames(t *testing.T) {

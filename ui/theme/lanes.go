@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // laneColors colour the commit graph's lanes; they read on both the
 // dark and light canvas.

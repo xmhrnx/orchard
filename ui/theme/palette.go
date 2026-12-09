@@ -2,7 +2,7 @@
 // style values the components build on.
 package theme
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // darkPalette is "night orchard": warm charcoal surfaces and honey,
 // the colour of the fruit on the icon. Success is a soft blue, not

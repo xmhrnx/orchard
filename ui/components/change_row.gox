@@ -1,0 +1,53 @@
+package components
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/gitx"
+	"orchard/ui/theme"
+)
+
+// ChangeRow shows a changed file: a coloured status letter, the file
+// name and its folder.
+func ChangeRow(c gitx.FileChange, selected, hovered bool) giode.Element {
+	fg := changeColor(c.Kind)
+	bg := giode.Color("transparent")
+	switch {
+	case selected:
+		bg = theme.Selected
+	case hovered:
+		bg = theme.Hover
+	}
+	dir := filepath.Dir(c.Path)
+	if dir == "." {
+		dir = ""
+	}
+	return <row style={giode.Styles{
+		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       <box style={giode.Styles{Width: 20, Height: 20, BorderRadius: 5, Background: giode.Mix(string(fg), "theme.surface", 0.16), Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			       <text props={c.Kind.Letter()} style={giode.Styles{FontSize: 11, FontWeight: giode.FontWeightBold, FontFamily: theme.Mono, Color: fg}} />
+		       </box>
+		       <text props={filepath.Base(c.Path)} style={theme.Ellipsis(theme.Body)} />
+		       <box style={giode.Styles{FlexGrow: 1}}>
+			       <text props={dir} style={theme.Ellipsis(theme.Caption)} />
+		       </box>
+	       </row>
+}
+
+func changeColor(k gitx.ChangeKind) giode.Color {
+	switch k {
+	case gitx.Added, gitx.Untracked:
+		return theme.Success
+	case gitx.Deleted:
+		return theme.Danger
+	case gitx.Renamed, gitx.Copied:
+		return theme.Info
+	case gitx.Conflicted:
+		return theme.Warning
+	}
+	return theme.Accent
+}

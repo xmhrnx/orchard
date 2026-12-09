@@ -1,0 +1,18 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+// BrandMark is the app's logo with its name and tagline.
+func BrandMark() giode.Element {
+	return <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       {LogoMark(34)}
+		       <stack style={giode.Styles{Gap: 1}}>
+			       <text props={"Orchard"} style={giode.Styles{FontSize: 17, FontWeight: giode.FontWeightBold, Color: theme.Text}} />
+			       <text props={"tend every repo"} style={giode.Styles{FontSize: 11, Color: theme.Muted}} />
+		       </stack>
+	       </row>
+}

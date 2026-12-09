@@ -1,0 +1,29 @@
+package screens
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+// RewriteCard frames one history tool: a glyph, a title, what it does,
+// and its controls.
+func RewriteCard(icon, title, about string, needsFilterRepo bool, body ...giode.Element) giode.Element {
+	head := []giode.Element{
+		<box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 11, Background: theme.DangerSoft}}>
+			{components.Glyph(icon, 18, theme.Danger)}
+		</box>,
+		<stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
+			<text props={title} style={theme.Heading} />
+			<text props={about} style={giode.Styles{FontSize: 12.5, Color: theme.Muted, LineHeight: 18}} />
+		</stack>,
+	}
+	if needsFilterRepo {
+		head = append(head, components.Pill("sparkle", "git-filter-repo", theme.Info, theme.InfoSoft))
+	}
+	kids := append([]giode.Element{<row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
+		                               {...head}
+	                               </row>}, body...)
+	return components.Frame(giode.Styles{Width: -1, Gap: 14, Padding: giode.UniformInset(18)}, kids...)
+}

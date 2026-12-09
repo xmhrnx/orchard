@@ -3,7 +3,7 @@ package theme
 import (
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // Colors derived from the palette. Mixing theme tokens yields

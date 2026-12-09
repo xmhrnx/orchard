@@ -6,8 +6,8 @@ import (
 	"image"
 	"log"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/securestore"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/securestore"
 
 	"orchard/assets"
 	"orchard/internal/core"

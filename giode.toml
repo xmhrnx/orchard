@@ -15,14 +15,14 @@ website = "https://xmhrnx.github.io/orchard/"
 
 # GitHub Actions: giode ci writes .github/workflows/release.yml from this.
 # Builds when a GitHub release is published and attaches the packages to it.
-# After `giode ci -f`, redo two edits by hand in release.yml: pin
-# `go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.35-alpha.1`
+# After `giode ci -f`, ensure the test job installs the CLI, pin
+# `go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.49-alpha.1`
 # (instead of @latest) and use `go-version-file: go.mod` (instead of
 # `go-version: stable`).
 [ci]
 trigger = "release"
 arch = ["amd64", "arm64"]
-test = "go vet ./... && go test ./..."
+test = "giode test -vet=all ./..."
 
 [macos]
 min_os = 11

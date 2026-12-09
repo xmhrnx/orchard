@@ -1,6 +1,6 @@
 package main
 
-import "github.com/xmhrnx/giode/system/securestore"
+import "github.com/xmhrnx/giode/v2/system/securestore"
 
 // systemVault keeps account tokens in the platform's credential store:
 // the Keychain, Credential Manager (DPAPI) or the Secret Service.

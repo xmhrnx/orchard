@@ -2,7 +2,7 @@
 
 Publishing a GitHub release with a tag like `v0.1.0` runs
 `.github/workflows/release.yml`. The tag sets the version. The workflow tests
-(`go vet` and `go test`), builds every package and attaches them to the
+(`giode test -vet=all ./...`), builds every package and attaches them to the
 release. The workflow is written by the Giode CLI from `giode.toml`: after
 changing `[ci]` or a store section, run `giode ci -f` instead of editing it,
 then redo the two hand edits noted in `[ci]` (pin the giode CLI version and

@@ -4,8 +4,8 @@ go 1.26.6
 
 require (
 	gioui.org v0.10.2
-	github.com/xmhrnx/giode v1.0.33-alpha.1.0.20261202151401-3df05f786ee4
-	golang.org/x/sys v0.41.0
+	github.com/xmhrnx/giode/v2 v2.0.13-alpha.1
+	golang.org/x/sys v0.49.0
 )
 
 require (
@@ -18,7 +18,7 @@ require (
 	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef // indirect
 	github.com/yuin/goldmark v1.4.13 // indirect
 	golang.org/x/exp/shiny v0.0.0-20250408133849-7e4ce0ab07d0 // indirect
-	golang.org/x/image v0.26.0 // indirect
-	golang.org/x/net v0.50.0 // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/image v0.45.0 // indirect
+	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 )

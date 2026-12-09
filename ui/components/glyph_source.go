@@ -1,6 +1,6 @@
 package components
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // GlyphSource returns a registered glyph as an icon source, for menus.
 // Glyphs must be registered (theme.LoadIcons) before menus are built.

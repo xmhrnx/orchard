@@ -1,0 +1,153 @@
+package screens
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/env"
+	"orchard/ui/theme"
+)
+
+// ReleaseActions are what the release panel can ask its view to do.
+type ReleaseActions struct {
+	Publish func(forge.Release)
+	Delete  func(forge.Release)
+	Close   func()
+}
+
+// ReleasePanel shows one release beside the list: its notes rendered as
+// Markdown, its downloads and its actions.
+type ReleasePanel struct {
+	env     *env.Env
+	release forge.Release
+	act     ReleaseActions
+	body    *scroll.Scroll
+	close   *components.IconAction
+	open    *components.IconAction
+	publish *giode.ButtonElement
+	remove  *giode.ButtonElement
+}
+
+// NewReleasePanel creates the panel. Create it once.
+func NewReleasePanel(e *env.Env, act ReleaseActions) *ReleasePanel {
+	p := &ReleasePanel{env: e, act: act}
+	p.close = components.NewIconAction("x", "Close", act.Close)
+	p.open = components.NewIconAction("external", "Open in browser", func() { e.OpenURL(p.release.WebURL) })
+	p.publish = components.Button("Publish", "release", components.Primary, func() { act.Publish(p.release) })
+	p.remove = components.Button("Delete", "trash", components.Destructive, func() { act.Delete(p.release) })
+	p.body = giode.Scroll(p.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
+	return p
+}
+
+// Show puts a release in the panel.
+func (p *ReleasePanel) Show(r forge.Release) {
+	p.release = r
+	p.body.ScrollTo(0)
+}
+
+// ID is the release shown.
+func (p *ReleasePanel) ID() string { return p.release.ID }
+
+func (p *ReleasePanel) asset(a forge.ReleaseAsset) giode.Element {
+	meta := []string{}
+	if a.Size > 0 {
+		meta = append(meta, components.Size(a.Size))
+	}
+	if a.Downloads > 0 {
+		meta = append(meta, fmt.Sprintf("%d downloads", a.Downloads))
+	}
+	return giode.Keyed("release-asset", p.release.ID+"/"+a.Name, func() *giode.PressableElement {
+		return giode.Pressable(func(s giode.PressState) giode.Element {
+			bg := theme.Raised
+			if s.Hovered {
+				bg = theme.Hover
+			}
+			return <row style={giode.Styles{
+				       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
+			       }}>
+				       {components.Glyph("download", 15, theme.Primary)}
+				       <box style={giode.Styles{FlexGrow: 1}}>
+					       <text props={a.Name} style={theme.Ellipsis(theme.Body)} />
+				       </box>
+				       <text props={strings.Join(meta, " · ")} style={theme.Caption} />
+			       </row>
+		}).Label("Download " + a.Name).OnClick(func(giode.ClickEvent) { p.env.OpenURL(a.URL) })
+	})
+}
+
+func (p *ReleasePanel) content() giode.Element {
+	r := p.release
+	notes := r.Notes
+	if strings.TrimSpace(notes) == "" {
+		notes = "_No release notes._"
+	}
+	kids := []giode.Element{
+		giode.Markdown(notes, giode.MarkdownOptions{
+			Styles:         giode.Styles{FontSize: 13.5, LineHeight: 20, Color: theme.Text},
+			CodeFont:       theme.Mono,
+			CodeBackground: theme.Sunken,
+			OnLink:         p.env.OpenURL,
+			Selectable:     "release-notes",
+		}),
+	}
+	if len(r.Assets) > 0 {
+		kids = append(kids, <box style={giode.Styles{Padding: giode.Inset{Top: 8}}}>
+			                    <text props={fmt.Sprintf("Assets · %d", len(r.Assets))} style={theme.Overline} />
+		                    </box>)
+		for _, a := range r.Assets {
+			kids = append(kids, p.asset(a))
+		}
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 8, Padding: giode.Inset{Right: 8}}}>
+		       {...kids}
+	       </stack>
+}
+
+// Layout draws the panel.
+func (p *ReleasePanel) Layout(gtx giode.Context) giode.Dimensions {
+	r := p.release
+	actions := []giode.Element{<box style={giode.Styles{FlexGrow: 1}} />}
+	if r.Draft {
+		actions = append(actions, p.publish)
+	}
+	actions = append(actions, p.remove)
+	by := "by " + r.Author
+	if r.Author == "" {
+		by = ""
+	}
+	when := r.Published
+	if when.IsZero() {
+		when = r.Created
+	}
+	return components.Frame(giode.Styles{Width: 460, Height: -1, Gap: 12, Padding: giode.UniformInset(18)},
+		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			<box style={giode.Styles{FlexGrow: 1}}>
+				{components.Pill("tag", r.Tag, theme.Accent, theme.AccentSoft)}
+			</box>
+			{p.open}
+			{p.close}
+		</row>,
+		<text props={releaseTitle(r)} style={theme.Ellipsis(theme.Heading)} />,
+		<text props={strings.TrimSpace(by + " · " + components.Ago(when))} style={theme.Caption} />,
+		<divider style={giode.Styles{Color: theme.Hairline}} />,
+		<box style={giode.Styles{Width: -1, FlexGrow: 1}}>
+			{p.body}
+		</box>,
+		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
+			{...actions}
+		</row>,
+	).Layout(gtx)
+}
+
+func releaseTitle(r forge.Release) string {
+	if r.Name != "" {
+		return r.Name
+	}
+	return r.Tag
+}

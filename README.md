@@ -124,7 +124,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 ## Building
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@latest
+go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.49-alpha.1
 ```
 
 ```bash
@@ -136,7 +136,7 @@ giode build linux windows
 ```
 
 Packages land in `dist/<platform>`. macOS builds need a Mac with Xcode (`giode build macos dmg`).
-`giode doctor` lists what this computer is missing. Plain `go run .` works on the desktop too.
+`giode doctor` lists what this computer is missing. Use the Giode CLI to compile the `.gox` views. It generates Go code only for the build, so there are no generated files to commit.
 
 On Linux, Gio needs the usual development headers:
 
@@ -145,7 +145,8 @@ sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbc
 ```
 
 ```bash
-go test ./...
+giode fmt -check .
+giode test -vet=all ./...
 ```
 
 ## Layout
@@ -167,8 +168,8 @@ internal/
   tasks/             runs project commands, keeps their output, stops their processes
   tools/             finds git, giode, go and npm, also outside a desktop app's PATH
   trash/             moves folders to the system trash
-ui/
-  app.go             the root view; shortcuts.go and commands.go beside it
+ui/                  GOX views and their Go state and event handlers
+  app.gox            the root view; shortcuts.go and commands.go beside it
   theme/             palettes, fonts and shared style tokens
   env/               what screens share: window, workspace, toasts, navigation
   shell/             window bar, sidebar, command palette

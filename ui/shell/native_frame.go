@@ -1,6 +1,6 @@
 package shell
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // NativeFrame fits the system's window frame to Orchard's look: light or
 // dark with the app's theme, the title bar in the window's own colour,

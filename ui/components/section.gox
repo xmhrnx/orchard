@@ -1,0 +1,24 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+// Section is a framed block with an overline title and optional
+// trailing controls.
+func Section(title string, trailing giode.Element, body ...giode.Element) giode.Element {
+	head := []giode.Element{<box style={giode.Styles{FlexGrow: 1}}>
+		                        <text props={title} style={theme.Overline} />
+	                        </box>}
+	if trailing != nil {
+		head = append(head, trailing)
+	}
+	kids := append([]giode.Element{
+		<row style={giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			{...head}
+		</row>,
+	}, body...)
+	return Frame(giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(18)}, kids...)
+}

@@ -1,0 +1,83 @@
+package components
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/gitx"
+	"orchard/internal/graph"
+	"orchard/ui/theme"
+)
+
+// CommitRowState is how a history row is shown.
+type CommitRowState struct {
+	Head     bool
+	Selected bool
+	Hovered  bool
+	// Compact drops the author column and shows fewer ref badges, for
+	// when a detail panel shares the width.
+	Compact bool
+	// New marks a commit that arrived since the history was last shown.
+	New bool
+}
+
+// CommitRow is one line of the history: graph, refs, subject, author,
+// hash and age. Its background reflects selection and hover.
+func CommitRow(c gitx.Commit, row graph.Row, lanes int, st CommitRowState) giode.Element {
+	head, selected, hovered := st.Head, st.Selected, st.Hovered
+	maxRefBadges := 3
+	if st.Compact {
+		maxRefBadges = 1
+	}
+	bg := giode.Color("transparent")
+	switch {
+	case selected:
+		bg = theme.Selected
+	case hovered:
+		bg = theme.Hover
+	}
+	subject := []giode.Element{}
+	if st.New {
+		subject = append(subject, Pill("", "new", theme.OnPrimary, theme.Primary))
+	}
+	for i, r := range c.Refs {
+		if i == maxRefBadges {
+			subject = append(subject, Pill("", fmt.Sprintf("+%d", len(c.Refs)-i), theme.Muted, theme.Hover))
+			break
+		}
+		subject = append(subject, RefBadge(r))
+	}
+	subjectStyle := theme.Body
+	if head {
+		subjectStyle = theme.Strong
+	}
+	subject = append(subject, <box style={giode.Styles{FlexGrow: 1}}>
+		                          <text props={c.Subject} style={theme.Ellipsis(subjectStyle)} />
+	                          </box>)
+	cols := []giode.Element{
+		GraphCell(row, lanes, head, c.IsMerge()),
+		<row style={giode.Styles{FlexGrow: 1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			{...subject}
+		</row>,
+	}
+	if !st.Compact {
+		cols = append(cols, <box style={giode.Styles{Width: 150, Padding: giode.Inset{Left: 12}}}>
+			                    <text props={c.Author} style={theme.Ellipsis(theme.Caption)} />
+		                    </box>)
+	}
+	cols = append(cols,
+		<box style={giode.Styles{Width: 84, Padding: giode.Inset{Left: 10}}}>
+			<text props={c.Short()} style={theme.CodeDim} />
+		</box>,
+		<box style={giode.Styles{Width: 76}}>
+			<text props={Ago(c.When)} style={giode.Styles{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}} />
+		</box>,
+	)
+	return <row style={giode.Styles{
+		       Width: -1, Height: GraphRowH, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.Inset{Right: 14}, Background: bg, BorderRadius: 8, Transition: theme.HoverFade,
+	       }}>
+		       {...cols}
+	       </row>
+}
