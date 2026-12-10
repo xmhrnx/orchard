@@ -105,6 +105,7 @@ func matchesTeam(cert *x509.Certificate, team string) bool {
 }
 
 type signingKeychain struct {
+	team  string
 	path  string
 	env   map[string]string
 	close func()

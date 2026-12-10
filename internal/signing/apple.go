@@ -231,21 +231,18 @@ func macIdentity(ctx context.Context, x Executor, src Source, p coffer.Project, 
 		return signingKeychain{}, "", errors.New("the Coffer .p12 is not a Developer ID Application identity for this team")
 	}
 	keychain, err := temporaryKeychain(x, tmp, id)
+	for _, team := range id.leaf.Subject.OrganizationalUnit {
+		if apiID.MatchString(team) {
+			keychain.team = team
+			break
+		}
+	}
 	return keychain, id.fingerprint(), err
 }
 
-func notaryKey(ctx context.Context, src Source, p coffer.Project, m coffer.Metadata, tmp, target string) (key, id, issuer string, err error) {
-	in := item{name: mapping(m, NotaryKey)}
+func notaryKey(ctx context.Context, src Source, p coffer.Project, m coffer.Metadata, in item, tmp, target string) (key, id, issuer string, err error) {
 	var names, assets []string
-	if in.name == "" {
-		in.asset, err = pick(m, "App Store Connect API keys", func(a coffer.AssetSummary) bool { return a.Kind == "apikey" })
-		if err != nil {
-			return "", "", "", err
-		}
-		if in.asset.ID == "" {
-			return "", "", "", errors.New("Coffer has no App Store Connect team API key for notarization")
-		}
-	} else {
+	if in.name != "" {
 		if mapping(m, NotaryKeyID) == "" || mapping(m, NotaryIssuer) == "" {
 			return "", "", "", errors.New("Coffer's mapped notarization key needs its key ID and issuer ID")
 		}
@@ -276,6 +273,10 @@ func notaryKey(ctx context.Context, src Source, p coffer.Project, m coffer.Metad
 }
 
 func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m coffer.Metadata, tmp, target, out string) error {
+	plan, err := notaryCredentials(m)
+	if err != nil {
+		return err
+	}
 	k, id, err := macIdentity(ctx, x, src, p, m, tmp)
 	if err != nil {
 		return err
@@ -293,16 +294,16 @@ func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 	if err := verifySigned(x, "macOS app", app, id, true); err != nil {
 		return err
 	}
-	key, keyID, issuer, err := notaryKey(ctx, src, p, m, tmp, target)
+	auth, cleanup, err := prepareNotary(ctx, x, src, p, m, plan, k, tmp, target)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(key)
+	defer cleanup()
 	archive := filepath.Join(tmp, "notarization-"+target+".zip")
 	if err := x.Run("Archiving signed app", "/usr/bin/ditto", []string{"-c", "-k", "--keepParent", app, archive}, nil, false, nil); err != nil {
 		return err
 	}
-	if err := notarize(x, archive, app, key, keyID, issuer); err != nil || target == "macos" {
+	if err := notarize(x, archive, app, auth); err != nil || target == "macos" {
 		return err
 	}
 	stage := filepath.Join(tmp, "disk-image")
@@ -324,7 +325,7 @@ func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 	if err := verifySigned(x, "disk image", out, id, false); err != nil {
 		return err
 	}
-	return notarize(x, out, out, key, keyID, issuer)
+	return notarize(x, out, out, auth)
 }
 
 func verifySigned(x Executor, label, path, id string, deep bool) error {
@@ -343,10 +344,10 @@ func verifySigned(x Executor, label, path, id string, deep bool) error {
 	return x.Run("Verifying "+label+" uses the Coffer signing identity", "/usr/bin/codesign", args, nil, true, nil)
 }
 
-func notarize(x Executor, archive, out, key, keyID, issuer string) error {
+func notarize(x Executor, archive, out string, auth []string) error {
 	var report bytes.Buffer
-	if err := x.Run("Submitting to Apple notarization", "/usr/bin/xcrun", []string{"notarytool", "submit", archive,
-		"--key", key, "--key-id", keyID, "--issuer", issuer, "--wait", "--output-format", "json"}, nil, false, &report); err != nil {
+	args := append([]string{"notarytool", "submit", archive, "--wait", "--output-format", "json"}, auth...)
+	if err := x.Run("Submitting to Apple notarization", "/usr/bin/xcrun", args, nil, true, &report); err != nil {
 		return err
 	}
 	if err := acceptedNotarization(&report); err != nil {

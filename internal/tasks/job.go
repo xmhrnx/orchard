@@ -72,6 +72,9 @@ func (j *Job) Run(label, bin string, args []string, env map[string]string, show 
 		w := &jobLines{job: j}
 		e := &jobLines{job: j, stderr: true}
 		cmd.Stdout, cmd.Stderr = w, e
+		if output != nil {
+			cmd.Stdout = io.MultiWriter(w, output)
+		}
 		defer w.flush()
 		defer e.flush()
 	} else {

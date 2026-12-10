@@ -128,7 +128,7 @@ func Build(ctx context.Context, x Executor, src Source, dir string, project coff
 			return errors.New("signed iOS and macOS builds need a Mac with Xcode")
 		}
 		if (target == "macos" || target == "dmg") && c.MacOS.NotaryID != "" {
-			return errors.New("remove the legacy macos.notary_id setting before a Coffer build; Orchard uses the approved App Store Connect API key instead")
+			return errors.New("remove the legacy macos.notary_id setting before a Coffer build; Orchard reads the notarization credentials from Coffer instead")
 		}
 	}
 	if err := recheck(ctx, dir, project); err != nil {

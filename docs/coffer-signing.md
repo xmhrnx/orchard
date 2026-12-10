@@ -50,11 +50,16 @@ does not rely on a matching identity already being installed.
   Apple Development or Apple Distribution `.p12` in Coffer. Apps with a share
   extension also require its profile for the `.share` bundle ID. Orchard
   checks that the profile matches the bundle ID and its signing certificate.
-- **macOS app or DMG** requires a Developer ID Application `.p12` and an
-  App Store Connect team API key with notarization access in Coffer. Orchard
-  verifies the signature against that certificate, submits for notarization,
-  and staples and verifies the ticket before publishing. For this flow,
-  remove the legacy password-based `macos.notary_id` project setting if present.
+- **macOS app or DMG** requires a Developer ID Application `.p12` and
+  notarization credentials in Coffer. Orchard prefers an App Store Connect
+  team API key. It also accepts `GIODE_NOTARY_ID` (Apple ID email) and
+  `GIODE_NOTARY_PASS` (Apple app-specific password), as mappings or as named
+  password items. `GIODE_NOTARY_TEAM_ID` is optional when the Coffer app or
+  signing certificate supplies the team. Orchard passes the password through
+  Apple's secure prompt and uses a profile in the temporary keychain.
+  It verifies the signature, submits for notarization, and staples and verifies
+  the ticket before publishing. Keep `macos.notary_id` out of the project
+  configuration for this workflow, since Orchard handles notarization.
 
 Finished artifacts go under `dist/signed/`. Orchard does not publish them
 to the app stores. Signing files and private keys are staged outside the
