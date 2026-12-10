@@ -80,43 +80,38 @@ func (c *CofferConnection) Badge() giode.Element {
 
 func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 	status, _ := c.status()
-	fg, accent, bg, border := theme.Muted, theme.Faint, theme.Sunken, theme.Hairline
+	fg, statusColor, bg := theme.Muted, theme.Muted, theme.Sunken
 	mark := c.mutedIcon
 	if c.Connected() {
 		if theme.IsDark() {
-			accent = "#83D8A1"
+			statusColor = "#83D8A1"
 		} else {
-			accent = "#20623B"
+			statusColor = "#20623B"
 		}
 		fg, mark = theme.Text, c.icon
-		bg = giode.Mix(accent, theme.Surface, 0.88)
-		border = giode.Mix(accent, theme.Hairline, 0.62)
 	}
 	if ps.Hovered || ps.Pressed {
-		bg = giode.Mix(accent, bg, 0.84)
+		bg = theme.Hover
 	}
 	subtitle := strings.ToUpper(status[:1]) + status[1:]
 	if errors.Is(c.err, coffer.ErrUnpaired) && !c.changing {
 		subtitle = "Connect Coffer"
 	}
-	icon := giode.Element(components.Glyph("lock", 22, accent))
+	icon := giode.Element(components.Glyph("lock", 22, theme.Faint))
 	if mark != nil {
 		icon = <image props={mark} style={{Width: 36, Height: 36}} />
 	}
 	return <row style={giode.Styles{
 		       Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Background: bg, BorderWidth: 1, BorderColor: border, BorderRadius: 12,
+		       Background: bg, BorderWidth: 1, BorderColor: theme.Hairline, BorderRadius: 12,
 		       Padding: giode.SymmetricInset(7, 5), Cursor: giode.CursorPointer, Transition: theme.HoverFade,
 	       }}>
 		       {icon}
 		       <stack style={{Gap: 1, FlexGrow: 1}}>
 			       <text props={"Coffer"} style={theme.Tinted(theme.Body, fg).With(giode.Styles{FontWeight: giode.FontWeightSemiBold})} />
-			       <row style={{Gap: 5, Align: "center"}}>
-				       <box style={giode.Styles{Width: 6, Height: 6, BorderRadius: 3, Background: accent}} />
-				       <text props={subtitle} style={theme.Tinted(theme.Caption, accent)} />
-			       </row>
+			       <text props={subtitle} style={theme.Tinted(theme.Caption, statusColor)} />
 		       </stack>
-		       {components.Glyph("chevron-right", 13, accent)}
+		       {components.Glyph("chevron-right", 13, theme.Faint)}
 	       </row>
 }
 
