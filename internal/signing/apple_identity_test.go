@@ -77,9 +77,9 @@ func TestMacBuildUsesCofferIdentityAndNotaryKey(t *testing.T) {
 			return coffer.Bundle{}, nil
 		}
 	}}
-	var imported, signed, verified, submitted, stapled bool
+	var imported, signed, integrity, verified, submitted, stapled bool
 	var transient string
-	x := testExecutor{t, func(bin string, args []string, env map[string]string, _ bool, w io.Writer) error {
+	x := testExecutor{t, func(bin string, args []string, env map[string]string, show bool, w io.Writer) error {
 		for _, arg := range args {
 			if strings.Contains(arg, vaultPassword) || strings.Contains(arg, keyFixture) {
 				t.Fatal("vault secret in command arguments")
@@ -104,8 +104,18 @@ func TestMacBuildUsesCofferIdentityAndNotaryKey(t *testing.T) {
 			}
 			signed = true
 		case bin == "/usr/bin/codesign":
-			if !signed || !slices.Contains(args, `certificate leaf = H"`+fingerprint(cert)+`"`) {
-				t.Fatal("missing certificate verification")
+			if !signed || !show {
+				t.Fatal("signature checks must run after signing and show diagnostics")
+			}
+			if slices.Contains(args, "--deep") {
+				if slices.Contains(args, "-R") {
+					t.Fatal("nested signatures must not be pinned to the parent identity")
+				}
+				integrity = true
+				break
+			}
+			if !integrity || !slices.Equal(args, []string{"--verify", "--strict", "-R", `=certificate leaf = H"` + fingerprint(cert) + `"`, "App.app"}) {
+				t.Fatalf("missing literal certificate requirement: %v", args)
 			}
 			verified = true
 		case bin == "/usr/bin/xcrun" && args[0] == "notarytool":

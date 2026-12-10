@@ -286,6 +286,7 @@ func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 	if target == "dmg" {
 		app = filepath.Join(tmp, filepath.Base(strings.TrimSuffix(out, ".dmg"))+".app")
 	}
+	x.Log("Giode signs the app first. Orchard handles notarization after verification.")
 	if err := build(x, "macos", app, true, k.env); err != nil {
 		return err
 	}
@@ -327,11 +328,19 @@ func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 }
 
 func verifySigned(x Executor, label, path, id string, deep bool) error {
-	args := []string{"--verify", "--strict", "-R", `certificate leaf = H"` + id + `"`}
 	if deep {
-		args = append(args, "--deep")
+		// Verify the whole bundle without pinning nested code to the
+		// parent's certificate (an iOS extension can have its own).
+		if err := x.Run("Verifying "+label+" and its nested signatures", "/usr/bin/codesign",
+			[]string{"--verify", "--strict", "--deep", path}, nil, true, nil); err != nil {
+			return err
+		}
 	}
-	return x.Run("Verifying "+label+" uses the Coffer signing identity", "/usr/bin/codesign", append(args, path), nil, false, nil)
+	// codesign(1), SPECIFYING REQUIREMENTS: a leading "=" marks inline
+	// source. Without it, -R treats the requirement text as a file path.
+	// This command has no credentials, so show Apple's diagnostics.
+	args := []string{"--verify", "--strict", "-R", `=certificate leaf = H"` + id + `"`, path}
+	return x.Run("Verifying "+label+" uses the Coffer signing identity", "/usr/bin/codesign", args, nil, true, nil)
 }
 
 func notarize(x Executor, archive, out, key, keyID, issuer string) error {
