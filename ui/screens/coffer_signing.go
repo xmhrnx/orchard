@@ -64,12 +64,18 @@ func (b *ProjectBar) copyKeystorePassword() {
 }
 
 func (b *ProjectBar) createKeystore() {
+	if !b.env.CanSignWithCoffer() {
+		if b.env.OpenCoffer != nil {
+			b.env.OpenCoffer()
+		}
+		return
+	}
 	b.signingProject(func(id, path string, p coffer.Project) {
 		if b.env.Tasks.Running(id, taskKeystore) != nil {
 			return
 		}
 		b.signingConfirm.Ask("Create keystore.release?",
-			"Generate an Android release key and save its password in the system credential store. No existing key will be replaced. Back up the key and password together before distributing the app.",
+			"Create an Android release key with a Coffer-generated password and save both to the matched app in Coffer. No existing key will be replaced.",
 			"Create keystore", false, func() {
 				if b.env.Tasks.Running(id, taskKeystore) != nil {
 					return

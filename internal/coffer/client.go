@@ -306,15 +306,6 @@ func (s *Service) LocalPassword(projectKey string) (string, error) {
 	return string(b), nil
 }
 
-func (s *Service) SaveLocalPassword(projectKey, password string) error {
-	b := []byte(password)
-	defer clear(b)
-	if err := s.vault.Set(androidKey(projectKey), b); err != nil {
-		return errors.New("could not save the generated keystore password in the system credential store")
-	}
-	return nil
-}
-
 func androidKey(project string) string {
 	return fmt.Sprintf("orchard-local-android-%x", sha256.Sum256([]byte(project)))
 }
@@ -365,11 +356,15 @@ func exchange(ctx context.Context, origin, cert, path, token string, input, outp
 	client := &http.Client{Transport: tr, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}}
+	limit := 16 << 10
+	if path == storeKeystorePath {
+		limit = base64.StdEncoding.EncodedLen(MaxKeystoreBytes) + 2048
+	}
 	body, err := json.Marshal(input)
-	if err != nil || len(body) > 16<<10 {
+	defer clear(body)
+	if err != nil || len(body) > limit {
 		return errors.New("invalid Coffer request")
 	}
-	defer clear(body)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+path, bytes.NewReader(body))
 	if err != nil {
 		return errors.New("invalid Coffer request")
@@ -390,17 +385,29 @@ func exchange(ctx context.Context, origin, cert, path, token string, input, outp
 	case http.StatusOK:
 	case http.StatusUnauthorized:
 		return ErrRevoked
-	case http.StatusNotFound, http.StatusConflict:
+	case http.StatusForbidden, http.StatusNotFound, http.StatusConflict:
 		// Only typed application errors prove that an authenticated lookup
 		// reached the vault. A generic HTTP 404 is not a status success.
 		msg, _ := io.ReadAll(io.LimitReader(res.Body, 256))
+		write := path == prepareKeystorePath || path == storeKeystorePath
 		switch {
+		case write && res.StatusCode == http.StatusForbidden && string(msg) == "pair Orchard again to allow importing secrets\n":
+			return ErrWriteDenied
+		case write && res.StatusCode == http.StatusConflict && string(msg) == "an existing secret or file would be replaced\n":
+			return ErrImportConflict
+		case write && res.StatusCode == http.StatusConflict && string(msg) == "keystore preparation expired or no longer matches the app\n":
+			return ErrImportExpired
+		case res.StatusCode == http.StatusForbidden:
+			return errors.New("Coffer refused the request (HTTP 403)")
 		case res.StatusCode == http.StatusNotFound && string(msg) == "no matching app\n":
 			return ErrNoApp
 		case res.StatusCode == http.StatusConflict && string(msg) == "more than one app matches\n":
 			return ErrAmbiguous
 		case res.StatusCode == http.StatusConflict:
 			return ErrUnavailable
+		}
+		if write {
+			return ErrWriteUnsupported
 		}
 		return errors.New("Coffer v2 endpoint not found; update Coffer and pair again")
 	case http.StatusServiceUnavailable:

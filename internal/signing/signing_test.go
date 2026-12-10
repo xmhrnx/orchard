@@ -36,7 +36,20 @@ func (f *fakeSource) LocalPassword(string) (string, error) {
 	}
 	return f.password, nil
 }
-func (f *fakeSource) SaveLocalPassword(_, password string) error { f.password = password; return nil }
+
+type fixtureKeystoreSource struct {
+	fakeSource
+	prepare func(coffer.Project) (coffer.KeystorePreparation, error)
+	store   func(string, []byte) (string, error)
+}
+
+func (s *fixtureKeystoreSource) PrepareKeystore(_ context.Context, p coffer.Project) (coffer.KeystorePreparation, error) {
+	return s.prepare(p)
+}
+
+func (s *fixtureKeystoreSource) StoreKeystore(_ context.Context, id string, data []byte) (string, error) {
+	return s.store(id, data)
+}
 
 type testExecutor struct {
 	t       *testing.T
@@ -84,10 +97,39 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 		t.Fatal(err)
 	}
 	project := coffer.Project{Repository: "github.com/example/app", BundleID: "com.example.app"}
-	source := &fakeSource{meta: coffer.Metadata{App: "Example", BundleID: project.BundleID}}
+	const password = "coffer-generated-fixture"
+	const importID = "one-use-preparation"
+	const assetID = "vault-jks"
+	var prepared, stored, verified int
+	var saved []byte
+	source := &fixtureKeystoreSource{fakeSource: fakeSource{meta: coffer.Metadata{App: "Example", BundleID: project.BundleID}}}
+	source.prepare = func(p coffer.Project) (coffer.KeystorePreparation, error) {
+		prepared++
+		if p != project {
+			t.Fatal("prepared a key for the wrong app")
+		}
+		return coffer.KeystorePreparation{ImportID: importID, Password: password}, nil
+	}
+	source.store = func(id string, data []byte) (string, error) {
+		stored++
+		if id != importID || len(data) == 0 || verified != 1 {
+			t.Fatal("stored an unverified keystore")
+		}
+		saved = slices.Clone(data)
+		source.meta.Names = []string{coffer.KeystoreFileMapping, coffer.KeystorePassMapping, AndroidPassword, AndroidAlias}
+		source.meta.Assets = []coffer.AssetSummary{{ID: assetID, Kind: "file", Filename: "keystore.release", Detail: "Android release keystore"}}
+		// The write committed, but the transport lost its response.
+		return "", coffer.ErrOffline
+	}
+	source.fetch = func(p coffer.Project, names, assets []string) (coffer.Bundle, error) {
+		if p != project || len(names) != 0 || !slices.Equal(assets, []string{assetID}) || len(saved) == 0 {
+			t.Fatal("did not use the imported asset and its own password")
+		}
+		return coffer.Bundle{Assets: map[string]coffer.Asset{assetID: {Kind: "file", Data: slices.Clone(saved), Password: password}}}, nil
+	}
 	executor := testExecutor{t, func(bin string, args []string, env map[string]string, show bool, w io.Writer) error {
 		for _, a := range args {
-			if source.password != "" && strings.Contains(a, source.password) {
+			if strings.Contains(a, password) {
 				t.Fatal("password was put in argv")
 			}
 		}
@@ -96,6 +138,9 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 				t.Fatal("build got signing secrets")
 			}
 			return writeTestZIP(args[2])
+		}
+		if bin == jdk("keytool") && (slices.Contains(args, "-genkeypair") || slices.Contains(args, "-list")) && env[keystoreEnv] != password {
+			t.Fatal("keytool did not use Coffer's password")
 		}
 		if bin == jdk("jarsigner") {
 			bin = jarsigner
@@ -118,37 +163,27 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 		}
 		cmd.Stdout = w
 		cmd.Stderr = os.Stderr
-		return cmd.Run()
+		err := cmd.Run()
+		if err == nil && bin == jdk("keytool") && slices.Contains(args, "-list") {
+			verified++
+		}
+		return err
 	}}
 	if err := CreateKeystore(t.Context(), executor, source, dir, project); err != nil {
 		t.Fatal(err)
 	}
+	if prepared != 1 || stored != 1 {
+		t.Fatal("the lost receipt must not cause another write")
+	}
 	key, err := KeystorePath(project)
-	if err != nil || filepath.Dir(key) == dir || filepath.Base(key) != "keystore.release" {
-		t.Fatal("unexpected keystore path")
-	}
-	before, err := os.ReadFile(key)
-	if err != nil || len(before) == 0 {
-		t.Fatalf("no key: %v", err)
-	}
-	if err := CreateKeystore(t.Context(), executor, source, dir, project); err == nil {
-		t.Fatal("existing key could be overwritten")
-	}
-	after, _ := os.ReadFile(key)
-	if !slices.Equal(before, after) {
-		t.Fatal("key was overwritten")
-	}
-	// Simulate moving the keystore into Coffer: delete the generated file
-	// so signing cannot pass by accidentally using the local fallback.
-	if err := os.Remove(key); err != nil {
+	if err != nil {
 		t.Fatal(err)
 	}
-	source.meta.Assets = []coffer.AssetSummary{{ID: "vault-jks", Name: "Release", Kind: "file", Filename: "keystore.release"}}
-	source.fetch = func(p coffer.Project, names, assets []string) (coffer.Bundle, error) {
-		if p != project || len(names) != 0 || !slices.Equal(assets, []string{"vault-jks"}) {
-			t.Fatal("not using the matched vault asset")
-		}
-		return coffer.Bundle{Assets: map[string]coffer.Asset{"vault-jks": {Kind: "file", Data: slices.Clone(before), Password: source.password}}}, nil
+	if _, err := os.Stat(key); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("the new key was retained locally")
+	}
+	if err := CreateKeystore(t.Context(), executor, source, dir, project); err == nil || prepared != 1 || stored != 1 {
+		t.Fatal("an existing Coffer key could be replaced")
 	}
 	if err := Build(t.Context(), executor, source, dir, project, []string{"aab"}); err != nil {
 		t.Fatal(err)

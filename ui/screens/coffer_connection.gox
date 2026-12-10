@@ -131,7 +131,7 @@ func (c *CofferConnection) status() (string, string) {
 	case c.err == nil:
 		return "connected", "Coffer accepted Orchard’s token. This connection works for all matched apps."
 	case errors.Is(c.err, coffer.ErrUnpaired):
-		return "not paired", "Pair once from Coffer’s sidebar. No project needs its own connection."
+		return "not paired", "Pair once in Coffer’s Settings. No project needs its own connection."
 	case errors.Is(c.err, coffer.ErrRevoked):
 		return "pair again", c.err.Error()
 	case errors.Is(c.err, coffer.ErrOffline):
@@ -230,7 +230,7 @@ func (c *CofferConnection) content() giode.Element {
 	return <stack style={{Gap: 14, Width: 480}}>
 		       <text props={"Coffer connection"} style={theme.Heading} />
 		       <text props={label + " · " + detail} style={theme.Body} />
-		       <text props={"In Coffer’s sidebar, choose Connect Orchard → Pair Orchard, then paste the code here."} style={theme.Caption} />
+		       <text props={"In Coffer, open Settings → Connect Orchard → Pair Orchard, then paste the code here."} style={theme.Caption} />
 		       {components.Field("Pairing code", "", c.field)}
 		       <row style={{Gap: 8}}>
 			       {c.pair}

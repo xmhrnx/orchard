@@ -24,7 +24,7 @@ import (
 
 const (
 	AndroidPassword = "GIODE_KEYSTORE_PASS"
-	AndroidFile     = "ANDROID_KEYSTORE_BASE64"
+	AndroidFile     = coffer.KeystoreFileMapping
 	AndroidAlias    = "ANDROID_KEY_ALIAS"
 	IOSProfile      = "BUILD_PROVISION_PROFILE_BASE64"
 	IOSShare        = "IOS_SHARE_PROFILE_BASE64"
@@ -44,7 +44,6 @@ type Source interface {
 	Lookup(context.Context, coffer.Project) (coffer.Metadata, error)
 	Fetch(context.Context, coffer.Project, []string, []string) (coffer.Bundle, error)
 	LocalPassword(string) (string, error)
-	SaveLocalPassword(string, string) error
 }
 
 type buildConfig struct {

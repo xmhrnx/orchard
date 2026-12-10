@@ -4,9 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"orchard/internal/coffer"
 )
@@ -31,7 +32,18 @@ func jdk(name string) string {
 	return name
 }
 
+// Coffer tags keystores imported by the prepare/store endpoint. Use the
+// asset's own password so old unrelated alias and password mappings cannot
+// override credentials for a newly generated release key.
+func importedAndroidKey(a coffer.AssetSummary) bool {
+	return !a.Shared && a.Kind == "file" && a.Filename == "keystore.release" && a.Detail == "Android release keystore"
+}
+
 func androidKey(m coffer.Metadata) (item, error) {
+	created, err := pick(m, "imported Android keystores", importedAndroidKey)
+	if err != nil || created.ID != "" {
+		return item{asset: created}, err
+	}
 	if n := mapping(m, AndroidFile); n != "" {
 		return item{name: n}, nil
 	}
@@ -47,7 +59,13 @@ func androidKey(m coffer.Metadata) (item, error) {
 	return item{asset: a}, err
 }
 
-func CreateKeystore(ctx context.Context, x Executor, src Source, dir string, project coffer.Project) error {
+type keystoreSource interface {
+	Source
+	PrepareKeystore(context.Context, coffer.Project) (coffer.KeystorePreparation, error)
+	StoreKeystore(context.Context, string, []byte) (string, error)
+}
+
+func CreateKeystore(ctx context.Context, x Executor, src keystoreSource, dir string, project coffer.Project) error {
 	if err := recheck(ctx, dir, project); err != nil {
 		return err
 	}
@@ -74,8 +92,8 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir string, pro
 	if err != nil {
 		return err
 	}
-	_, m, err := discover(ctx, src, project)
-	if err != nil && !errors.Is(err, coffer.ErrNoApp) {
+	selected, m, err := discover(ctx, src, project)
+	if err != nil {
 		return err
 	}
 	input, err := androidKey(m)
@@ -85,17 +103,11 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir string, pro
 	if input.name != "" || input.asset.ID != "" {
 		return errors.New("Coffer already supplies a release keystore for this project; use that key instead")
 	}
-	// Reuse the local password if an interrupted generation saved it.
-	// A new app doesn't need a password mapping in Coffer.
-	pass, err := src.LocalPassword(projectKey(project))
+	prepared, err := src.PrepareKeystore(ctx, selected)
 	if err != nil {
-		var random [24]byte
-		if _, err := rand.Read(random[:]); err != nil {
-			return err
-		}
-		pass = base64.RawURLEncoding.EncodeToString(random[:])
-		clear(random[:])
+		return err
 	}
+	pass := prepared.Password
 	tmp, err := privateStage(dir, "orchard-keystore-")
 	if err != nil {
 		return err
@@ -112,19 +124,62 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir string, pro
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
+	if err := x.Run("Verifying generated keystore with Coffer's password", jdk("keytool"),
+		[]string{"-list", "-alias", "release", "-keystore", staged, "-storepass:env", keystoreEnv},
+		map[string]string{keystoreEnv: pass}, false, nil); err != nil {
 		return err
 	}
-	// Reserve the output before saving the password so competing attempts
-	// cannot replace the password of an already-created key.
-	if err := copyExclusive(staged, dest, 0600); err != nil {
+	if err := recheck(ctx, dir, project); err != nil {
 		return err
 	}
-	if err := src.SaveLocalPassword(projectKey(project), pass); err != nil {
-		return errors.Join(err, os.Remove(dest))
+	f, err := os.Open(staged)
+	if err != nil {
+		return err
 	}
-	x.Log("Created " + dest + " — keep it and its password for updates.")
+	data, err := io.ReadAll(io.LimitReader(f, coffer.MaxKeystoreBytes+1))
+	defer clear(data)
+	closeErr := f.Close()
+	if err := errors.Join(err, closeErr); err != nil {
+		return err
+	}
+	if len(data) == 0 || len(data) > coffer.MaxKeystoreBytes {
+		return errors.New("generated keystore does not meet Coffer's file size limit")
+	}
+	x.Log("Saving keystore and password in Coffer")
+	if _, err := src.StoreKeystore(ctx, prepared.ImportID, data); err != nil {
+		// A lost receipt does not tell us whether Coffer committed the write.
+		// Never prepare another key automatically. Read back the exact file
+		// and password before reporting success.
+		if errors.Is(err, coffer.ErrImportConflict) || errors.Is(err, coffer.ErrImportExpired) ||
+			errors.Is(err, coffer.ErrWriteDenied) || errors.Is(err, coffer.ErrWriteUnsupported) || ctx.Err() != nil {
+			return err
+		}
+		if !keystoreStored(ctx, src, selected, data, pass) {
+			return fmt.Errorf("Coffer keystore save could not be confirmed; check the app in Coffer before retrying: %w", err)
+		}
+	}
+	x.Log("Saved keystore.release to the matched app in Coffer. Signed Android builds will use it.")
 	return nil
+}
+
+func keystoreStored(ctx context.Context, src Source, project coffer.Project, data []byte, password string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	m, err := src.Lookup(ctx, project)
+	if err != nil {
+		return false
+	}
+	a, err := pick(m, "imported Android keystores", importedAndroidKey)
+	if err != nil || a.ID == "" {
+		return false
+	}
+	b, err := src.Fetch(ctx, project, nil, []string{a.ID})
+	if err != nil {
+		return false
+	}
+	defer b.Clear()
+	saved := b.Assets[a.ID]
+	return saved.Kind == "file" && bytes.Equal(saved.Data, data) && saved.Password == password
 }
 
 var aliasPattern = regexp.MustCompile(`^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,127}$`)
@@ -179,9 +234,12 @@ func buildAndroid(ctx context.Context, x Executor, src Source, project, selected
 	if input.name != "" || input.asset.ID != "" {
 		var names, assets []string
 		input.add(&names, &assets)
-		pw := mapping(m, AndroidPassword, "KEYSTORE_PASSWORD", "ANDROID_KEYSTORE_PASSWORD")
-		kpw := mapping(m, "ANDROID_KEY_PASSWORD")
-		an := mapping(m, AndroidAlias)
+		var pw, kpw, an string
+		if !importedAndroidKey(input.asset) {
+			pw = mapping(m, coffer.KeystorePassMapping, AndroidPassword, "KEYSTORE_PASSWORD")
+			kpw = mapping(m, "ANDROID_KEY_PASSWORD")
+			an = mapping(m, AndroidAlias)
+		}
 		for _, n := range []string{pw, kpw, an} {
 			if n != "" {
 				names = append(names, n)
