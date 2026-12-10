@@ -54,6 +54,9 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   packages need an administrator, the password is asked for in a dialog. A Giode menu runs doctor,
   sets up every target at once, upgrades Giode in the project, updates the giode CLI, bumps the
   version, and opens or cleans the build output.
+- Pair a Git remote with Coffer once to create or reuse an Android release
+  keystore, build a signed iOS IPA, or sign and notarize a macOS app or DMG.
+  See [local release signing with Coffer](docs/coffer-signing.md).
 - npm: **Run**, **Dev** and **Build** for the `start`, `dev` and `build` scripts that exist,
   installing dependencies first when `node_modules` is missing.
 - Output streams into a console under the page, with Stop and Run again. Tasks keep running
@@ -124,7 +127,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 ## Building
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.49-alpha.1
+go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.50-alpha.1
 ```
 
 ```bash

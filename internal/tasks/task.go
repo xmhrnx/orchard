@@ -42,6 +42,7 @@ type Task struct {
 	Dir     string
 	Steps   []project.Command
 	Started time.Time
+	done    chan struct{}
 
 	mu      sync.Mutex
 	state   State

@@ -4,7 +4,8 @@ go 1.26.6
 
 require (
 	gioui.org v0.10.2
-	github.com/xmhrnx/giode/v2 v2.0.13-alpha.1
+	github.com/BurntSushi/toml v1.6.0
+	github.com/xmhrnx/giode/v2 v2.0.14-alpha.1
 	golang.org/x/sys v0.49.0
 )
 

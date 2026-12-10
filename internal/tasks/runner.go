@@ -37,6 +37,10 @@ func NewRunner(changed func()) *Runner { return &Runner{changed: changed} }
 // failure. A running task of the same repository and kind is stopped
 // first, so pressing Run again restarts the app.
 func (r *Runner) Start(repoID, dir, kind, title string, steps []project.Command) *Task {
+	return r.start(repoID, dir, kind, title, steps, nil)
+}
+
+func (r *Runner) start(repoID, dir, kind, title string, steps []project.Command, job func(*Task) error) *Task {
 	r.mu.Lock()
 	for _, t := range r.tasks {
 		if t.RepoID == repoID && t.Kind == kind && t.State() == Running {
@@ -45,10 +49,20 @@ func (r *Runner) Start(repoID, dir, kind, title string, steps []project.Command)
 	}
 	r.nextID++
 	t := &Task{ID: r.nextID, RepoID: repoID, Title: title, Kind: kind, Dir: dir, Steps: steps, Started: time.Now()}
+	if job != nil {
+		t.done = make(chan struct{})
+	}
 	r.tasks = append(r.tasks, t)
 	r.prune(repoID)
 	r.mu.Unlock()
-	go r.run(t)
+	if job == nil {
+		go r.run(t)
+	} else {
+		go func() {
+			defer close(t.done)
+			r.complete(t, job(t))
+		}()
+	}
 	r.notify()
 	return t
 }
@@ -95,6 +109,19 @@ func (r *Runner) StopAll() {
 			t.Stop()
 		}
 	}
+	// Give cancellable jobs time to remove their private staging files before
+	// shutdown. Ordinary commands do not create Orchard-owned signing files.
+	timeout := time.NewTimer(5 * time.Second)
+	defer timeout.Stop()
+	for _, t := range tasks {
+		if t.done != nil {
+			select {
+			case <-t.done:
+			case <-timeout.C:
+				return
+			}
+		}
+	}
 }
 
 // prune drops a repository's oldest finished tasks beyond keepFinished.
@@ -124,6 +151,10 @@ func (r *Runner) run(t *Task) {
 			break
 		}
 	}
+	r.complete(t, err)
+}
+
+func (r *Runner) complete(t *Task, err error) {
 	t.finish(err)
 	t.append(Line{Text: finishLine(t), Info: true})
 	r.notify()
