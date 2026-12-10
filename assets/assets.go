@@ -22,3 +22,13 @@ var Icons embed.FS
 //
 //go:embed fonts/*.ttf
 var Fonts embed.FS
+
+// CofferIcon is the Coffer app mark used by the connection control.
+//
+//go:embed brand/coffer.png
+var CofferIcon []byte
+
+// CofferMutedIcon is the desaturated Coffer app mark for an inactive connection.
+//
+//go:embed brand/coffer-muted.png
+var CofferMutedIcon []byte

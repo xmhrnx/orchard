@@ -83,6 +83,12 @@ func (b *ProjectBar) createKeystore() {
 }
 
 func (b *ProjectBar) startSignedBuild() {
+	if !b.env.CanSignWithCoffer() {
+		if b.env.OpenCoffer != nil {
+			b.env.OpenCoffer()
+		}
+		return
+	}
 	if b.running(taskBuild) {
 		return
 	}

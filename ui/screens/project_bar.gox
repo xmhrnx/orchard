@@ -46,6 +46,7 @@ type ProjectBar struct {
 	run            *giode.ButtonElement
 	dev            *giode.ButtonElement
 	build          *giode.ButtonElement
+	signedBuild    *giode.ButtonElement
 	chooser        *components.IconAction
 	giode          *giode.MenuElement
 	giodeBtn       giode.Element
@@ -67,6 +68,7 @@ func NewProjectBar(e *env.Env, repoID func() string) *ProjectBar {
 	b.run = components.Button("Run", "play", components.Primary, func() { b.toggle(taskRun) })
 	b.dev = components.Button("Dev", "terminal", components.Secondary, func() { b.toggle(taskDev) })
 	b.build = components.Button("Build", "release", components.Secondary, b.startBuild)
+	b.signedBuild = components.Button("Build signed", "lock", components.Secondary, b.startSignedBuild)
 	b.chooser = components.NewIconAction("chevron-down", "Choose build targets", b.popover.Toggle)
 	b.giode = giode.Menu().
 		IconItem(components.GlyphSource("sparkle"), "Doctor: what can this computer build?", func() { b.tool("Doctor", "doctor") }).
@@ -232,7 +234,9 @@ func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
 	if !ok {
 		return <box style={giode.Styles{}} />.Layout(gtx)
 	}
-	b.build.Loading(b.running(taskBuild))
+	busy := b.running(taskBuild)
+	b.build.Loading(busy)
+	b.signedBuild.Disabled(busy)
 	var kids []giode.Element
 	switch p.Kind {
 	case project.Giode:
@@ -243,6 +247,7 @@ func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
 				{b.build}
 				{b.popover.Anchor(b.chooser)}
 			</row>,
+			<visible if={b.env.CanSignWithCoffer()}>{b.signedBuild}</visible>,
 			b.giodeBtn, b.giode, b.signingConfirm,
 		}
 	case project.Go:

@@ -7,8 +7,8 @@ click the **Coffer** status button in the sidebar and paste the one-time code.
 has a saved code. Orchard checks again periodically and on request. If you
 paired with the old per-repository protocol, pair once more with Coffer v2.
 
-Open a Git checkout, select targets in **Build targets**, then choose **Build
-signed**. Orchard discovers the Coffer app from the actual fetch remote and
+Open a Git checkout and select targets in **Build targets**. After Coffer
+connects, **Build signed** appears next to **Build** in the project toolbar. Orchard discovers the Coffer app from the actual fetch remote and
 the `app.id` in `giode.toml`. The bundle ID can distinguish apps sharing a
 remote or match an existing unlinked Coffer app. You do not pair each app,
 point Orchard at a vault path, or approve individual variables. Keep Coffer

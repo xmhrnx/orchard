@@ -25,8 +25,14 @@ type Env struct {
 	Nav    *Navigator
 	// ConnectHost opens Accounts with the connect dialog filled in for a
 	// host, so a login git was refused can be added in one step.
-	ConnectHost func(host string)
-	OpenCoffer  func()
+	ConnectHost     func(host string)
+	OpenCoffer      func()
+	CofferConnected func() bool
+}
+
+// CanSignWithCoffer is shared by the project toolbar and target picker.
+func (e *Env) CanSignWithCoffer() bool {
+	return e.CofferConnected != nil && e.CofferConnected()
 }
 
 // Fail shows an error toast; a nil error does nothing.

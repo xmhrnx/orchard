@@ -85,7 +85,7 @@ func (h *RepoHeader) Layout(gtx giode.Context) giode.Dimensions {
 				       {components.BranchLabel(r.Status)}
 				       {components.RepoStatus(r)}
 			       </row>
-			       <row style={giode.Styles{Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 				       {h.path}
 				       {h.project}
 			       </row>

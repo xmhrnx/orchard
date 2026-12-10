@@ -212,7 +212,7 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 		foot = []giode.Element{p.fixAll, <box style={giode.Styles{FlexGrow: 1}} />}
 	}
 	for _, t := range p.Targets() {
-		if signing.Supported(t) {
+		if p.env.CanSignWithCoffer() && signing.Supported(t) {
 			foot = append(foot, p.signed)
 			break
 		}

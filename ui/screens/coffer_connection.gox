@@ -1,8 +1,11 @@
 package screens
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/png"
 	"strings"
 	"time"
 
@@ -10,6 +13,7 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/dialog"
 	"github.com/xmhrnx/giode/v2/ui/components/input"
 
+	"orchard/assets"
 	"orchard/internal/coffer"
 	"orchard/internal/core"
 	"orchard/ui/components"
@@ -19,19 +23,23 @@ import (
 
 // CofferConnection is global, independent of the selected repository.
 type CofferConnection struct {
-	env                                       *env.Env
-	open, checking, changing, checked         bool
-	err                                       error
-	field                                     *input.Input
-	dialog                                    *dialog.Dialog
-	badge, pair, refresh, forget, closeButton *giode.ButtonElement
-	stop                                      chan struct{}
-	confirm                                   *components.ConfirmDialog
+	env                                *env.Env
+	open, checking, changing, checked  bool
+	err                                error
+	field                              *input.Input
+	dialog                             *dialog.Dialog
+	badge                              *giode.PressableElement
+	icon, mutedIcon                    image.Image
+	pair, refresh, forget, closeButton *giode.ButtonElement
+	stop                               chan struct{}
+	confirm                            *components.ConfirmDialog
 }
 
 func NewCofferConnection(e *env.Env) *CofferConnection {
 	c := &CofferConnection{env: e, stop: make(chan struct{})}
-	c.badge = components.Button("Coffer: checking…", "link", components.Secondary, c.Open)
+	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
+	c.mutedIcon, _ = png.Decode(bytes.NewReader(assets.CofferMutedIcon))
+	c.badge = giode.Pressable(c.badgeContent).OnClick(func(giode.ClickEvent) { c.Open() })
 	c.pair = components.Button("Connect", "check", components.Primary, c.submit)
 	c.refresh = components.Button("Check connection", "fetch", components.Secondary, c.check)
 	c.forget = components.Button("Forget pairing", "erase", components.Secondary, c.disconnect)
@@ -58,10 +66,58 @@ func (c *CofferConnection) Start() {
 }
 
 func (c *CofferConnection) Stop() { close(c.stop) }
+
+// Connected reports a verified pairing, not merely a saved token. A
+// routine refresh retains the last verified state until the probe returns.
+func (c *CofferConnection) Connected() bool {
+	return c.checked && !c.changing && c.err == nil
+}
+
 func (c *CofferConnection) Badge() giode.Element {
 	label, _ := c.status()
-	c.badge.Label("Coffer: " + label)
-	return c.badge
+	return c.badge.Label("Coffer: " + label)
+}
+
+func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
+	status, _ := c.status()
+	fg, accent, bg, border := theme.Muted, theme.Faint, theme.Sunken, theme.Hairline
+	mark := c.mutedIcon
+	if c.Connected() {
+		if theme.IsDark() {
+			accent = "#83D8A1"
+		} else {
+			accent = "#20623B"
+		}
+		fg, mark = theme.Text, c.icon
+		bg = giode.Mix(accent, theme.Surface, 0.88)
+		border = giode.Mix(accent, theme.Hairline, 0.62)
+	}
+	if ps.Hovered || ps.Pressed {
+		bg = giode.Mix(accent, bg, 0.84)
+	}
+	subtitle := strings.ToUpper(status[:1]) + status[1:]
+	if errors.Is(c.err, coffer.ErrUnpaired) && !c.changing {
+		subtitle = "Connect Coffer"
+	}
+	icon := giode.Element(components.Glyph("lock", 22, accent))
+	if mark != nil {
+		icon = <image props={mark} style={{Width: 36, Height: 36}} />
+	}
+	return <row style={giode.Styles{
+		       Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Background: bg, BorderWidth: 1, BorderColor: border, BorderRadius: 12,
+		       Padding: giode.SymmetricInset(7, 5), Cursor: giode.CursorPointer, Transition: theme.HoverFade,
+	       }}>
+		       {icon}
+		       <stack style={{Gap: 1, FlexGrow: 1}}>
+			       <text props={"Coffer"} style={theme.Tinted(theme.Body, fg).With(giode.Styles{FontWeight: giode.FontWeightSemiBold})} />
+			       <row style={{Gap: 5, Align: "center"}}>
+				       <box style={giode.Styles{Width: 6, Height: 6, BorderRadius: 3, Background: accent}} />
+				       <text props={subtitle} style={theme.Tinted(theme.Caption, accent)} />
+			       </row>
+		       </stack>
+		       {components.Glyph("chevron-right", 13, accent)}
+	       </row>
 }
 
 func (c *CofferConnection) status() (string, string) {

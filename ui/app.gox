@@ -43,6 +43,7 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	r.bar = shell.NewWindowBar(app)
 	r.coffer = screens.NewCofferConnection(e)
 	e.OpenCoffer = r.coffer.Open
+	e.CofferConnected = r.coffer.Connected
 	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme, r.coffer.Badge)
 	r.palette = shell.NewCommandPalette(r.commands)
 	r.repos = screens.NewReposScreen(e)

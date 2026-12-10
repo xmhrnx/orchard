@@ -9,3 +9,7 @@
 | `fonts/` | Inter and JetBrains Mono, with their licenses. |
 
 To change the icon, edit `brand/icon.svg` and render both PNGs from it at 1024 and 256 pixels.
+
+The Coffer marks are resized from Coffer's [app icon](https://github.com/xmhrnx/coffer/blob/66a97952da9b67a42a032bdf068c951304b302c0/assets/icon.png).
+`coffer-muted.png` is additionally desaturated. Both come from the Apache-licensed
+Coffer project, with its license in `brand/coffer-LICENSE`.
