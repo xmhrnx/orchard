@@ -1,4 +1,4 @@
-// Package coffer implements the Coffer–Orchard v1 loopback signing bridge.
+// Package coffer implements the Coffer–Orchard v2 loopback signing bridge.
 package coffer
 
 import (
@@ -15,21 +15,25 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
 const endpoint = "https://127.0.0.1:17643"
-const prefix = "coffer-orchard-v1."
+const prefix = "coffer-orchard-v2."
 const maxReply = (32 << 20) + 4096
 
 var (
-	ErrUnpaired = errors.New("no readable Coffer pairing for this repository; connect it from Giode tools")
-	remoteHost  = regexp.MustCompile(`^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$`)
-	remotePart  = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
-	namePattern = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
+	ErrUnpaired    = errors.New("Coffer is not paired; use Coffer in the Orchard sidebar")
+	ErrRevoked     = errors.New("Coffer rejected this pairing; pair again using a fresh code")
+	ErrOffline     = errors.New("Coffer is unreachable; open and unlock it, or pair again if its certificate changed")
+	ErrNoApp       = errors.New("Coffer has no matching app; check its existing repository link or bundle ID")
+	ErrAmbiguous   = errors.New("more than one app in Coffer matches this project")
+	ErrUnavailable = errors.New("Coffer could not supply the requested signing inputs; check its stored assets and mappings")
+	remoteHost     = regexp.MustCompile(`^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$`)
+	remotePart     = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
+	namePattern    = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 )
 
 // Repository identifies the configured fetch remote, not a name supplied by
@@ -77,7 +81,7 @@ func Repository(remote string) (string, error) {
 			return "", bad
 		}
 	}
-	if host == "github.com" {
+	if strings.EqualFold(u.Hostname(), "github.com") {
 		path = strings.ToLower(path)
 	}
 	return host + "/" + path, nil
@@ -100,50 +104,90 @@ type invitation struct {
 	Endpoint    string `json:"endpoint"`
 	Certificate string `json:"certificate"`
 	Code        string `json:"code"`
-	Repository  string `json:"repository"`
 }
+
 type pairing struct {
-	Repository  string   `json:"repository"`
-	Certificate string   `json:"certificate"`
-	Token       string   `json:"token"`
-	Names       []string `json:"names"`
+	Certificate string `json:"certificate"`
+	Token       string `json:"token"`
 }
 
-func credentialKey(repo string) string {
-	return fmt.Sprintf("coffer-orchard-v1-%x", sha256.Sum256([]byte(repo)))
+// The v2 token is global. Old per-repository v1 records are never used.
+const credentialKey = "coffer-orchard-v2"
+
+type Project struct {
+	Repository string `json:"repository,omitempty"`
+	BundleID   string `json:"bundle_id,omitempty"`
 }
 
-func parseInvitation(code, repo string) (invitation, error) {
-	bad := errors.New("invalid Coffer pairing code")
+type Metadata struct {
+	App      string         `json:"app"`
+	BundleID string         `json:"bundle_id"`
+	TeamID   string         `json:"team_id"`
+	Names    []string       `json:"names"`
+	Assets   []AssetSummary `json:"assets"`
+}
+
+type AssetSummary struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Kind      string    `json:"kind"`
+	Filename  string    `json:"filename"`
+	Detail    string    `json:"detail"`
+	Shared    bool      `json:"shared"`
+	Platforms []string  `json:"platforms"`
+	Expires   time.Time `json:"expires"`
+}
+
+type Asset struct {
+	Kind     string `json:"kind"`
+	Data     []byte `json:"data"`
+	Password string `json:"password"`
+	KeyID    string `json:"key_id"`
+	IssuerID string `json:"issuer_id"`
+}
+
+type Bundle struct {
+	Values map[string]string `json:"values"`
+	Assets map[string]Asset  `json:"assets"`
+}
+
+func (b Bundle) Clear() {
+	for _, a := range b.Assets {
+		clear(a.Data)
+	}
+	clear(b.Assets)
+	clear(b.Values)
+}
+
+func parseInvitation(code string) (invitation, error) {
+	bad := errors.New("invalid Coffer pairing code; create a new code in Coffer's sidebar")
 	encoded, ok := strings.CutPrefix(strings.TrimSpace(code), prefix)
 	if !ok || len(encoded) > 16<<10 {
 		return invitation{}, bad
 	}
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(encoded)
+	defer clear(raw)
 	var inv invitation
 	if err != nil || json.Unmarshal(raw, &inv) != nil || inv.Endpoint != endpoint || !validToken(inv.Code) {
 		return invitation{}, bad
 	}
-	if inv.Repository != repo {
-		return invitation{}, fmt.Errorf("this Coffer code is not for %s; create a code for that repository", repo)
-	}
 	return inv, nil
 }
 
-// Pair redeems a one-use invitation only for the remote the user chose.
-func (s *Service) Pair(ctx context.Context, repo, code string) error {
-	inv, err := parseInvitation(code, repo)
+// Pair redeems one invitation for all projects in the unlocked vault.
+func (s *Service) Pair(ctx context.Context, code string) error {
+	inv, err := parseInvitation(code)
 	if err != nil {
 		return err
 	}
 	var p pairing
-	err = s.post(ctx, inv.Certificate, "/v1/pair", "", struct {
+	err = s.post(ctx, inv.Certificate, "/v2/pair", "", struct {
 		Code string `json:"code"`
 	}{inv.Code}, &p)
 	if err != nil {
 		return err
 	}
-	if p.Repository != repo || !validToken(p.Token) || !validNames(p.Names) {
+	if !validToken(p.Token) {
 		return errors.New("Coffer returned an invalid pairing; create a new code")
 	}
 	p.Certificate = inv.Certificate
@@ -152,87 +196,132 @@ func (s *Service) Pair(ctx context.Context, repo, code string) error {
 		return err
 	}
 	defer clear(raw)
-	if err := s.vault.Set(credentialKey(repo), raw); err != nil {
+	if err := s.vault.Set(credentialKey, raw); err != nil {
 		return errors.New("could not save the pairing in the system credential store; unlock it and create a new Coffer code")
 	}
 	return nil
 }
 
-func (s *Service) Forget(repo string) error {
-	if err := s.vault.Delete(credentialKey(repo)); err != nil {
+func (s *Service) Forget() error {
+	if err := s.vault.Delete(credentialKey); err != nil {
 		return errors.New("could not remove the pairing from the system credential store")
 	}
 	return nil
 }
 
-func (s *Service) load(repo string) (pairing, error) {
+func (s *Service) load() (pairing, error) {
 	var p pairing
-	raw, err := s.vault.Get(credentialKey(repo))
-	if err != nil || json.Unmarshal(raw, &p) != nil || p.Repository != repo || !validToken(p.Token) || !validNames(p.Names) {
+	raw, err := s.vault.Get(credentialKey)
+	if err != nil {
+		return pairing{}, errors.New("can't read Orchard’s pairing from the system credential store")
+	}
+	if json.Unmarshal(raw, &p) != nil || !validToken(p.Token) || p.Certificate == "" {
 		return pairing{}, ErrUnpaired
 	}
 	return p, nil
 }
 
-// Values fetches all required names together. Optional names are requested
-// only if explicitly approved in the saved pairing, such as an Android alias.
-func (s *Service) Values(ctx context.Context, repo string, required, optional []string) (map[string]string, error) {
-	p, err := s.load(repo)
+// Check uses an authenticated, metadata-only lookup. Coffer v2 checks the
+// token before resolving a project, so no match still proves a connection.
+func (s *Service) Check(ctx context.Context) error {
+	_, err := s.Lookup(ctx, Project{BundleID: "app.orchard.local.connection-probe"})
+	if errors.Is(err, ErrNoApp) || errors.Is(err, ErrAmbiguous) {
+		return nil
+	}
+	return err
+}
+
+func (s *Service) Lookup(ctx context.Context, project Project) (Metadata, error) {
+	p, err := s.load()
 	if err != nil {
-		return nil, err
+		return Metadata{}, err
 	}
-	for _, n := range required {
-		if !slices.Contains(p.Names, n) {
-			return nil, fmt.Errorf("Coffer has not approved %s for this repository; update the grant and pair again", n)
-		}
+	var reply Metadata
+	err = s.post(ctx, p.Certificate, "/v2/lookup", p.Token, project, &reply)
+	if err == nil && reply.App == "" {
+		err = errors.New("Coffer returned invalid app metadata")
 	}
-	names := slices.Clone(required)
-	for _, n := range optional {
-		if slices.Contains(p.Names, n) {
-			names = append(names, n)
-		}
+	return reply, err
+}
+
+var assetIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+// Fetch retrieves exactly the selected values and assets for one project.
+func (s *Service) Fetch(ctx context.Context, project Project, names, assets []string) (Bundle, error) {
+	if n := len(names) + len(assets); n == 0 || n > 32 ||
+		!unique(names, func(s string) bool { return len(s) <= 255 && namePattern.MatchString(s) }) ||
+		!unique(assets, assetIDPattern.MatchString) {
+		return Bundle{}, errors.New("invalid Coffer build request")
 	}
-	if !validNames(names) {
-		return nil, errors.New("invalid Coffer build request")
-	}
-	var reply struct {
-		Values map[string]string `json:"values"`
-	}
-	err = s.post(ctx, p.Certificate, "/v1/values", p.Token, struct {
-		Repository string   `json:"repository"`
-		Names      []string `json:"names"`
-	}{repo, names}, &reply)
+	p, err := s.load()
 	if err != nil {
-		return nil, err
+		return Bundle{}, err
 	}
-	if len(reply.Values) != len(names) {
-		return nil, errors.New("Coffer did not return exactly the requested signing values")
+	var reply Bundle
+	err = s.post(ctx, p.Certificate, "/v2/values", p.Token, struct {
+		Project
+		Names  []string `json:"names,omitempty"`
+		Assets []string `json:"assets,omitempty"`
+	}{project, names, assets}, &reply)
+	if err != nil || !exact(reply.Values, names) || !exact(reply.Assets, assets) {
+		reply.Clear()
+		if err == nil {
+			err = errors.New("Coffer did not return exactly the requested signing inputs")
+		}
+		return Bundle{}, err
 	}
-	for _, name := range names {
-		if _, ok := reply.Values[name]; !ok {
-			return nil, errors.New("Coffer did not return exactly the requested signing values")
+	return reply, nil
+}
+
+func exact[V any](got map[string]V, keys []string) bool {
+	if len(got) != len(keys) {
+		return false
+	}
+	for _, key := range keys {
+		if _, ok := got[key]; !ok {
+			return false
 		}
 	}
-	return reply.Values, nil
+	return true
+}
+
+func unique(values []string, valid func(string) bool) bool {
+	seen := make(map[string]bool, len(values))
+	for _, v := range values {
+		if seen[v] || !valid(v) {
+			return false
+		}
+		seen[v] = true
+	}
+	return true
+}
+
+// Local Android keys created by Orchard have a separate OS-store password.
+// This does not add any credentials to Coffer or modify its matched app.
+func (s *Service) LocalPassword(projectKey string) (string, error) {
+	b, err := s.vault.Get(androidKey(projectKey))
+	if err != nil || len(b) == 0 {
+		return "", errors.New("no saved password for the locally generated keystore")
+	}
+	return string(b), nil
+}
+
+func (s *Service) SaveLocalPassword(projectKey, password string) error {
+	b := []byte(password)
+	defer clear(b)
+	if err := s.vault.Set(androidKey(projectKey), b); err != nil {
+		return errors.New("could not save the generated keystore password in the system credential store")
+	}
+	return nil
+}
+
+func androidKey(project string) string {
+	return fmt.Sprintf("orchard-local-android-%x", sha256.Sum256([]byte(project)))
 }
 
 func validToken(s string) bool {
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(s)
 	return err == nil && len(raw) == 32
-}
-
-func validNames(names []string) bool {
-	if len(names) == 0 || len(names) > 32 {
-		return false
-	}
-	seen := make(map[string]bool)
-	for _, n := range names {
-		if len(n) > 255 || seen[n] || !namePattern.MatchString(n) {
-			return false
-		}
-		seen[n] = true
-	}
-	return true
 }
 
 func transport(cert string) (*http.Transport, error) {
@@ -294,17 +383,28 @@ func exchange(ctx context.Context, origin, cert, path, token string, input, outp
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return errors.New("could not securely connect to Coffer; open and unlock it, or pair again if its certificate changed")
+		return ErrOffline
 	}
 	defer res.Body.Close()
 	switch res.StatusCode {
 	case http.StatusOK:
 	case http.StatusUnauthorized:
-		return errors.New("Coffer rejected the pairing or grant; check the approved names and pair again")
-	case http.StatusConflict:
-		return errors.New("Coffer signing values are unavailable; check the mappings and provisioning profile in Coffer")
+		return ErrRevoked
+	case http.StatusNotFound, http.StatusConflict:
+		// Only typed application errors prove that an authenticated lookup
+		// reached the vault. A generic HTTP 404 is not a status success.
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 256))
+		switch {
+		case res.StatusCode == http.StatusNotFound && string(msg) == "no matching app\n":
+			return ErrNoApp
+		case res.StatusCode == http.StatusConflict && string(msg) == "more than one app matches\n":
+			return ErrAmbiguous
+		case res.StatusCode == http.StatusConflict:
+			return ErrUnavailable
+		}
+		return errors.New("Coffer v2 endpoint not found; update Coffer and pair again")
 	case http.StatusServiceUnavailable:
-		return errors.New("Coffer is busy or locked; unlock it and try again")
+		return ErrOffline
 	default:
 		return fmt.Errorf("Coffer rejected the request (HTTP %d)", res.StatusCode)
 	}

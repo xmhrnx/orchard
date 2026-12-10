@@ -26,6 +26,7 @@ type Env struct {
 	// ConnectHost opens Accounts with the connect dialog filled in for a
 	// host, so a login git was refused can be added in one step.
 	ConnectHost func(host string)
+	OpenCoffer  func()
 }
 
 // Fail shows an error toast; a nil error does nothing.

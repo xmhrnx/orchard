@@ -20,7 +20,6 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"orchard/internal/coffer"
-	"orchard/internal/gitx"
 )
 
 const (
@@ -42,12 +41,16 @@ type Executor interface {
 }
 
 type Source interface {
-	Values(context.Context, string, []string, []string) (map[string]string, error)
+	Lookup(context.Context, coffer.Project) (coffer.Metadata, error)
+	Fetch(context.Context, coffer.Project, []string, []string) (coffer.Bundle, error)
+	LocalPassword(string) (string, error)
+	SaveLocalPassword(string, string) error
 }
 
 type buildConfig struct {
 	App struct {
 		Name        string
+		ID          string
 		ShareTarget bool `toml:"share_target"`
 	}
 	MacOS struct {
@@ -103,17 +106,9 @@ func artifactName(name string) string {
 	return name
 }
 
-func checkRemote(ctx context.Context, dir, expected string) error {
-	actual, err := coffer.Repository(gitx.OriginURL(ctx, dir))
-	if err != nil || actual != expected {
-		return errors.New("the Git fetch remote changed or is unavailable; reopen the signing action")
-	}
-	return ctx.Err()
-}
-
 // Build validates every target before requesting anything and stages finished
 // artifacts separately from signing files. A failed job publishes no outputs.
-func Build(ctx context.Context, x Executor, src Source, dir, repository string, targets []string) error {
+func Build(ctx context.Context, x Executor, src Source, dir string, project coffer.Project, targets []string) error {
 	c, err := config(dir)
 	if err != nil {
 		return err
@@ -122,11 +117,13 @@ func Build(ctx context.Context, x Executor, src Source, dir, repository string, 
 		return errors.New("select at least one signing target")
 	}
 	seen := map[string]bool{}
+	androidOnly := true
 	for _, target := range targets {
 		if !Supported(target) || seen[target] {
 			return errors.New("invalid signed build targets")
 		}
 		seen[target] = true
+		androidOnly = androidOnly && !apple(target)
 		if apple(target) && runtime.GOOS != "darwin" {
 			return errors.New("signed iOS and macOS builds need a Mac with Xcode")
 		}
@@ -134,8 +131,27 @@ func Build(ctx context.Context, x Executor, src Source, dir, repository string, 
 			return errors.New("remove the legacy macos.notary_id setting before a Coffer build; Orchard uses the approved App Store Connect API key instead")
 		}
 	}
-	if err := checkRemote(ctx, dir, repository); err != nil {
+	if err := recheck(ctx, dir, project); err != nil {
 		return err
+	}
+	selected, metadata, err := discover(ctx, src, project)
+	if err != nil {
+		if !androidOnly || !errors.Is(err, coffer.ErrNoApp) {
+			return err
+		}
+		// A new Android app can use a key explicitly generated in Orchard,
+		// without first creating a placeholder entry in Coffer.
+		key, pathErr := KeystorePath(project)
+		if pathErr != nil {
+			return pathErr
+		}
+		if info, statErr := os.Lstat(key); statErr != nil || !info.Mode().IsRegular() {
+			return err
+		}
+		metadata = coffer.Metadata{}
+		x.Log("No matching Coffer app; using the explicitly generated local Android key")
+	} else {
+		x.Log("Coffer matched the project's signing app")
 	}
 	tmp, err := privateStage(dir, "orchard-sign-")
 	if err != nil {
@@ -148,17 +164,17 @@ func Build(ctx context.Context, x Executor, src Source, dir, repository string, 
 	}
 	base := artifactName(c.App.Name)
 	for _, target := range targets {
-		if err := checkRemote(ctx, dir, repository); err != nil {
+		if err := recheck(ctx, dir, project); err != nil {
 			return err
 		}
 		out := filepath.Join(artifacts, base+targetExt(target))
 		switch target {
 		case "android", "aab":
-			err = buildAndroid(ctx, x, src, repository, tmp, target, out)
+			err = buildAndroid(ctx, x, src, project, selected, metadata, tmp, target, out)
 		case "ios":
-			err = buildIOS(ctx, x, src, repository, tmp, out, c.App.ShareTarget)
+			err = buildIOS(ctx, x, src, selected, metadata, tmp, out, c.App.ID, c.App.ShareTarget)
 		case "macos", "dmg":
-			err = buildMac(ctx, x, src, repository, tmp, target, out)
+			err = buildMac(ctx, x, src, selected, metadata, tmp, target, out)
 		}
 		if err != nil {
 			return err
@@ -191,12 +207,16 @@ func build(x Executor, target, path string, release bool, env map[string]string)
 	return x.Run("Building "+target, "giode", append(args, target), signingEnv(env), true, nil)
 }
 
-func writeMapping(dir, name, label, val string) (string, error) {
-	raw, err := base64.StdEncoding.Strict().DecodeString(val)
+func decodeMapping(value string) ([]byte, error) {
+	raw, err := base64.StdEncoding.Strict().DecodeString(value)
 	if err != nil || len(raw) == 0 {
-		return "", fmt.Errorf("%s must contain a base64-encoded file from Coffer", label)
+		clear(raw)
+		return nil, errors.New("Coffer returned a missing or invalid base64 signing file")
 	}
-	defer clear(raw)
+	return raw, nil
+}
+
+func stageData(dir, name string, raw []byte) (string, error) {
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, raw, 0600); err != nil {
 		return "", err
@@ -303,10 +323,14 @@ func publish(ctx context.Context, x Executor, dir, artifacts string) error {
 
 // KeystorePath is deterministic by canonical remote, outside every checkout.
 // An existing Coffer file grant takes precedence over this generated key.
-func KeystorePath(repository string) (string, error) {
+func KeystorePath(project coffer.Project) (string, error) {
+	return storedKeystore(projectKey(project))
+}
+
+func storedKeystore(key string) (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "Orchard", "signing", fmt.Sprintf("%x", sha256.Sum256([]byte(repository))), "keystore.release"), nil
+	return filepath.Join(dir, "Orchard", "signing", fmt.Sprintf("%x", sha256.Sum256([]byte(key))), "keystore.release"), nil
 }

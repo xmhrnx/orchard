@@ -51,7 +51,6 @@ type ProjectBar struct {
 	giodeBtn       giode.Element
 	node           *giode.MenuElement
 	nodeBtn        giode.Element
-	coffer         *cofferDialog
 	signingConfirm *components.ConfirmDialog
 }
 
@@ -59,12 +58,11 @@ type ProjectBar struct {
 // Create it once.
 func NewProjectBar(e *env.Env, repoID func() string) *ProjectBar {
 	b := &ProjectBar{env: e, repoID: repoID, found: map[string]detected{}, doctor: newDoctorCache(e), setups: map[string]*tasks.Task{}}
-	b.coffer = newCofferDialog(e)
 	b.signingConfirm = components.NewConfirmDialog()
 	b.targets = NewBuildTargetsPanel(e, b.doctor, repoID, func() {
 		b.popover.Close()
 		b.startBuild()
-	}, b.setup, b.settingUp)
+	}, func() { b.popover.Close(); b.startSignedBuild() }, b.setup, b.settingUp)
 	b.popover = components.NewPopover(func() giode.Element { return b.targets })
 	b.run = components.Button("Run", "play", components.Primary, func() { b.toggle(taskRun) })
 	b.dev = components.Button("Dev", "terminal", components.Secondary, func() { b.toggle(taskDev) })
@@ -75,10 +73,10 @@ func NewProjectBar(e *env.Env, repoID func() string) *ProjectBar {
 		IconItem(components.GlyphSource("download"), "Set up every target this computer can build", func() { b.setup("all") }).
 		Separator().
 		IconItem(components.GlyphSource("release"), "Build signed with Coffer…", b.startSignedBuild).
-		IconItem(components.GlyphSource("lock"), "Connect Coffer…", b.connectCoffer).
+		IconItem(components.GlyphSource("lock"), "Coffer connection…", e.OpenCoffer).
 		IconItem(components.GlyphSource("key"), "Create keystore.release…", b.createKeystore).
 		IconItem(components.GlyphSource("folder"), "Show release keystore folder", b.revealKeystore).
-		IconItem(components.GlyphSource("link"), "Forget Coffer pairing…", b.forgetCoffer).
+		IconItem(components.GlyphSource("copy"), "Copy generated keystore password…", b.copyKeystorePassword).
 		Separator().
 		IconItem(components.GlyphSource("arrow-up"), "Upgrade Giode in this project", func() { b.tool("Upgrade Giode", "upgrade") }).
 		IconItem(components.GlyphSource("download"), "Update the giode CLI", func() { b.tool("Update giode CLI", "self-update") }).
@@ -245,7 +243,7 @@ func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
 				{b.build}
 				{b.popover.Anchor(b.chooser)}
 			</row>,
-			b.giodeBtn, b.giode, b.coffer, b.signingConfirm,
+			b.giodeBtn, b.giode, b.signingConfirm,
 		}
 	case project.Go:
 		kids = []giode.Element{b.runButton(b.run, taskRun, "Run"), b.build}

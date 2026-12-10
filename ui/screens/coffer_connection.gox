@@ -1,0 +1,195 @@
+package screens
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/dialog"
+	"github.com/xmhrnx/giode/v2/ui/components/input"
+
+	"orchard/internal/coffer"
+	"orchard/internal/core"
+	"orchard/ui/components"
+	"orchard/ui/env"
+	"orchard/ui/theme"
+)
+
+// CofferConnection is global, independent of the selected repository.
+type CofferConnection struct {
+	env                                       *env.Env
+	open, checking, changing, checked         bool
+	err                                       error
+	field                                     *input.Input
+	dialog                                    *dialog.Dialog
+	badge, pair, refresh, forget, closeButton *giode.ButtonElement
+	stop                                      chan struct{}
+	confirm                                   *components.ConfirmDialog
+}
+
+func NewCofferConnection(e *env.Env) *CofferConnection {
+	c := &CofferConnection{env: e, stop: make(chan struct{})}
+	c.badge = components.Button("Coffer: checking…", "link", components.Secondary, c.Open)
+	c.pair = components.Button("Connect", "check", components.Primary, c.submit)
+	c.refresh = components.Button("Check connection", "fetch", components.Secondary, c.check)
+	c.forget = components.Button("Forget pairing", "erase", components.Secondary, c.disconnect)
+	c.closeButton = components.Button("Close", "", components.Secondary, c.close)
+	c.dialog = giode.Dialog(&c.open, c.content, components.DialogPanel())
+	c.confirm = components.NewConfirmDialog()
+	return c
+}
+
+func (c *CofferConnection) Start() {
+	c.check()
+	go func() {
+		t := time.NewTicker(12 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-c.stop:
+				return
+			case <-t.C:
+				c.env.App.Post(c.check)
+			}
+		}
+	}()
+}
+
+func (c *CofferConnection) Stop() { close(c.stop) }
+func (c *CofferConnection) Badge() giode.Element {
+	label, _ := c.status()
+	c.badge.Label("Coffer: " + label)
+	return c.badge
+}
+
+func (c *CofferConnection) status() (string, string) {
+	switch {
+	case c.changing:
+		return "updating…", "Updating the saved connection."
+	case c.checking && !c.checked:
+		return "checking…", "Checking the local Coffer connection."
+	case !c.checked:
+		return "checking…", "Checking the local Coffer connection."
+	case c.err == nil:
+		return "connected", "Coffer accepted Orchard’s token. This connection works for all matched apps."
+	case errors.Is(c.err, coffer.ErrUnpaired):
+		return "not paired", "Pair once from Coffer’s sidebar. No project needs its own connection."
+	case errors.Is(c.err, coffer.ErrRevoked):
+		return "pair again", c.err.Error()
+	case errors.Is(c.err, coffer.ErrOffline):
+		return "unavailable", c.err.Error()
+	default:
+		return "not verified", c.err.Error()
+	}
+}
+
+func (c *CofferConnection) check() {
+	if c.changing || c.checking {
+		return
+	}
+	c.checking = true
+	svc := c.env.WS.Coffer()
+	core.Query(c.env.WS, func(ctx context.Context) (struct{}, error) {
+		ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+		defer cancel()
+		err := svc.Check(ctx)
+		if errors.Is(err, context.DeadlineExceeded) {
+			err = coffer.ErrOffline
+		}
+		return struct{}{}, err
+	}, func(_ struct{}, err error) {
+		c.checking = false
+		if !c.changing {
+			c.checked, c.err = true, err
+		}
+	})
+}
+
+func (c *CofferConnection) Open() {
+	c.open = true
+	c.newField()
+	c.check()
+}
+func (c *CofferConnection) newField() {
+	c.field = giode.Input.Text("Paste the one-use code", components.FieldStyle()).Password(true).
+		Submit(func(string) { c.submit() })
+}
+func (c *CofferConnection) close() {
+	c.open = false
+	if c.field != nil {
+		c.field.SetText("")
+		c.field = nil
+	}
+}
+func (c *CofferConnection) submit() {
+	if !c.open || c.field == nil || c.changing || c.checking {
+		return
+	}
+	code := strings.TrimSpace(c.field.Text())
+	if code == "" {
+		return
+	}
+	c.field.SetText("")
+	c.newField()
+	c.changing = true
+	svc := c.env.WS.Coffer()
+	core.Query(c.env.WS, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, svc.Pair(ctx, code)
+	}, func(_ struct{}, err error) {
+		c.changing, c.checked = false, false
+		if err != nil {
+			c.env.Fail("Connecting Coffer", err)
+		}
+		c.check()
+	})
+}
+func (c *CofferConnection) disconnect() {
+	if c.changing || c.checking {
+		return
+	}
+	c.confirm.Ask("Forget Coffer connection?", "Orchard will remove its saved token for all projects. To revoke the token at the source, disconnect Orchard in Coffer too.", "Forget", false, func() {
+		if c.changing || c.checking {
+			return
+		}
+		c.changing = true
+		svc := c.env.WS.Coffer()
+		core.Query(c.env.WS, func(context.Context) (struct{}, error) { return struct{}{}, svc.Forget() }, func(_ struct{}, err error) {
+			c.changing, c.checked = false, false
+			c.env.Fail("Forgetting Coffer", err)
+			c.check()
+		})
+	})
+}
+
+func (c *CofferConnection) content() giode.Element {
+	if c.field == nil {
+		return <box />
+	}
+	label, detail := c.status()
+	c.pair.Disabled(c.changing || c.checking)
+	c.refresh.Loading(c.checking).Disabled(c.checking || c.changing)
+	c.forget.Disabled(c.checking || c.changing || errors.Is(c.err, coffer.ErrUnpaired))
+	return <stack style={{Gap: 14, Width: 480}}>
+		       <text props={"Coffer connection"} style={theme.Heading} />
+		       <text props={label + " · " + detail} style={theme.Body} />
+		       <text props={"In Coffer’s sidebar, choose Connect Orchard → Pair Orchard, then paste the code here."} style={theme.Caption} />
+		       {components.Field("Pairing code", "", c.field)}
+		       <row style={{Gap: 8}}>
+			       {c.pair}
+			       {c.refresh}
+			       {c.forget}
+			       {c.closeButton}
+		       </row>
+	       </stack>
+}
+func (c *CofferConnection) Layout(gtx giode.Context) giode.Dimensions {
+	if !c.open {
+		c.close()
+	}
+	return <stack>
+		       {c.dialog}
+		       {c.confirm}
+	       </stack>.Layout(gtx)
+}

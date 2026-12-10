@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -12,21 +11,32 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"orchard/internal/coffer"
 )
 
 type fakeSource struct {
-	t                  *testing.T
-	required, optional []string
-	values             map[string]string
+	meta     coffer.Metadata
+	password string
+	fetch    func(coffer.Project, []string, []string) (coffer.Bundle, error)
 }
 
-func (f fakeSource) Values(_ context.Context, repository string, required, optional []string) (map[string]string, error) {
-	f.t.Helper()
-	if repository != "github.com/example/app" || !slices.Equal(f.required, required) || !slices.Equal(f.optional, optional) {
-		f.t.Fatalf("wrong signing grant: %q %v %v", repository, required, optional)
-	}
-	return f.values, nil
+func (f *fakeSource) Lookup(_ context.Context, _ coffer.Project) (coffer.Metadata, error) {
+	return f.meta, nil
 }
+func (f *fakeSource) Fetch(_ context.Context, p coffer.Project, names, assets []string) (coffer.Bundle, error) {
+	if f.fetch == nil {
+		return coffer.Bundle{}, errors.New("unexpected secrets fetch")
+	}
+	return f.fetch(p, names, assets)
+}
+func (f *fakeSource) LocalPassword(string) (string, error) {
+	if f.password == "" {
+		return "", errors.New("missing local password")
+	}
+	return f.password, nil
+}
+func (f *fakeSource) SaveLocalPassword(_, password string) error { f.password = password; return nil }
 
 type testExecutor struct {
 	t       *testing.T
@@ -70,15 +80,14 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "giode.toml"), []byte("[app]\nname='Example'\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "giode.toml"), []byte("[app]\nname='Example'\nid='com.example.app'\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	const repo = "github.com/example/app"
-	const pass = "fixture-password"
-	source := fakeSource{t, []string{AndroidPassword}, []string{AndroidFile, AndroidAlias}, map[string]string{AndroidPassword: pass}}
+	project := coffer.Project{Repository: "github.com/example/app", BundleID: "com.example.app"}
+	source := &fakeSource{meta: coffer.Metadata{App: "Example", BundleID: project.BundleID}}
 	executor := testExecutor{t, func(bin string, args []string, env map[string]string, show bool, w io.Writer) error {
 		for _, a := range args {
-			if strings.Contains(a, pass) {
+			if source.password != "" && strings.Contains(a, source.password) {
 				t.Fatal("password was put in argv")
 			}
 		}
@@ -111,10 +120,10 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
 	}}
-	if err := CreateKeystore(t.Context(), executor, source, dir, repo); err != nil {
+	if err := CreateKeystore(t.Context(), executor, source, dir, project); err != nil {
 		t.Fatal(err)
 	}
-	key, err := KeystorePath(repo)
+	key, err := KeystorePath(project)
 	if err != nil || filepath.Dir(key) == dir || filepath.Base(key) != "keystore.release" {
 		t.Fatal("unexpected keystore path")
 	}
@@ -122,14 +131,26 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 	if err != nil || len(before) == 0 {
 		t.Fatalf("no key: %v", err)
 	}
-	if err := CreateKeystore(t.Context(), executor, source, dir, repo); err == nil {
+	if err := CreateKeystore(t.Context(), executor, source, dir, project); err == nil {
 		t.Fatal("existing key could be overwritten")
 	}
 	after, _ := os.ReadFile(key)
 	if !slices.Equal(before, after) {
 		t.Fatal("key was overwritten")
 	}
-	if err := Build(t.Context(), executor, source, dir, repo, []string{"aab"}); err != nil {
+	// Simulate moving the keystore into Coffer: delete the generated file
+	// so signing cannot pass by accidentally using the local fallback.
+	if err := os.Remove(key); err != nil {
+		t.Fatal(err)
+	}
+	source.meta.Assets = []coffer.AssetSummary{{ID: "vault-jks", Name: "Release", Kind: "file", Filename: "keystore.release"}}
+	source.fetch = func(p coffer.Project, names, assets []string) (coffer.Bundle, error) {
+		if p != project || len(names) != 0 || !slices.Equal(assets, []string{"vault-jks"}) {
+			t.Fatal("not using the matched vault asset")
+		}
+		return coffer.Bundle{Assets: map[string]coffer.Asset{"vault-jks": {Kind: "file", Data: slices.Clone(before), Password: source.password}}}, nil
+	}
+	if err := Build(t.Context(), executor, source, dir, project, []string{"aab"}); err != nil {
 		t.Fatal(err)
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "dist", "signed", "*", "Example.aab"))
@@ -168,18 +189,6 @@ func writeTestZIP(path string) error {
 }
 
 func TestAppleSigningDecisions(t *testing.T) {
-	const id1 = "1234567890ABCDEF1234567890ABCDEF12345678"
-	const id2 = "A234567890ABCDEF1234567890ABCDEF12345678"
-	rows := fmt.Sprintf(" 1) %s \"Developer ID Application: Example (TEAM1)\"\n 2) %s \"Developer ID Application: Other (TEAM2)\"\n", id1, id2)
-	if _, err := developerIdentity(rows, ""); err == nil {
-		t.Fatal("guessed between identities")
-	}
-	if got, err := developerIdentity(rows, "Developer ID Application: Example (TEAM1)"); err != nil || got != id1 {
-		t.Fatal(got, err)
-	}
-	if _, err := developerIdentity(strings.ReplaceAll(rows, "Developer ID Application", "Apple Development"), id1); err == nil {
-		t.Fatal("accepted development certificate for Developer ID")
-	}
 	if err := acceptedNotarization(strings.NewReader(`{"status":"Invalid"}`)); err == nil {
 		t.Fatal("accepted failed notarization")
 	}
@@ -188,37 +197,29 @@ func TestAppleSigningDecisions(t *testing.T) {
 	}
 }
 
-func TestIOSAsksForShareProfileOnlyWhenRequired(t *testing.T) {
-	for _, share := range []bool{false, true} {
-		approved := []string{IOSProfile}
-		values := map[string]string{IOSProfile: "YQ=="}
-		if share {
-			approved = append(approved, IOSShare)
-			values[IOSShare] = "Yg=="
-		}
-		tmp := t.TempDir()
-		x := testExecutor{t, func(bin string, args []string, env map[string]string, _ bool, _ io.Writer) error {
-			raw, err := os.ReadFile(env["GIODE_IOS_PROFILE"])
-			if bin != "giode" || !slices.Contains(args, "ios") || err != nil || string(raw) != "a" {
-				t.Fatal("incorrect main profile")
-			}
-			if share != (env["GIODE_IOS_SHARE_PROFILE"] != "") {
-				t.Fatal("incorrect share profile selection")
-			}
-			if share {
-				raw, err = os.ReadFile(env["GIODE_IOS_SHARE_PROFILE"])
-				if err != nil || string(raw) != "b" {
-					t.Fatal("missing share profile")
-				}
-			}
-			return errors.New("simulated CLI failure")
-		}}
-		s := fakeSource{t, approved, nil, values}
-		if err := buildIOS(t.Context(), x, s, "github.com/example/app", tmp, filepath.Join(tmp, "App.ipa"), share); err == nil {
-			t.Fatal("lost build error")
-		}
-		if files, _ := os.ReadDir(tmp); len(files) != 0 {
-			t.Fatal("profile files remained after failure")
-		}
+func TestProfilesSelectBothBundlesWithoutMappings(t *testing.T) {
+	meta := coffer.Metadata{Assets: []coffer.AssetSummary{
+		{ID: "wrong", Kind: "profile", Filename: "mac.provisionprofile", Platforms: []string{"OSX"}},
+		{ID: "app", Kind: "profile", Detail: "App Store · com.example.app", Platforms: []string{"iOS"}},
+		{ID: "share", Kind: "profile", Detail: "App Store · com.example.app.share", Platforms: []string{"iOS"}},
+	}}
+	a, err := profileInput(meta, "com.example.app", false)
+	if err != nil || a.asset.ID != "app" {
+		t.Fatal("app profile was not discovered", err)
+	}
+	b, err := profileInput(meta, "com.example.app.share", true)
+	if err != nil || b.asset.ID != "share" {
+		t.Fatal("extension profile was not discovered", err)
+	}
+	meta.Assets = append(meta.Assets, coffer.AssetSummary{ID: "other", Kind: "profile", Detail: "Ad Hoc · com.example.app", Platforms: []string{"iOS"}})
+	if _, err := profileInput(meta, "com.example.app", false); err == nil {
+		t.Fatal("guessed between app profiles")
+	}
+}
+
+func TestDiscoverNeverOverridesConflictingGitLink(t *testing.T) {
+	s := &fakeSource{meta: coffer.Metadata{App: "Wrong", BundleID: "com.other.app"}}
+	if _, _, err := discover(t.Context(), s, coffer.Project{Repository: "github.com/example/app", BundleID: "com.example.app"}); err == nil {
+		t.Fatal("accepted conflicting Git link")
 	}
 }

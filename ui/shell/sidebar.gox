@@ -20,12 +20,13 @@ type Sidebar struct {
 	scroll    *scroll.Scroll
 	search    *giode.PressableElement
 	themeMode *components.IconAction
+	coffer    func() giode.Element
 }
 
 // NewSidebar creates the sidebar; openPalette opens the command palette
 // and toggleTheme switches light and dark. Create it once.
-func NewSidebar(e *env.Env, openPalette, toggleTheme func()) *Sidebar {
-	s := &Sidebar{env: e}
+func NewSidebar(e *env.Env, openPalette, toggleTheme func(), coffer func() giode.Element) *Sidebar {
+	s := &Sidebar{env: e, coffer: coffer}
 	s.search = components.SearchTrigger(openPalette)
 	s.themeMode = components.NewIconAction("sun", "Light or dark", toggleTheme)
 	page := func(p env.Page) func() bool {
@@ -159,6 +160,7 @@ func (s *Sidebar) Layout(gtx giode.Context) giode.Dimensions {
 		       <box style={giode.Styles{Width: -1, FlexGrow: 1}}>
 			       {s.scroll}
 		       </box>
+		       {s.coffer()}
 		       {s.footer()}
 	       </stack>.Layout(gtx)
 }

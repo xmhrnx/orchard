@@ -27,6 +27,7 @@ type Root struct {
 	accounts *screens.AccountsScreen
 	settings *screens.SettingsScreen
 	stage    *giode.TransitionElement
+	coffer   *screens.CofferConnection
 }
 
 // New builds the interface for a workspace.
@@ -40,7 +41,9 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	}
 	r := &Root{env: e}
 	r.bar = shell.NewWindowBar(app)
-	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme)
+	r.coffer = screens.NewCofferConnection(e)
+	e.OpenCoffer = r.coffer.Open
+	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme, r.coffer.Badge)
 	r.palette = shell.NewCommandPalette(r.commands)
 	r.repos = screens.NewReposScreen(e)
 	r.repo = screens.NewRepoScreen(e)
@@ -55,6 +58,9 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	}
 	return r
 }
+
+func (r *Root) StartCoffer() { r.coffer.Start() }
+func (r *Root) StopCoffer()  { r.coffer.Stop() }
 
 // Env exposes the shared environment, for the app's startup wiring.
 func (r *Root) Env() *env.Env { return r.env }
@@ -135,6 +141,7 @@ func (r *Root) View() giode.Element {
 			       </stack>
 		       </row>
 		       {r.palette}
+		       {r.coffer}
 		       {r.env.Toasts}
 	       </stack>
 }

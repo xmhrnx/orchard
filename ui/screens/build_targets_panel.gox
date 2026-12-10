@@ -7,6 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
 	"orchard/internal/project"
+	"orchard/internal/signing"
 	"orchard/ui/components"
 	"orchard/ui/env"
 	"orchard/ui/theme"
@@ -25,6 +26,7 @@ type BuildTargetsPanel struct {
 	fixes     map[string]*giode.PressableElement
 	recheck   *components.IconAction
 	build     *giode.ButtonElement
+	signed    *giode.ButtonElement
 	fixAll    *giode.ButtonElement
 	missing   []string
 }
@@ -33,7 +35,7 @@ type BuildTargetsPanel struct {
 // ticked targets, setup runs giode doctor install for what targets
 // lack, and settingUp names the setups running ("" when none). Create
 // it once.
-func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string, build func(), setup func(...string), settingUp func() string) *BuildTargetsPanel {
+func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string, build, signed func(), setup func(...string), settingUp func() string) *BuildTargetsPanel {
 	p := &BuildTargetsPanel{env: e, repoID: repoID, doctor: doctor, setup: setup, settingUp: settingUp,
 		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{}}
 	for _, t := range project.Targets {
@@ -54,6 +56,7 @@ func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string,
 	p.fixAll = components.Button("Set up missing tools", "download", components.Secondary, func() { setup(p.missing...) })
 	p.recheck = components.NewIconAction("fetch", "Check again with giode doctor", func() { doctor.refresh(p.dir()) })
 	p.build = components.Button("Build", "play", components.Primary, build)
+	p.signed = components.Button("Build signed…", "lock", components.Secondary, signed)
 	return p
 }
 
@@ -208,9 +211,15 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 		p.fixAll.Label("Set up " + strings.Join(p.missing, ", ")).Loading(busy).Disabled(busy)
 		foot = []giode.Element{p.fixAll, <box style={giode.Styles{FlexGrow: 1}} />}
 	}
+	for _, t := range p.Targets() {
+		if signing.Supported(t) {
+			foot = append(foot, p.signed)
+			break
+		}
+	}
 	foot = append(foot, p.build)
 	rows = append(rows, <divider style={giode.Styles{Color: theme.Hairline}} />,
-		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 			{...foot}
 		</row>)
 	return <stack style={giode.Styles{Width: 440, Gap: 6}}>

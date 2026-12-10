@@ -40,38 +40,56 @@ func (v testVault) Get(k string) ([]byte, error) { return slices.Clone(v[k]), ni
 func (v testVault) Set(k string, b []byte) error { v[k] = slices.Clone(b); return nil }
 func (v testVault) Delete(k string) error        { delete(v, k); return nil }
 
-func TestPairedValuesUsePinnedLoopbackAndOnlyApprovedNames(t *testing.T) {
-	const repo = "github.com/example/app"
+func TestOnePairingForTwoProjectsAndLiveStatus(t *testing.T) {
 	code := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
 	token := base64.RawURLEncoding.EncodeToString([]byte("12345678901234567890123456789012"))
-	var calls atomic.Int32
+	var pairs, status atomic.Int32
 	var wrong atomic.Bool
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls.Add(1)
 		if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Origin") != "" || r.TLS.Version != tls.VersionTLS13 {
 			t.Error("unexpected transport headers or TLS version")
 		}
-		switch r.URL.Path {
-		case "/v1/pair":
+		if r.URL.Path == "/v2/pair" {
+			pairs.Add(1)
 			var got struct{ Code string }
 			if json.NewDecoder(r.Body).Decode(&got) != nil || got.Code != code || r.Header.Get("Authorization") != "" {
 				t.Error("wrong pairing request")
 			}
-			_ = json.NewEncoder(w).Encode(pairing{Repository: repo, Token: token, Names: []string{"PASSWORD", "ALIAS"}})
-		case "/v1/values":
-			var got struct {
-				Repository string
-				Names      []string
-			}
-			if json.NewDecoder(r.Body).Decode(&got) != nil || got.Repository != repo ||
-				!slices.Equal(got.Names, []string{"PASSWORD", "ALIAS"}) || r.Header.Get("Authorization") != "Bearer "+token {
-				t.Error("wrong values request")
-			}
-			if wrong.Load() {
-				fmt.Fprint(w, `{"values":{"PASSWORD":"a","PRIVATE":"unrequested"}}`)
+			_ = json.NewEncoder(w).Encode(pairing{Token: token})
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer "+token {
+			t.Error("wrong global bearer token")
+		}
+		switch r.URL.Path {
+		case "/v2/lookup":
+			var project Project
+			_ = json.NewDecoder(r.Body).Decode(&project)
+			if project.BundleID == "app.orchard.local.connection-probe" {
+				switch status.Load() {
+				case 1:
+					http.Error(w, "not authorized", 401)
+				case 2:
+					http.NotFound(w, r)
+				default:
+					http.Error(w, "no matching app", 404)
+				}
 				return
 			}
-			fmt.Fprint(w, `{"values":{"PASSWORD":"fixture","ALIAS":"upload"}}`)
+			_ = json.NewEncoder(w).Encode(Metadata{App: project.BundleID, BundleID: project.BundleID, Assets: []AssetSummary{{ID: "jks", Kind: "file"}}})
+		case "/v2/values":
+			var got struct {
+				Project
+				Names, Assets []string
+			}
+			if json.NewDecoder(r.Body).Decode(&got) != nil || !slices.Equal(got.Names, []string{"ALIAS"}) || !slices.Equal(got.Assets, []string{"jks"}) {
+				t.Error("wrong scope of signing request")
+			}
+			if wrong.Load() {
+				fmt.Fprint(w, `{"values":{"ALIAS":"foo"},"assets":{"unrequested":{"kind":"file","data":"QQ=="}}}`)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(Bundle{Values: map[string]string{"ALIAS": "upload"}, Assets: map[string]Asset{"jks": {Kind: "file", Data: []byte(got.BundleID), Password: "fixture-only"}}})
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
@@ -79,38 +97,59 @@ func TestPairedValuesUsePinnedLoopbackAndOnlyApprovedNames(t *testing.T) {
 	srv.StartTLS()
 	defer srv.Close()
 	cert := base64.RawURLEncoding.EncodeToString(srv.Certificate().Raw)
-	raw, _ := json.Marshal(invitation{Endpoint: endpoint, Certificate: cert, Code: code, Repository: repo})
+	raw, _ := json.Marshal(invitation{Endpoint: endpoint, Certificate: cert, Code: code})
 	invite := prefix + base64.RawURLEncoding.EncodeToString(raw)
 	vault := testVault{}
 	s := New(vault)
 	s.post = func(ctx context.Context, cert, path, token string, input, output any) error {
 		return exchange(ctx, srv.URL, cert, path, token, input, output)
 	}
-	if err := s.Pair(t.Context(), "github.com/example/other", invite); err == nil || calls.Load() != 0 {
-		t.Fatal("wrong repository submitted the code")
+	if err := s.Check(t.Context()); err != ErrUnpaired {
+		t.Fatalf("expected no pairing: %v", err)
 	}
-	if err := s.Pair(t.Context(), repo, invite); err != nil {
+	if err := s.Pair(t.Context(), invite); err != nil {
 		t.Fatal(err)
 	}
-	record := string(vault[credentialKey(repo)])
-	if !strings.Contains(record, token) || strings.Contains(record, code) || strings.Contains(record, "fixture") {
+	if err := s.Check(t.Context()); err != nil {
+		t.Fatalf("authenticated no-match should be connected: %v", err)
+	}
+	status.Store(1)
+	if err := s.Check(t.Context()); err != ErrRevoked {
+		t.Fatalf("revocation not detected: %v", err)
+	}
+	status.Store(2)
+	if err := s.Check(t.Context()); err == nil {
+		t.Fatal("generic 404 was shown as connected")
+	}
+	record := string(vault[credentialKey])
+	if len(vault) != 1 || !strings.Contains(record, token) || strings.Contains(record, code) || strings.Contains(record, "fixture") {
 		t.Fatal("invalid saved pairing")
 	}
-	if _, err := s.Values(t.Context(), repo, []string{"PRIVATE"}, nil); err == nil || calls.Load() != 1 {
-		t.Fatal("unapproved name was requested")
+	for _, p := range []Project{
+		{Repository: "github.com/example/one", BundleID: "com.example.one"},
+		{Repository: "github.com/example/two", BundleID: "com.example.two"},
+	} {
+		m, err := s.Lookup(t.Context(), p)
+		if err != nil || m.BundleID != p.BundleID {
+			t.Fatalf("lookup: %v", err)
+		}
+		b, err := s.Fetch(t.Context(), p, []string{"ALIAS"}, []string{"jks"})
+		if err != nil || string(b.Assets["jks"].Data) != p.BundleID || b.Assets["jks"].Password != "fixture-only" {
+			t.Fatalf("wrong signing inputs: %v", err)
+		}
+		b.Clear()
 	}
-	v, err := s.Values(t.Context(), repo, []string{"PASSWORD"}, []string{"ALIAS", "PRIVATE"})
-	if err != nil || v["PASSWORD"] != "fixture" {
-		t.Fatalf("approved exchange failed: %v", err)
+	if pairs.Load() != 1 {
+		t.Fatal("each project did not share one pairing")
 	}
 	wrong.Store(true)
-	if v, err := s.Values(t.Context(), repo, []string{"PASSWORD"}, []string{"ALIAS"}); err == nil || v != nil {
-		t.Fatal("accepted wrong response keys")
+	if b, err := s.Fetch(t.Context(), Project{BundleID: "com.example.one"}, []string{"ALIAS"}, []string{"jks"}); err == nil || b.Assets != nil {
+		t.Fatal("accepted unexpected asset")
 	}
-	if err := s.Forget(repo); err != nil {
+	if err := s.Forget(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Values(t.Context(), repo, []string{"PASSWORD"}, nil); err != ErrUnpaired {
+	if err := s.Check(t.Context()); err != ErrUnpaired {
 		t.Fatal("pairing survived forget")
 	}
 }
@@ -125,15 +164,15 @@ func TestNoRedirectOrUnpinnedCertificate(t *testing.T) {
 	}))
 	defer from.Close()
 	bad := base64.RawURLEncoding.EncodeToString([]byte{1, 2, 3})
-	if err := exchange(t.Context(), from.URL, bad, "/v1/values", "test", struct{}{}, &struct{}{}); err == nil || served.Load() != 0 {
+	if err := exchange(t.Context(), from.URL, bad, "/v2/values", "test", struct{}{}, &struct{}{}); err == nil || served.Load() != 0 {
 		t.Fatal("accepted bad certificate")
 	}
 	cert := base64.RawURLEncoding.EncodeToString(from.Certificate().Raw)
-	if err := exchange(t.Context(), from.URL, cert, "/v1/values", "test", struct{}{}, &struct{}{}); err == nil || destination.Load() != 0 || served.Load() != 1 {
+	if err := exchange(t.Context(), from.URL, cert, "/v2/values", "test", struct{}{}, &struct{}{}); err == nil || destination.Load() != 0 || served.Load() != 1 {
 		t.Fatal("redirect followed or unexpectedly accepted")
 	}
-	raw, _ := json.Marshal(invitation{Endpoint: from.URL, Certificate: cert, Code: base64.RawURLEncoding.EncodeToString(make([]byte, 32)), Repository: "github.com/example/app"})
-	if _, err := parseInvitation(prefix+base64.RawURLEncoding.EncodeToString(raw), "github.com/example/app"); err == nil {
+	raw, _ := json.Marshal(invitation{Endpoint: from.URL, Certificate: cert, Code: base64.RawURLEncoding.EncodeToString(make([]byte, 32))})
+	if _, err := parseInvitation(prefix + base64.RawURLEncoding.EncodeToString(raw)); err == nil {
 		t.Fatal("accepted alternate endpoint")
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"os"
 	"path/filepath"
@@ -12,9 +14,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"orchard/internal/coffer"
 )
 
 const keystoreEnv = "ORCHARD_ANDROID_STORE_PASSWORD"
+const keyPassEnv = "ORCHARD_ANDROID_KEY_PASSWORD"
 
 func jdk(name string) string {
 	if dir := os.Getenv("JAVA_HOME"); dir != "" && filepath.IsAbs(dir) {
@@ -26,13 +31,27 @@ func jdk(name string) string {
 	return name
 }
 
-// CreateKeystore generates a key with the approved Coffer password, never
-// overwrites a key, and leaves only the protected output outside the checkout.
-func CreateKeystore(ctx context.Context, x Executor, src Source, dir, repo string) error {
-	if err := checkRemote(ctx, dir, repo); err != nil {
+func androidKey(m coffer.Metadata) (item, error) {
+	if n := mapping(m, AndroidFile); n != "" {
+		return item{name: n}, nil
+	}
+	a, err := pick(m, "Android keystores", func(a coffer.AssetSummary) bool {
+		if a.Kind != "file" {
+			return false
+		}
+		file := strings.ToLower(a.Filename)
+		ext := filepath.Ext(file)
+		return ext == ".jks" || ext == ".keystore" || file == "keystore.release" ||
+			((ext == ".p12" || ext == ".pfx" || ext == ".pkcs12") && strings.Contains(description(a), "android"))
+	})
+	return item{asset: a}, err
+}
+
+func CreateKeystore(ctx context.Context, x Executor, src Source, dir string, project coffer.Project) error {
+	if err := recheck(ctx, dir, project); err != nil {
 		return err
 	}
-	dest, err := KeystorePath(repo)
+	dest, err := KeystorePath(project)
 	if err != nil {
 		return err
 	}
@@ -42,24 +61,40 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir, repo strin
 	if _, err := os.Lstat(dest); !errors.Is(err, os.ErrNotExist) {
 		return errors.New("the local keystore.release already exists or cannot be accessed; it was not replaced")
 	}
+	if project.Repository != "" {
+		old, err := storedKeystore(project.Repository)
+		if err != nil {
+			return err
+		}
+		if _, err := os.Lstat(old); !errors.Is(err, os.ErrNotExist) {
+			return errors.New("a release keystore from the previous Orchard version already exists for this remote; import that key into Coffer instead of replacing it")
+		}
+	}
 	c, err := config(dir)
 	if err != nil {
 		return err
 	}
-	v, err := src.Values(ctx, repo, []string{AndroidPassword}, []string{AndroidFile, AndroidAlias})
+	_, m, err := discover(ctx, src, project)
+	if err != nil && !errors.Is(err, coffer.ErrNoApp) {
+		return err
+	}
+	input, err := androidKey(m)
 	if err != nil {
 		return err
 	}
-	if _, ok := v[AndroidFile]; ok {
-		return errors.New("Coffer already supplies a release keystore for this repository; use that key instead")
+	if input.name != "" || input.asset.ID != "" {
+		return errors.New("Coffer already supplies a release keystore for this project; use that key instead")
 	}
-	pass := v[AndroidPassword]
-	if len(pass) < 6 || strings.ContainsRune(pass, 0) {
-		return errors.New("the Coffer keystore password must be at least six characters")
-	}
-	alias, err := keyAlias(v)
+	// Reuse the local password if an interrupted generation saved it.
+	// A new app doesn't need a password mapping in Coffer.
+	pass, err := src.LocalPassword(projectKey(project))
 	if err != nil {
-		return err
+		var random [24]byte
+		if _, err := rand.Read(random[:]); err != nil {
+			return err
+		}
+		pass = base64.RawURLEncoding.EncodeToString(random[:])
+		clear(random[:])
 	}
 	tmp, err := privateStage(dir, "orchard-keystore-")
 	if err != nil {
@@ -68,7 +103,7 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir, repo strin
 	defer os.RemoveAll(tmp)
 	staged := filepath.Join(tmp, "keystore.release")
 	args := []string{"-genkeypair", "-storetype", "PKCS12", "-keystore", staged,
-		"-alias", alias, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
+		"-alias", "release", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
 		"-storepass:env", keystoreEnv, "-keypass:env", keystoreEnv,
 		"-dname", "CN=" + artifactName(c.App.Name)}
 	if err := x.Run("Generating keystore.release", jdk("keytool"), args, map[string]string{keystoreEnv: pass}, false, nil); err != nil {
@@ -80,32 +115,57 @@ func CreateKeystore(ctx context.Context, x Executor, src Source, dir, repo strin
 	if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
 		return err
 	}
+	// Reserve the output before saving the password so competing attempts
+	// cannot replace the password of an already-created key.
 	if err := copyExclusive(staged, dest, 0600); err != nil {
 		return err
 	}
-	x.Log("Created " + dest + " — back it up in Coffer before distributing this app.")
+	if err := src.SaveLocalPassword(projectKey(project), pass); err != nil {
+		return errors.Join(err, os.Remove(dest))
+	}
+	x.Log("Created " + dest + " — keep it and its password for updates.")
 	return nil
 }
 
 var aliasPattern = regexp.MustCompile(`^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,127}$`)
 
-func keyAlias(values map[string]string) (string, error) {
-	alias, provided := values[AndroidAlias]
-	if !provided {
-		return "release", nil
+func androidAlias(x Executor, key, configured string, env map[string]string) (string, error) {
+	if configured == "" {
+		var report bytes.Buffer
+		args := []string{"-J-Duser.language=en", "-J-Duser.country=US", "-list", "-v", "-keystore", key, "-storepass:env", keystoreEnv}
+		if err := x.Run("Reading signing key alias", jdk("keytool"), args, env, false, &report); err != nil {
+			return "", err
+		}
+		var aliases []string
+		var alias string
+		for line := range strings.SplitSeq(report.String(), "\n") {
+			line = strings.TrimSpace(line)
+			if n, ok := strings.CutPrefix(line, "Alias name: "); ok {
+				alias = n
+			}
+			if line == "Entry type: PrivateKeyEntry" && alias != "" {
+				aliases = append(aliases, alias)
+				alias = ""
+			}
+		}
+		if len(aliases) != 1 {
+			return "", errors.New("the Android keystore does not have exactly one signing key; set its ANDROID_KEY_ALIAS in Coffer")
+		}
+		configured = aliases[0]
 	}
-	if !aliasPattern.MatchString(alias) {
-		return "", errors.New("invalid ANDROID_KEY_ALIAS in Coffer")
+	if !aliasPattern.MatchString(configured) {
+		return "", errors.New("invalid Android signing key alias")
 	}
-	return alias, nil
+	return configured, nil
 }
 
-func buildAndroid(ctx context.Context, x Executor, src Source, repo, tmp, target, out string) error {
-	// The CLI currently passes release signing passwords as arguments. Use
-	// its disposable debug output, replace the signature, then verify it.
+func buildAndroid(ctx context.Context, x Executor, src Source, project, selected coffer.Project, m coffer.Metadata, tmp, target, out string) error {
+	input, err := androidKey(m)
+	if err != nil {
+		return err
+	}
 	var jar string
 	if target == "android" {
-		var err error
 		jar, err = apkSigner()
 		if err != nil {
 			return err
@@ -115,38 +175,68 @@ func buildAndroid(ctx context.Context, x Executor, src Source, repo, tmp, target
 	if err := build(x, target, draft, false, nil); err != nil {
 		return err
 	}
-	v, err := src.Values(ctx, repo, []string{AndroidPassword}, []string{AndroidFile, AndroidAlias})
-	if err != nil {
-		return err
-	}
-	pass := v[AndroidPassword]
-	if pass == "" || strings.ContainsRune(pass, 0) {
-		return errors.New("Coffer returned an invalid keystore password")
-	}
-	alias, err := keyAlias(v)
-	if err != nil {
-		return err
-	}
-	var key string
-	if raw, ok := v[AndroidFile]; ok {
-		key, err = writeMapping(tmp, "android-"+target+".keystore", AndroidFile, raw)
+	var key, pass, keyPass, alias string
+	if input.name != "" || input.asset.ID != "" {
+		var names, assets []string
+		input.add(&names, &assets)
+		pw := mapping(m, AndroidPassword, "KEYSTORE_PASSWORD", "ANDROID_KEYSTORE_PASSWORD")
+		kpw := mapping(m, "ANDROID_KEY_PASSWORD")
+		an := mapping(m, AndroidAlias)
+		for _, n := range []string{pw, kpw, an} {
+			if n != "" {
+				names = append(names, n)
+			}
+		}
+		b, err := src.Fetch(ctx, selected, names, assets)
+		if err != nil {
+			return err
+		}
+		defer b.Clear()
+		raw, err := input.data(b)
+		if err != nil {
+			return err
+		}
+		defer clear(raw)
+		key, err = stageData(tmp, "android-"+target+".keystore", raw)
 		if err != nil {
 			return err
 		}
 		defer os.Remove(key)
+		pass = b.Assets[input.asset.ID].Password
+		if pass == "" {
+			pass = b.Values[pw]
+		}
+		keyPass, alias = b.Values[kpw], b.Values[an]
+		x.Log("Using Android release keystore from Coffer")
 	} else {
-		key, err = KeystorePath(repo)
+		key, err = KeystorePath(project)
 		if err != nil {
 			return err
 		}
 		if info, err := os.Lstat(key); err != nil || !info.Mode().IsRegular() {
-			return errors.New("no keystore.release found; generate it in Orchard or approve ANDROID_KEYSTORE_BASE64 in Coffer")
+			return errors.New("no Android release keystore found in Coffer or generated locally")
 		}
+		pass, err = src.LocalPassword(projectKey(project))
+		if err != nil {
+			return err
+		}
+		alias = "release"
+		x.Log("Using Orchard-generated Android release keystore")
 	}
-	env := map[string]string{keystoreEnv: pass}
+	if keyPass == "" {
+		keyPass = pass
+	}
+	if pass == "" || strings.ContainsRune(pass, 0) || strings.ContainsRune(keyPass, 0) {
+		return errors.New("the Android keystore has no usable password in Coffer or the system credential store")
+	}
+	env := map[string]string{keystoreEnv: pass, keyPassEnv: keyPass}
+	alias, err = androidAlias(x, key, alias, env)
+	if err != nil {
+		return err
+	}
 	if target == "android" {
 		if err := x.Run("Signing Android APK", jdk("java"), []string{"-jar", jar, "sign", "--ks", key, "--ks-key-alias", alias,
-			"--ks-pass", "env:" + keystoreEnv, "--key-pass", "env:" + keystoreEnv, "--out", out, draft}, env, false, nil); err != nil {
+			"--ks-pass", "env:" + keystoreEnv, "--key-pass", "env:" + keyPassEnv, "--out", out, draft}, env, false, nil); err != nil {
 			return err
 		}
 		return x.Run("Verifying Android APK", jdk("java"), []string{"-jar", jar, "verify", out}, nil, false, nil)
@@ -156,7 +246,7 @@ func buildAndroid(ctx context.Context, x Executor, src Source, repo, tmp, target
 		return err
 	}
 	if err := x.Run("Signing Android App Bundle", jdk("jarsigner"), []string{"-keystore", key, "-storepass:env", keystoreEnv,
-		"-keypass:env", keystoreEnv, "-signedjar", out, unsigned, alias}, env, false, nil); err != nil {
+		"-keypass:env", keyPassEnv, "-signedjar", out, unsigned, alias}, env, false, nil); err != nil {
 		return err
 	}
 	var report bytes.Buffer
