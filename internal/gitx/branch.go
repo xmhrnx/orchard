@@ -152,21 +152,22 @@ func AbortOperation(ctx context.Context, dir string) error {
 // PruneMergedBranches deletes local branches already merged into the
 // current branch, except the current one and the usual trunk names.
 func PruneMergedBranches(ctx context.Context, dir string) ([]string, error) {
-	out, err := run(ctx, dir, "branch", "--merged", "--format=%(refname:short)%(HEAD)")
+	out, err := run(ctx, dir, "branch", "--format=%(HEAD)%(refname:strip=2)", "--merged", "HEAD")
 	if err != nil {
 		return nil, err
 	}
 	keep := map[string]bool{"main": true, "master": true, "develop": true, "trunk": true}
 	var gone []string
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		if line == "" || strings.HasSuffix(line, "*") || keep[line] {
+	for line := range strings.SplitSeq(out, "\n") {
+		name, inactive := strings.CutPrefix(line, " ")
+		if !inactive || name == "" || keep[name] {
 			continue
 		}
-		gone = append(gone, line)
+		gone = append(gone, name)
 	}
 	if len(gone) == 0 {
 		return nil, nil
 	}
-	_, err = run(ctx, dir, append([]string{"branch", "-d"}, gone...)...)
+	_, err = run(ctx, dir, append([]string{"branch", "-d", "--"}, gone...)...)
 	return gone, err
 }

@@ -109,6 +109,9 @@ func Version(ctx context.Context) (string, error) {
 }
 
 func firstArg(args []string) string {
+	if len(args) > 1 && args[0] == "--literal-pathspecs" {
+		return args[1]
+	}
 	if len(args) == 0 {
 		return ""
 	}

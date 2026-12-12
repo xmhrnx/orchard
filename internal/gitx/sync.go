@@ -3,6 +3,7 @@ package gitx
 import (
 	"context"
 	"errors"
+	"strings"
 )
 
 // ErrNoUpstream is returned when pulling a branch that tracks nothing.
@@ -56,8 +57,15 @@ func Push(ctx context.Context, dir string, force bool) error {
 		args = append(args, "--force-with-lease")
 	}
 	if _, err := run(ctx, dir, append(args, "--porcelain")...); err != nil {
+		// A rejection or an unreachable upstream must never redirect a
+		// push to another remote. Only handle Git's local no-upstream
+		// diagnostic (command forces LC_ALL=C).
+		failure, ok := errors.AsType[*Error](err)
+		if !ok || !strings.HasPrefix(failure.Stderr, "fatal: The current branch ") {
+			return err
+		}
 		branch, berr := CurrentBranch(ctx, dir)
-		if berr != nil || branch == "" {
+		if berr != nil || branch == "" || !strings.HasPrefix(failure.Stderr, "fatal: The current branch "+branch+" has no upstream branch.") {
 			return err
 		}
 		_, err = run(ctx, dir, append(args, "--set-upstream", "origin", branch)...)

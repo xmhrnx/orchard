@@ -2,6 +2,8 @@ package gitx
 
 import (
 	"context"
+	"errors"
+	"os/exec"
 	"strings"
 )
 
@@ -31,13 +33,18 @@ func FileDiff(ctx context.Context, dir string, c FileChange, staged bool) ([]Dif
 	case c.Kind == Untracked:
 		args = []string{"diff", "--no-color", "--no-index", "--", nullDevice, c.Path}
 	case staged:
-		args = []string{"diff", "--no-color", "--cached", "--", c.Path}
+		args = []string{"--literal-pathspecs", "diff", "--no-color", "--cached", "--", c.Path}
 	default:
-		args = []string{"diff", "--no-color", "--", c.Path}
+		args = []string{"--literal-pathspecs", "diff", "--no-color", "--", c.Path}
 	}
 	out, err := run(ctx, dir, args...)
-	if err != nil && c.Kind != Untracked {
-		return nil, err
+	if err != nil {
+		// --no-index returns 1 for differences, but also for some failures
+		// such as trying to read a deleted file.
+		exit, ok := errors.AsType[*exec.ExitError](err)
+		if c.Kind != Untracked || !ok || exit.ExitCode() != 1 || out == "" {
+			return nil, err
+		}
 	}
 	return ParseDiff(out), nil
 }
