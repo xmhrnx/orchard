@@ -127,7 +127,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 
 ## Requirements
 
-- [git](https://git-scm.com) on the `PATH`.
+- [Git](https://git-scm.com) on the `PATH`. Use Git 2.31 or later for Orchard to pass connected account tokens through per-command environment settings.
 - Optional: [git-filter-repo](https://github.com/newren/git-filter-repo) for the fastest history
   rewrites and for scrubbing secrets and stripping large files.
 
@@ -157,6 +157,7 @@ sudo apt install gcc pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbc
 ```bash
 giode fmt -check .
 giode test -vet=all ./...
+giode test -race -tags=integration -vet=all ./...
 ```
 
 ## Layout
@@ -175,20 +176,44 @@ internal/
   batch/             bounded parallel work over many items
   core/              the workspace: tracked repositories, bulk operations, accounts
   project/           recognises Giode, npm and Go projects; giode doctor and build targets
-  tasks/             runs project commands, keeps their output, stops their processes
+  tasks/             runs project commands and keeps a bounded console history
+  coffer/            pairs with Coffer and retrieves project signing inputs
+  signing/           stages, signs and verifies release artifacts
   tools/             finds git, giode, go and npm, also outside a desktop app's PATH
   trash/             moves folders to the system trash
 ui/                  GOX views and their Go state and event handlers
-  app.gox            the root view; shortcuts.go and commands.go beside it
+  app.gox            the root view and page transitions
   theme/             palettes, fonts and shared style tokens
   env/               what screens share: window, workspace, toasts, navigation
-  shell/             window bar, sidebar, command palette
-  screens/           one page, tab, card or dialog per file
-  components/        the UI kit, one component per file
+  shell/             window bar, sidebar, command palette and Coffer connection
+  components/        controls, cards and dialogs shared across features
+  screens/
+    overview/        repository list, scanning and removal
+    account/         connected hosting accounts
+    clone/           clone form and remote browser
+    settings/        application preferences
+    repository/      header and tab navigation for the open repository
+      project/       run, build, signing controls and task console
+      history/       commit graph and details
+      changes/       file selection, diffs, staging and commits
+      branch/        branch list and actions
+      tag/           local and remote tags
+      release/       release list, creation and assets
+      stash/         saved work
+      remote/        Git remotes
+      pull/          pull requests
+      workflow/      CI runs and workflow dispatch
+      insights/      charts and Pages status
+      rewrite/       history rewrite tools
 ```
 
-The `internal` packages have no UI dependency and are tested on their own; the UI reads state and
-runs work in goroutines that post results back to the UI thread.
+Keep each UI component in one `.gox` file. Place feature-specific rows, cards and dialogs
+beside their screen. Put reusable controls in `ui/components`. Keep data loading, actions
+and tests in ordinary Go files beside the views that use them. The `internal` packages
+have no UI dependency. Background work posts results back to the UI thread.
+
+The integration suite uses temporary Git repositories and renders the repository tabs
+in memory. It needs no hosting account or display server.
 
 ## Fonts
 
