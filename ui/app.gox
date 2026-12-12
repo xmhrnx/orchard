@@ -15,7 +15,11 @@ import (
 	"orchard/internal/tasks"
 	"orchard/ui/components"
 	"orchard/ui/env"
-	"orchard/ui/screens"
+	"orchard/ui/screens/account"
+	"orchard/ui/screens/clone"
+	"orchard/ui/screens/overview"
+	"orchard/ui/screens/repository"
+	"orchard/ui/screens/settings"
 	"orchard/ui/shell"
 	"orchard/ui/theme"
 )
@@ -26,13 +30,13 @@ type Root struct {
 	bar      *shell.WindowBar
 	sidebar  *shell.Sidebar
 	palette  *shell.CommandPalette
-	repos    *screens.ReposScreen
-	repo     *screens.RepoScreen
-	clone    *screens.CloneScreen
-	accounts *screens.AccountsScreen
-	settings *screens.SettingsScreen
+	repos    *overview.Screen
+	repo     *repository.Screen
+	clone    *clone.Screen
+	accounts *account.Screen
+	settings *settings.Screen
 	stage    *giode.TransitionElement
-	coffer   *screens.CofferConnection
+	coffer   *shell.CofferConnection
 }
 
 // New builds the interface for a workspace.
@@ -46,16 +50,16 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	}
 	r := &Root{env: e}
 	r.bar = shell.NewWindowBar(app)
-	r.coffer = screens.NewCofferConnection(e)
+	r.coffer = shell.NewCofferConnection(e)
 	e.OpenCoffer = r.coffer.Open
 	e.CofferConnected = r.coffer.Connected
 	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme, r.coffer.Badge)
 	r.palette = shell.NewCommandPalette(r.commands)
-	r.repos = screens.NewReposScreen(e)
-	r.repo = screens.NewRepoScreen(e)
-	r.clone = screens.NewCloneScreen(e)
-	r.accounts = screens.NewAccountsScreen(e)
-	r.settings = screens.NewSettingsScreen(e, r.applyTheme)
+	r.repos = overview.New(e)
+	r.repo = repository.New(e)
+	r.clone = clone.New(e)
+	r.accounts = account.New(e)
+	r.settings = settings.New(e, r.applyTheme)
 	r.stage = giode.Transition(giode.Raw(r.layoutPage), giode.Fade|giode.SlideUp, theme.Smooth, giode.EaseOut)
 	e.Nav.OnChange(r.navigated)
 	e.ConnectHost = func(host string) {
