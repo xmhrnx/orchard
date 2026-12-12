@@ -24,7 +24,7 @@ type StripBlobsCard struct {
 // NewStripBlobsCard creates the card. Create it once.
 func NewStripBlobsCard(c *rewriteContext) *StripBlobsCard {
 	s := &StripBlobsCard{ctx: c}
-	s.size = giode.Input.Select(components.FieldStyle().With(giode.Styles{Width: 140}), blobSizes...)
+	s.size = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: 140}), blobSizes...} />
 	s.size.SetSelected(2)
 	s.run = components.Button("Strip large files", "eraser", components.Destructive, s.confirm)
 	return s

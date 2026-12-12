@@ -32,7 +32,7 @@ func (v *View) row(r gitx.Remote) giode.Element {
 		       Padding: giode.SymmetricInset(14, 12), BorderRadius: theme.Radius, Background: theme.Raised,
 	       }}>
 		       <box style={giode.Styles{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.InfoSoft}}>
-			       {components.Glyph("globe", 16, theme.Info)}
+			       <components.Glyph props={"globe", 16, theme.Info} />
 		       </box>
 		       <stack style={giode.Styles{FlexGrow: 1, Gap: 4}}>
 			       <text props={r.Name} style={theme.Strong} />

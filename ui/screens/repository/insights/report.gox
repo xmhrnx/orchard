@@ -16,7 +16,7 @@ func (v *View) content() giode.Element {
 	for _, n := range v.data.Notes {
 		kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 10),
 			                    BorderRadius: theme.Radius, Background: theme.InfoSoft}}>
-			                    {components.Glyph("lock", 14, theme.Info)}
+			                    <components.Glyph props={"lock", 14, theme.Info} />
 			                    <text props={n} style={giode.Styles{FontSize: 12.5, Color: theme.Text}} />
 		                    </row>)
 	}

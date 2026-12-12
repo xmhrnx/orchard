@@ -1,0 +1,16 @@
+package release
+
+import (
+	"orchard/internal/gitx"
+	"orchard/ui/components"
+)
+
+func (d *CreateDialog) suggest(names []string) {
+	d.suggestions = nil
+	for _, tag := range gitx.SuggestTags(names) {
+		d.suggestions = append(d.suggestions, <components.Button props={"Use "+tag, "", components.Secondary, func() {
+			                                      d.tag.SetText(tag)
+			                                      d.tag.Focus()
+		                                      }} />)
+	}
+}

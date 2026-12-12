@@ -18,7 +18,7 @@ func (v *View) cards() []giode.Element {
 		for i, c := range d.Contributors {
 			rows[i] = rankRow{label: c.Name, value: components.Plural(c.Commits, "commit", "commits"), n: c.Commits}
 		}
-		cards = append(cards, RankingCard("Top contributors", "", rows, ""))
+		cards = append(cards, <RankingCard props={"Top contributors", "", rows, ""} />)
 	}
 	if d.Downloads.Counted {
 		var rows []rankRow
@@ -28,13 +28,13 @@ func (v *View) cards() []giode.Element {
 			}
 			rows = append(rows, rankRow{label: r.Name, value: components.Count(r.Total), n: r.Total})
 		}
-		cards = append(cards, RankingCard("Downloads by release", components.Count(d.Downloads.Total)+" in all", rows, "No release has files yet."))
+		cards = append(cards, <RankingCard props={"Downloads by release", components.Count(d.Downloads.Total)+" in all", rows, "No release has files yet."} />)
 		if len(d.Downloads.Files) > 0 {
 			var files []rankRow
 			for _, f := range d.Downloads.Files[:min(8, len(d.Downloads.Files))] {
 				files = append(files, rankRow{label: f.Name, value: components.Count(f.Total), n: f.Total})
 			}
-			cards = append(cards, RankingCard("Downloads by file", "Across releases", files, ""))
+			cards = append(cards, <RankingCard props={"Downloads by file", "Across releases", files, ""} />)
 		}
 	}
 	if t := d.Traffic; t != nil && t.HasViews {
@@ -42,18 +42,18 @@ func (v *View) cards() []giode.Element {
 		for i, r := range t.Referrers {
 			rows[i] = rankRow{label: r.Name, value: components.Count(r.Count) + " views · " + components.Plural(r.Uniques, "visitor", "visitors"), n: r.Count}
 		}
-		cards = append(cards, RankingCard("Referring sites · 14 days", "", rows, "No visits from other sites."))
+		cards = append(cards, <RankingCard props={"Referring sites · 14 days", "", rows, "No visits from other sites."} />)
 		rows = make([]rankRow, len(t.Paths))
 		for i, p := range t.Paths {
 			rows[i] = rankRow{label: p.Path, value: components.Count(p.Count) + " views · " + components.Plural(p.Uniques, "visitor", "visitors"), n: p.Count}
 		}
-		cards = append(cards, RankingCard("Repository pages · 14 days", "", rows, "No page views."))
+		cards = append(cards, <RankingCard props={"Repository pages · 14 days", "", rows, "No page views."} />)
 	}
 	if rows := weekdayRows(d.Activity); len(rows) > 0 {
-		cards = append(cards, RankingCard("Commits by weekday", "Last 52 weeks", rows, ""))
+		cards = append(cards, <RankingCard props={"Commits by weekday", "Last 52 weeks", rows, ""} />)
 	}
 	if d.Community != nil {
-		cards = append(cards, CommunityCard(d.Community))
+		cards = append(cards, <CommunityCard props={d.Community} />)
 	}
 	return cards
 }

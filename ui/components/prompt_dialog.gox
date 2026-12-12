@@ -24,7 +24,7 @@ type PromptDialog struct {
 // NewPromptDialog creates the dialog. Create it once.
 func NewPromptDialog() *PromptDialog {
 	d := &PromptDialog{}
-	d.field = giode.Input.Text("", FieldStyle()).Submit(func(string) { d.submit() })
+	d.field = <giode.Input.Text placeholder="" style={FieldStyle()} />.Submit(func(string) { d.submit() })
 	d.ok = Button("Save", "check", Primary, d.submit)
 	d.cancel = Button("Cancel", "", Secondary, func() { d.open = false })
 	d.dlg = giode.Dialog(&d.open, d.content, DialogPanel())

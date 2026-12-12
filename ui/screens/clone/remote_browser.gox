@@ -34,7 +34,7 @@ type RemoteBrowser struct {
 // NewRemoteBrowser creates the browser. Create it once.
 func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
 	b := &RemoteBrowser{env: e, jobs: jobs, sel: components.NewSelection()}
-	b.account = giode.Input.Select(components.FieldStyle().With(giode.Styles{Width: 280}), "No accounts").OnChange(func(int) { b.fetch() })
+	b.account = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: 280}), "No accounts"} />.OnChange(func(int) { b.fetch() })
 	b.search = components.NewSearchBox("Filter repositories")
 	b.dest = components.NewFolderField(e, "Clone into…")
 	b.load = components.Button("Refresh", "fetch", components.Secondary, b.fetch)
@@ -54,13 +54,13 @@ func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
 func (b *RemoteBrowser) body() giode.Element {
 	switch {
 	case len(b.env.WS.Accounts()) == 0:
-		return components.EmptyState("user", "No accounts yet", "Connect GitHub, GitLab, Gitea/Forgejo or Bitbucket to browse and clone your repositories in bulk.", b.connect)
+		return <components.EmptyState props={"user", "No accounts yet", "Connect GitHub, GitLab, Gitea/Forgejo or Bitbucket to browse and clone your repositories in bulk.", b.connect} />
 	case b.loading:
 		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       {giode.Spinner(giode.Styles{Width: 28, Height: 28, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	case len(b.shown) == 0:
-		return components.EmptyState("search", "No repositories", "Nothing matches on this account.", nil)
+		return <components.EmptyState props={"search", "No repositories", "Nothing matches on this account.", nil} />
 	}
 	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {b.list}
@@ -86,7 +86,7 @@ func (b *RemoteBrowser) Layout(gtx giode.Context) giode.Dimensions {
 					       {b.dest}
 				       </box>
 			       </row>
-			       {components.ListFrame(b.body())}
+			       <components.ListFrame props={b.body()} />
 		       </stack>
 		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
 			       {b.bulk}

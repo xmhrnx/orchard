@@ -76,7 +76,7 @@ func (c *ConsolePanel) Layout(gtx giode.Context) giode.Dimensions {
 	actions = append(actions, c.copy, c.hide)
 	return components.Frame(giode.Styles{Width: -1, Height: consoleHeight, Padding: giode.UniformInset(0), BorderRadius: 14, Background: theme.Sunken},
 		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 8)}}>
-			{components.Glyph("terminal", 15, theme.Primary)}
+			<components.Glyph props={"terminal", 15, theme.Primary} />
 			<box style={giode.Styles{FlexGrow: 1}}>
 				<row style={giode.Styles{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 					{...chips}

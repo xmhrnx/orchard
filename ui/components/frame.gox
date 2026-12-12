@@ -11,7 +11,7 @@ import (
 // that catches light at the top and fades towards the bottom, with a
 // soft drop shadow. st styles the inner surface (padding, gap, layout).
 func Frame(st giode.Styles, kids ...giode.Element) giode.Element {
-	return frameBox(st, false, kids)
+	return <frameBox props={st, false, kids} />
 }
 
 // frameBox builds a frame; fillInner makes the surface fill the frame

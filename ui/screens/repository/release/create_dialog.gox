@@ -41,17 +41,17 @@ type CreateDialog struct {
 func NewCreateDialog(e *env.Env, created func(forge.Account, string, forge.Release)) *CreateDialog {
 	d := &CreateDialog{env: e, onCreated: created}
 	mono := components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono})
-	d.tag = giode.Input.Text("v1.2.0", mono)
-	d.target = giode.Input.Text("main", mono)
-	d.name = giode.Input.Text("same as the tag", components.FieldStyle())
-	d.notes = giode.Input.Text("What's new, in Markdown", components.FieldStyle()).Lines(5, 12)
+	d.tag = <giode.Input.Text placeholder="v1.2.0" style={mono} />
+	d.target = <giode.Input.Text placeholder="main" style={mono} />
+	d.name = <giode.Input.Text placeholder="same as the tag" style={components.FieldStyle()} />
+	d.notes = <giode.Input.Text placeholder="What's new, in Markdown" style={components.FieldStyle()} />.Lines(5, 12)
 	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
-	d.draft = giode.Input.Checkbox("Save as draft", box)
-	d.prerelease = giode.Input.Checkbox("Pre-release", box)
-	d.generate = giode.Input.Checkbox("Generate notes from merged pull requests", box)
+	d.draft = <giode.Input.Checkbox props={"Save as draft", box} />
+	d.prerelease = <giode.Input.Checkbox props={"Pre-release", box} />
+	d.generate = <giode.Input.Checkbox props={"Generate notes from merged pull requests", box} />
 	d.create = components.Button("Publish release", "release", components.Primary, d.submit)
 	d.cancel = components.Button("Cancel", "", components.Secondary, d.Close)
-	d.form = giode.Scroll(d.fields).FitContent(true)
+	d.form = <giode.Scroll props={d.fields} />.FitContent(true)
 	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
 	return d
 }
@@ -64,7 +64,7 @@ func (d *CreateDialog) content() giode.Element {
 	}
 	return <stack style={giode.Styles{Gap: 16, Width: 560}}>
 		       <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter}}>
-			       {components.Glyph("release", 20, theme.Primary)}
+			       <components.Glyph props={"release", 20, theme.Primary} />
 			       <text props={"New release"} style={theme.Heading} />
 		       </row>
 		       <box style={giode.Styles{Width: -1, MaxHeight: 520}}>

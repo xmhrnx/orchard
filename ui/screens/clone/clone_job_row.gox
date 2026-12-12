@@ -22,7 +22,7 @@ func (c *CloneJobs) row(j *cloneJob) giode.Element {
 	}
 	kids := []giode.Element{
 		<row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			{components.Glyph(icon, 16, tint)}
+			<components.Glyph props={icon, 16, tint} />
 			<box style={giode.Styles{FlexGrow: 1}}>
 				<text props={j.name} style={theme.Ellipsis(theme.Strong)} />
 			</box>

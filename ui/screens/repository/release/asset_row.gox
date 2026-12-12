@@ -29,7 +29,7 @@ func (p *ReleasePanel) asset(a forge.ReleaseAsset) giode.Element {
 				       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 				       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
 			       }}>
-				       {components.Glyph("download", 15, theme.Primary)}
+				       <components.Glyph props={"download", 15, theme.Primary} />
 				       <box style={giode.Styles{FlexGrow: 1}}>
 					       <text props={a.Name} style={theme.Ellipsis(theme.Body)} />
 				       </box>

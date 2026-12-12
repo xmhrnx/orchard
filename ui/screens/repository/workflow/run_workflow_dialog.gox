@@ -36,8 +36,8 @@ type RunWorkflowDialog struct {
 // workflow was started. Create it once.
 func NewRunWorkflowDialog(e *env.Env, started func()) *RunWorkflowDialog {
 	d := &RunWorkflowDialog{env: e, onStarted: started}
-	d.pick = giode.Input.Select(components.FieldStyle().With(giode.Styles{Width: -1}), "Loading…")
-	d.ref = giode.Input.Text("main", components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono})).Submit(func(string) { d.submit() })
+	d.pick = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: -1}), "Loading…"} />
+	d.ref = <giode.Input.Text placeholder="main" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono})} />.Submit(func(string) { d.submit() })
 	d.start = components.Button("Run", "play", components.Primary, d.submit)
 	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })
 	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())

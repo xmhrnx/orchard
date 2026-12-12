@@ -17,7 +17,7 @@ func (v *View) status() giode.Element {
 	case v.checking:
 		return <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
 			       <text props={text} style={theme.Caption} />
-			       {giode.Spinner(giode.Styles{Width: 12, Height: 12, Color: theme.Muted})}
+			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Muted}} />
 			       <text props={"checking origin…"} style={theme.Caption} />
 		       </row>
 	case v.remoteErr != nil:

@@ -35,7 +35,7 @@ func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 	if errors.Is(c.err, coffer.ErrUnpaired) && !c.changing {
 		subtitle = "Connect Coffer"
 	}
-	icon := giode.Element(components.Glyph("lock", 22, theme.Faint))
+	icon := giode.Element(<components.Glyph props={"lock", 22, theme.Faint} />)
 	if mark != nil {
 		icon = <image props={mark} style={{Width: 36, Height: 36}} />
 	}
@@ -49,6 +49,6 @@ func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 			       <text props={"Coffer"} style={theme.Tinted(theme.Body, fg).With(giode.Styles{FontWeight: giode.FontWeightSemiBold})} />
 			       <text props={subtitle} style={theme.Tinted(theme.Caption, statusColor)} />
 		       </stack>
-		       {components.Glyph("chevron-right", 13, theme.Faint)}
+		       <components.Glyph props={"chevron-right", 13, theme.Faint} />
 	       </row>
 }

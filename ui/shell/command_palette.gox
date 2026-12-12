@@ -67,7 +67,7 @@ func (c *CommandPalette) content() giode.Element {
 	}
 	rows := []giode.Element{
 		<row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 2), Wrap: giode.WrapNoWrap}}>
-			{components.Glyph("command", 18, theme.Primary)}
+			<components.Glyph props={"command", 18, theme.Primary} />
 			<box style={giode.Styles{FlexGrow: 1}}>
 				{c.field}
 			</box>

@@ -25,12 +25,12 @@ func New(e *env.Env) *Screen {
 	s := &Screen{env: e, jobs: NewCloneJobs(e)}
 	s.form = NewCloneForm(e, s.jobs)
 	s.browser = NewRemoteBrowser(e, s.jobs)
-	s.mode = giode.Input.Segmented("From a URL", "From an account").OnChange(func(i int) {
+	s.mode = <giode.Input.Segmented props={"From a URL", "From an account"} />.OnChange(func(i int) {
 		if i == 1 {
 			s.browser.Prefill()
 		}
 	})
-	s.mode.Icons(components.Glyph("link", 14, ""), components.Glyph("user", 14, ""))
+	s.mode.Icons(<components.Glyph props={"link", 14, ""} />, <components.Glyph props={"user", 14, ""} />)
 	s.scroll = giode.Scroll(func() giode.Element {
 		return <stack style={giode.Styles{Width: -1, Gap: 18}}>
 			       {s.form}

@@ -61,8 +61,8 @@ type View struct {
 func New(e *env.Env) *View {
 	v := &View{env: e, sel: components.NewSelection(), confirm: components.NewConfirmDialog()}
 	v.search = components.NewSearchBox("Filter by title, workflow, branch or author")
-	v.filter = giode.Input.Segmented("All", "Active", "Failed", "Succeeded")
-	v.selectAll = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	v.filter = <giode.Input.Segmented props={"All", "Active", "Failed", "Succeeded"} />
+	v.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { v.sel.SetAll(v.shownIDs(), on) })
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
@@ -97,15 +97,15 @@ func (v *View) body() giode.Element {
 		return components.EmptyState("workflow", "CI not available here",
 			v.account.Kind.Title()+"'s CI isn't supported yet. GitHub Actions, GitLab pipelines and Bitbucket Pipelines are.", nil)
 	case v.loadErr != nil:
-		return components.EmptyState("alert", "Couldn't load workflow runs", v.loadErr.Error(), v.retry)
+		return <components.EmptyState props={"alert", "Couldn't load workflow runs", v.loadErr.Error(), v.retry} />
 	case v.loading && len(v.data.runs) == 0:
 		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       {giode.Spinner(giode.Styles{Width: 28, Height: 28, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	case len(v.data.runs) == 0:
-		return components.EmptyState("workflow", "No runs yet", "Push a commit or start a workflow by hand to see it here.", nil)
+		return <components.EmptyState props={"workflow", "No runs yet", "Push a commit or start a workflow by hand to see it here.", nil} />
 	case len(v.shown) == 0:
-		return components.EmptyState("filter", "Nothing matches", "Try another filter.", nil)
+		return <components.EmptyState props={"filter", "Nothing matches", "Try another filter.", nil} />
 	}
 	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {v.list}
@@ -140,7 +140,7 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
 				       {...head}
 			       </row>
-			       {components.ListFrame(v.body())}
+			       <components.ListFrame props={v.body()} />
 		       </stack>
 		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
 			       {v.bulk}

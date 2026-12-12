@@ -60,13 +60,13 @@ func New(e *env.Env) *Screen {
 			current = i
 		}
 	}
-	s.groupBy = giode.Input.Select(components.FieldStyle().With(giode.Styles{Width: 190}), labels...).OnChange(func(i int) {
+	s.groupBy = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: 190}), labels...} />.OnChange(func(i int) {
 		e.Fail("Saving settings", e.WS.UpdateSettings(func(st *store.Settings) { st.GroupBy = string(groupByOptions[i].by) }))
 	})
 	s.groupBy.SetSelected(current)
 	s.search = components.NewSearchBox("Filter by name, path, branch or group")
-	s.filter = giode.Input.Segmented(repoFilterNames...)
-	s.selectAll = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	s.filter = <giode.Input.Segmented props={repoFilterNames...} />
+	s.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { s.sel.SetAll(s.visibleIDs(), on) })
 	s.scan = NewScanDialog(e)
 	s.prompt = components.NewPromptDialog()
@@ -108,7 +108,7 @@ func (s *Screen) body() giode.Element {
 		                      {s.list}
 	                      </box>)
 	if len(s.rows) == 0 {
-		list = components.EmptyState("filter", "Nothing matches", "Try another filter or search.", nil)
+		list = <components.EmptyState props={"filter", "Nothing matches", "Try another filter or search.", nil} />
 	}
 	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 18}}>
 		       {s.toolbar()}

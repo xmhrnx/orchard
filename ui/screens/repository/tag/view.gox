@@ -43,7 +43,7 @@ type View struct {
 func New(e *env.Env) *View {
 	v := &View{env: e, sel: components.NewSelection()}
 	v.search = components.NewSearchBox("Filter tags, e.g. v1. or -rc")
-	v.selectAll = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	v.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { v.sel.SetAll(v.shownNames(), on) })
 	v.prompt = components.NewPromptDialog()
 	v.confirm = components.NewConfirmDialog()
@@ -80,7 +80,7 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 		                      {v.list}
 	                      </box>)
 	if len(v.shown) == 0 {
-		list = components.EmptyState("tag", "No tags", "Not here and not on origin. Tag a release to mark it in history.", nil)
+		list = <components.EmptyState props={"tag", "No tags", "Not here and not on origin. Tag a release to mark it in history.", nil} />
 	}
 	actions := []giode.Element{<box style={giode.Styles{FlexGrow: 1}}>
 		                           {v.status()}
@@ -97,7 +97,7 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
 				       {...head}
 			       </row>
-			       {components.ListFrame(list)}
+			       <components.ListFrame props={list} />
 		       </stack>
 		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
 			       {v.bulk}

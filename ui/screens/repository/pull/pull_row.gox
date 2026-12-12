@@ -17,10 +17,10 @@ func (v *View) row(p forge.PullRequest) giode.Element {
 			<text props={p.Title} style={theme.Ellipsis(theme.Strong)} />,
 		}
 		if p.Draft {
-			title = append(title, components.Pill("", "draft", theme.Muted, theme.Hover))
+			title = append(title, <components.Pill props={"", "draft", theme.Muted, theme.Hover} />)
 		}
 		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {components.Glyph("pull-request", 16, theme.Primary)}
+			       <components.Glyph props={"pull-request", 16, theme.Primary} />
 			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
 				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 					       {...title}

@@ -101,7 +101,7 @@ func (s *Screen) layoutView(gtx giode.Context) giode.Dimensions {
 // Layout draws the page.
 func (s *Screen) Layout(gtx giode.Context) giode.Dimensions {
 	if s.env.WS.Repo(s.id) == nil {
-		return components.EmptyState("repo", "Repository not found", "It may have been removed from your orchard.", nil).Layout(gtx)
+		return <components.EmptyState props={"repo", "Repository not found", "It may have been removed from your orchard.", nil} />.Layout(gtx)
 	}
 	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 18, Padding: giode.Inset{Top: 22, Left: 28, Right: 28, Bottom: 20}}}>
 		       {s.header}

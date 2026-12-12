@@ -25,7 +25,7 @@ func (c *CommandPalette) row(i int) giode.Element {
 				       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 				       Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
 			       }}>
-				       {components.Glyph(cur.Icon, 16, fg)}
+				       <components.Glyph props={cur.Icon, 16, fg} />
 				       <box style={giode.Styles{FlexGrow: 1}}>
 					       <text props={cur.Title} style={theme.Ellipsis(theme.Body)} />
 				       </box>

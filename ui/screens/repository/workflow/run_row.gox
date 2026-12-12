@@ -24,7 +24,7 @@ func (v *View) row(r forge.WorkflowRun) giode.Element {
 			title = r.Workflow
 		}
 		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {components.RunBadge(r.State)}
+			       <components.RunBadge props={r.State} />
 			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
 				       <text props={title} style={theme.Ellipsis(theme.Strong)} />
 				       <text props={strings.Join(meta, " · ")} style={theme.Ellipsis(theme.Caption)} />

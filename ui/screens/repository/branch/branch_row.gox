@@ -14,7 +14,7 @@ func (v *View) row(b gitx.Branch) giode.Element {
 	return components.SelectRow("branch-row", branchKey(b), v.sel, func() giode.Element {
 		name := []giode.Element{}
 		if b.Current {
-			name = append(name, components.Pill("check", "current", theme.OnPrimary, theme.Primary))
+			name = append(name, <components.Pill props={"check", "current", theme.OnPrimary, theme.Primary} />)
 		}
 		icon, tint := "branch", theme.Primary
 		if b.Remote {
@@ -22,12 +22,12 @@ func (v *View) row(b gitx.Branch) giode.Element {
 		}
 		nameStyle := theme.Ellipsis(theme.Tinted(theme.Code, theme.Text))
 		nameStyle.MaxWidth = 300
-		name = append(name, components.Glyph(icon, 14, tint), <text props={b.Name} style={nameStyle} />)
+		name = append(name, <components.Glyph props={icon, 14, tint} />, <text props={b.Name} style={nameStyle} />)
 		if b.Upstream != "" {
-			name = append(name, components.Pill("link", upstreamLabel(b), theme.Muted, theme.Hover))
+			name = append(name, <components.Pill props={"link", upstreamLabel(b), theme.Muted, theme.Hover} />)
 		}
 		if b.Track != "" {
-			name = append(name, components.Pill("", strings.Trim(b.Track, "[]"), theme.Accent, theme.AccentSoft))
+			name = append(name, <components.Pill props={"", strings.Trim(b.Track, "[]"), theme.Accent, theme.AccentSoft} />)
 		}
 		return <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: 480}}>

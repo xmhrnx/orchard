@@ -14,7 +14,7 @@ func RunBadge(s forge.RunState) giode.Element {
 	switch s {
 	case forge.RunRunning:
 		return <box style={giode.Styles{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: theme.InfoSoft}}>
-			       {giode.Spinner(giode.Styles{Width: 16, Height: 16, Color: theme.Info})}
+			       <giode.Spinner style={{Width: 16, Height: 16, Color: theme.Info}} />
 		       </box>
 	case forge.RunQueued:
 		icon, fg = "history", theme.Muted

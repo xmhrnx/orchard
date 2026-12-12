@@ -33,7 +33,7 @@ func New(e *env.Env) *View {
 	v.strip = NewStripBlobsCard(c)
 	v.squash = NewSquashCard(c)
 	v.publish = NewPublishCard(c)
-	v.scroll = giode.Scroll(v.cards, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
+	v.scroll = <giode.Scroll props={v.cards, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	return v
 }
 

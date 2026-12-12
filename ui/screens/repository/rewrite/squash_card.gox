@@ -27,8 +27,8 @@ type SquashCard struct {
 // NewSquashCard creates the card. Create it once.
 func NewSquashCard(c *rewriteContext) *SquashCard {
 	s := &SquashCard{ctx: c, prompt: components.NewPromptDialog()}
-	s.count = giode.Input.Number(2).Range(2, 200).Step(1).Decimals(0)
-	s.message = giode.Input.Text("Message for the combined commit", components.FieldStyle())
+	s.count = <giode.Input.Number props={2} />.Range(2, 200).Step(1).Decimals(0)
+	s.message = <giode.Input.Text placeholder="Message for the combined commit" style={components.FieldStyle()} />
 	s.squash = components.Button("Squash", "merge", components.Destructive, s.confirmSquash)
 	s.reword = components.Button("Reword last commit", "settings", components.Secondary, s.rewordHead)
 	s.undo = components.Button("Undo last commit", "undo", components.Secondary, s.confirmUndo)

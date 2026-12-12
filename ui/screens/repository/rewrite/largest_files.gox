@@ -10,7 +10,7 @@ import (
 func (p *PurgePathsCard) largestList() giode.Element {
 	if p.finding {
 		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
-			       {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 			       <text props={"Weighing every file ever committed…"} style={theme.Caption} />
 		       </row>
 	}

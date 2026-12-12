@@ -9,7 +9,7 @@ import (
 
 func (v *View) diffPane() giode.Element {
 	if v.selected == nil {
-		return components.EmptyState("eye", "Pick a file", "Select a changed file to see exactly what changed. Double-click to stage or unstage it.", nil)
+		return <components.EmptyState props={"eye", "Pick a file", "Select a changed file to see exactly what changed. Double-click to stage or unstage it.", nil} />
 	}
 	c := v.selected.change
 	buttons := []giode.Element{v.stageOne, v.discardOne}

@@ -46,7 +46,7 @@ type View struct {
 func New(e *env.Env) *View {
 	v := &View{env: e, sel: components.NewSelection(), confirm: components.NewConfirmDialog()}
 	v.search = components.NewSearchBox("Filter by tag or title")
-	v.selectAll = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	v.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { v.sel.SetAll(v.shownIDs(), on) })
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
@@ -87,17 +87,17 @@ func (v *View) body() giode.Element {
 		return components.EmptyState("release", "Connect "+host,
 			"Releases live on the hosting service. Connect an account for "+host+" to publish and tidy them here.", v.connect)
 	case !v.supported:
-		return components.EmptyState("release", "No releases here", v.account.Kind.Title()+" doesn't have releases. Tags still work from the Tags tab.", nil)
+		return <components.EmptyState props={"release", "No releases here", v.account.Kind.Title()+" doesn't have releases. Tags still work from the Tags tab.", nil} />
 	case v.loadErr != nil:
-		return components.EmptyState("alert", "Couldn't load releases", v.loadErr.Error(), v.retry)
+		return <components.EmptyState props={"alert", "Couldn't load releases", v.loadErr.Error(), v.retry} />
 	case v.loading && len(v.data.releases) == 0:
 		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       {giode.Spinner(giode.Styles{Width: 28, Height: 28, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	case len(v.data.releases) == 0:
-		return components.EmptyState("release", "No releases yet", "Publish the first one to give people something to download.", v.create)
+		return <components.EmptyState props={"release", "No releases yet", "Publish the first one to give people something to download.", v.create} />
 	case len(v.shown) == 0:
-		return components.EmptyState("filter", "Nothing matches", "Try another filter.", nil)
+		return <components.EmptyState props={"filter", "Nothing matches", "Try another filter.", nil} />
 	}
 	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {v.list}
@@ -123,7 +123,7 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 			                       <text props={v.slug} style={theme.CodeDim} />
 		                       </box>}
 	}
-	content := []giode.Element{components.FilledFrame(giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}, v.body())}
+	content := []giode.Element{<components.FilledFrame props={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}, v.body()} />}
 	if v.opened != "" {
 		content = append(content, v.panel)
 	}

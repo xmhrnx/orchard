@@ -12,7 +12,7 @@ import (
 func RewriteCard(icon, title, about string, needsFilterRepo bool, body ...giode.Element) giode.Element {
 	head := []giode.Element{
 		<box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 11, Background: theme.DangerSoft}}>
-			{components.Glyph(icon, 18, theme.Danger)}
+			<components.Glyph props={icon, 18, theme.Danger} />
 		</box>,
 		<stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
 			<text props={title} style={theme.Heading} />
@@ -20,7 +20,7 @@ func RewriteCard(icon, title, about string, needsFilterRepo bool, body ...giode.
 		</stack>,
 	}
 	if needsFilterRepo {
-		head = append(head, components.Pill("sparkle", "git-filter-repo", theme.Info, theme.InfoSoft))
+		head = append(head, <components.Pill props={"sparkle", "git-filter-repo", theme.Info, theme.InfoSoft} />)
 	}
 	kids := append([]giode.Element{<row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 		                               {...head}

@@ -43,7 +43,7 @@ func RepoCardFor(r *core.RepoState, sel *Selection, act *RepoActions) *RepoCard 
 
 func newRepoCard(id string, sel *Selection, act *RepoActions) *RepoCard {
 	c := &RepoCard{sel: sel}
-	c.box = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	c.box = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { sel.Set(id, on) })
 	c.pull = NewIconAction("pull", "Pull", func() { act.Pull(id) })
 	c.menu = giode.Menu().
@@ -80,7 +80,7 @@ func (c *RepoCard) content(s giode.PressState) giode.Element {
 		name = append(name, Glyph("pin", 12, theme.Accent))
 	}
 	if r.Group != "" {
-		name = append(name, Pill("", r.Group, theme.Muted, theme.Hover))
+		name = append(name, <Pill props={"", r.Group, theme.Muted, theme.Hover} />)
 	}
 	return <row style={giode.Styles{
 		       Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,

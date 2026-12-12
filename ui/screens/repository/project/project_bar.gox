@@ -123,9 +123,9 @@ func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
 		}
 		kids = append(kids, b.nodeBtn, b.node)
 	}
-	badge := components.Pill("", p.Kind.Title(), theme.Muted, theme.Hover)
+	badge := <components.Pill props={"", p.Kind.Title(), theme.Muted, theme.Hover} />
 	if p.Kind == project.Node {
-		badge = components.Pill("", p.Manager, theme.Muted, theme.Hover)
+		badge = <components.Pill props={"", p.Manager, theme.Muted, theme.Hover} />
 	}
 	return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       {...append([]giode.Element{badge}, kids...)}

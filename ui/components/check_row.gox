@@ -27,7 +27,7 @@ func SelectRow(scope, key string, sel *Selection, content func() giode.Element) 
 
 func newCheckRow(key string, sel *Selection) *CheckRow {
 	r := &CheckRow{key: key, sel: sel}
-	r.box = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+	r.box = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 		OnChange(func(on bool) { r.sel.Set(r.key, on) })
 	r.press = giode.Pressable(func(s giode.PressState) giode.Element {
 		bg := giode.Color("transparent")

@@ -107,7 +107,7 @@ func (p *CommitPanel) Layout(gtx giode.Context) giode.Dimensions {
 	switch {
 	case p.loading:
 		diff = <box style={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter}}>
-			       {giode.Spinner(giode.Styles{Width: 22, Height: 22, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 22, Height: 22, Color: theme.Primary}} />
 		       </box>
 	case p.diff.Empty():
 		note := "No file changes in this commit"

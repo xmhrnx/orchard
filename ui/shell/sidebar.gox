@@ -35,7 +35,7 @@ func NewSidebar(e *env.Env, openPalette, toggleTheme func(), coffer func() giode
 		components.NewNavItem("user", "Accounts", page(env.PageAccounts), func() int { return len(e.WS.Accounts()) }, func() { e.Nav.Open(env.PageAccounts) }),
 		components.NewNavItem("settings", "Settings", page(env.PageSettings), nil, func() { e.Nav.Open(env.PageSettings) }),
 	}
-	s.scroll = giode.Scroll(s.pinned, giode.Styles{ScrollBar: giode.ScrollBar{Hidden: true}})
+	s.scroll = <giode.Scroll props={s.pinned, giode.Styles{ScrollBar: giode.ScrollBar{Hidden: true}}} />
 	return s
 }
 

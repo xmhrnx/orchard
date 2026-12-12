@@ -52,7 +52,7 @@ func NewRepoHeader(e *env.Env, repoID func() string, project *project.ProjectBar
 		}
 		return <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <text props={components.ShortPath(h.repo().Path)} style={st} />
-			       {components.Glyph("copy", 12, st.Color)}
+			       <components.Glyph props={"copy", 12, st.Color} />
 		       </row>
 	}).Label("Copy path").OnClick(func(giode.ClickEvent) { e.Copy("Path", h.repo().Path) })
 	return h
@@ -78,13 +78,13 @@ func (h *RepoHeader) Layout(gtx giode.Context) giode.Dimensions {
 	return <row style={giode.Styles{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       {h.back}
 		       <box style={giode.Styles{Padding: giode.UniformInset(11), BorderRadius: 14, BackgroundGradient: giode.Linear(135, theme.PrimarySoft, theme.AccentSoft)}}>
-			       {components.Glyph("repo", 22, theme.Primary)}
+			       <components.Glyph props={"repo", 22, theme.Primary} />
 		       </box>
 		       <stack style={giode.Styles{FlexGrow: 1, Gap: 6, MinWidth: 160}}>
 			       <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 				       <text props={r.Name} style={theme.Ellipsis(theme.Display)} />
-				       {components.BranchLabel(r.Status)}
-				       {components.RepoStatus(r)}
+				       <components.BranchLabel props={r.Status} />
+				       <components.RepoStatus props={r} />
 			       </row>
 			       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 				       {h.path}

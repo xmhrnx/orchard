@@ -15,9 +15,9 @@ func (b *ProjectBar) runButton(btn *giode.ButtonElement, kind, label string) gio
 		if label != "Run" {
 			stop = "Stop " + strings.ToLower(label)
 		}
-		btn.Label(stop).Icon(components.Glyph("stop", 15, ""))
+		btn.Label(stop).Icon(<components.Glyph props={"stop", 15, ""} />)
 	} else {
-		btn.Label(label).Icon(components.Glyph("play", 15, ""))
+		btn.Label(label).Icon(<components.Glyph props={"play", 15, ""} />)
 	}
 	return btn
 }

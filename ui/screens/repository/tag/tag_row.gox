@@ -17,7 +17,7 @@ func (v *View) row(t tagEntry) giode.Element {
 		}
 		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <box style={giode.Styles{Width: 180}}>
-				       {components.Pill("tag", t.Name, theme.Accent, theme.AccentSoft)}
+				       <components.Pill props={"tag", t.Name, theme.Accent, theme.AccentSoft} />
 			       </box>
 			       <text props={t.Hash[:min(7, len(t.Hash))]} style={theme.CodeDim} />
 			       <box style={giode.Styles{FlexGrow: 1}}>

@@ -14,7 +14,7 @@ func (v *View) fileRow(c gitx.FileChange, staged bool) giode.Element {
 	return giode.Keyed("change-row", key, func() *giode.PressableElement {
 		return giode.Pressable(func(s giode.PressState) giode.Element {
 			on := v.selected != nil && v.selected.staged == staged && v.selected.change.Path == c.Path
-			return components.ChangeRow(c, on, s.Hovered)
+			return <components.ChangeRow props={c, on, s.Hovered} />
 		}).Label(c.Path).OnClick(func(giode.ClickEvent) { v.show(c, staged) }).
 			OnDoubleClick(func(giode.ClickEvent) {
 				if staged {

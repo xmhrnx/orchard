@@ -30,7 +30,7 @@ type TabStrip struct {
 // NewTabStrip creates the tabs. Create it once.
 func NewTabStrip(onChange func(int), tabs ...Tab) *TabStrip {
 	t := &TabStrip{tabs: tabs, onChange: onChange}
-	t.track = giode.Scroll(t.row, giode.Styles{ScrollBar: giode.ScrollBar{Hidden: true}}).Axis(giode.Horizontal)
+	t.track = <giode.Scroll props={t.row, giode.Styles{ScrollBar: giode.ScrollBar{Hidden: true}}} />.Axis(giode.Horizontal)
 	for i := range tabs {
 		t.items = append(t.items, giode.Pressable(func(s giode.PressState) giode.Element {
 			return t.tab(i, s)

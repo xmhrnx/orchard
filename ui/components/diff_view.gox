@@ -16,12 +16,10 @@ type DiffView struct {
 // NewDiffView creates an empty diff view. Create it once.
 func NewDiffView() *DiffView {
 	d := &DiffView{}
-	d.list = giode.LazyList(
-		func() int { return len(d.lines) },
-		func(i int) any { return i },
-		func(i int) giode.Element { return diffLine(d.lines[i]) },
-		giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}},
-	).Version(func(i int) any { return d.lines[i] })
+	d.list = <giode.LazyList props={func() int { return len(d.lines) },
+		         func(i int) any { return i },
+		         func(i int) giode.Element { return diffLine(d.lines[i]) },
+		         giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />.Version(func(i int) any { return d.lines[i] })
 	return d
 }
 

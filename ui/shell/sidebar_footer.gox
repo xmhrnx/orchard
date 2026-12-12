@@ -16,7 +16,7 @@ func (s *Sidebar) footer() giode.Element {
 	          </row>
 	if busy > 0 {
 		status = <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
-			         {giode.Spinner(giode.Styles{Width: 12, Height: 12, Color: theme.Primary})}
+			         <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
 			         <text props={fmt.Sprintf("Working on %d…", busy)} style={giode.Styles{FontSize: 12, Color: theme.Primary}} />
 		         </row>
 	}

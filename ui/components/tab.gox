@@ -24,7 +24,7 @@ func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
 	}
 	if tab.Count != nil {
 		if n := tab.Count(); n > 0 {
-			kids = append(kids, Pill("", strconv.Itoa(n), theme.Primary, theme.PrimarySoft))
+			kids = append(kids, <Pill props={"", strconv.Itoa(n), theme.Primary, theme.PrimarySoft} />)
 		}
 	}
 	underline := giode.Color("transparent")

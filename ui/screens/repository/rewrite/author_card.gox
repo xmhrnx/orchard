@@ -24,9 +24,9 @@ type AuthorCard struct {
 // NewAuthorCard creates the card. Create it once.
 func NewAuthorCard(c *rewriteContext) *AuthorCard {
 	a := &AuthorCard{ctx: c}
-	a.oldEmail = giode.Input.Text("old@company.com", components.FieldStyle()).Keyboard(giode.KeyboardEmail)
-	a.newName = giode.Input.Text("Your Name", components.FieldStyle())
-	a.newEmail = giode.Input.Text("you@example.com", components.FieldStyle()).Keyboard(giode.KeyboardEmail)
+	a.oldEmail = <giode.Input.Text placeholder="old@company.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardEmail)
+	a.newName = <giode.Input.Text placeholder="Your Name" style={components.FieldStyle()} />
+	a.newEmail = <giode.Input.Text placeholder="you@example.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardEmail)
 	a.run = components.Button("Rewrite identity", "user", components.Destructive, a.confirm)
 	return a
 }

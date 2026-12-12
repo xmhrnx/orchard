@@ -17,7 +17,7 @@ func (p *CommitPanel) meta() giode.Element {
 	}
 	line := func(icon, text string) giode.Element {
 		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {components.Glyph(icon, 13, theme.Muted)}
+			       <components.Glyph props={icon, 13, theme.Muted} />
 			       <text props={text} style={theme.Ellipsis(theme.Caption)} />
 		       </row>
 	}
@@ -25,7 +25,7 @@ func (p *CommitPanel) meta() giode.Element {
 		       {line("user", c.Author+" <"+c.Email+">")}
 		       {line("history", c.When.Format("Mon 2 Jan 2006, 15:04")+" · "+components.Ago(c.When))}
 		       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {components.Glyph("commit", 13, theme.Muted)}
+			       <components.Glyph props={"commit", 13, theme.Muted} />
 			       <text props={c.Hash} style={theme.Ellipsis(theme.CodeDim)} />
 			       {p.copyHash}
 		       </row>

@@ -36,11 +36,11 @@ func NewAccountDialog(e *env.Env) *AccountDialog {
 	for i, k := range forge.Kinds {
 		labels[i] = k.Title()
 	}
-	d.kind = giode.Input.Segmented(labels...).OnChange(func(i int) { d.host.SetText(forge.DefaultHost(forge.Kinds[i])) })
+	d.kind = <giode.Input.Segmented props={labels...} />.OnChange(func(i int) { d.host.SetText(forge.DefaultHost(forge.Kinds[i])) })
 	d.kind.Styles(giode.Styles{Width: -1})
-	d.host = giode.Input.Text("github.com", components.FieldStyle()).Keyboard(giode.KeyboardURL)
-	d.username = giode.Input.Text("optional for GitHub, GitLab and Gitea", components.FieldStyle())
-	d.token = giode.Input.Text("paste the token", components.FieldStyle()).Password(true).Submit(func(string) { d.submit() })
+	d.host = <giode.Input.Text placeholder="github.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardURL)
+	d.username = <giode.Input.Text placeholder="optional for GitHub, GitLab and Gitea" style={components.FieldStyle()} />
+	d.token = <giode.Input.Text placeholder="paste the token" style={components.FieldStyle()} />.Password(true).Submit(func(string) { d.submit() })
 	d.getToken = components.Button("Create a token", "external", components.Quiet, func() { e.OpenURL(tokenURL(d.selected(), d.host.Text())) })
 	d.connect = components.Button("Connect", "check", components.Primary, d.submit)
 	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })

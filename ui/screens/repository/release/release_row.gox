@@ -26,11 +26,11 @@ func (v *View) row(r forge.Release) giode.Element {
 		badges := []giode.Element{<text props={releaseTitle(r)} style={theme.Ellipsis(theme.Strong)} />}
 		switch {
 		case r.Latest:
-			badges = append(badges, components.Pill("star", "latest", theme.OnPrimary, theme.Primary))
+			badges = append(badges, <components.Pill props={"star", "latest", theme.OnPrimary, theme.Primary} />)
 		case r.Draft:
-			badges = append(badges, components.Pill("", "draft", theme.Muted, theme.Hover))
+			badges = append(badges, <components.Pill props={"", "draft", theme.Muted, theme.Hover} />)
 		case r.Prerelease:
-			badges = append(badges, components.Pill("", "pre-release", theme.Warning, theme.AccentSoft))
+			badges = append(badges, <components.Pill props={"", "pre-release", theme.Warning, theme.AccentSoft} />)
 		}
 		meta := []string{}
 		if r.Author != "" {
@@ -53,7 +53,7 @@ func (v *View) row(r forge.Release) giode.Element {
 		}
 		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
 			       <box style={giode.Styles{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
-				       {components.Glyph("release", 16, theme.Primary)}
+				       <components.Glyph props={"release", 16, theme.Primary} />
 			       </box>
 			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
 				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
@@ -61,7 +61,7 @@ func (v *View) row(r forge.Release) giode.Element {
 				       </row>
 				       <text props={strings.Join(meta, " · ")} style={theme.Ellipsis(theme.Caption)} />
 			       </stack>
-			       {components.Pill("tag", r.Tag, theme.Accent, theme.AccentSoft)}
+			       <components.Pill props={"tag", r.Tag, theme.Accent, theme.AccentSoft} />
 			       {show}
 		       </row>
 	})

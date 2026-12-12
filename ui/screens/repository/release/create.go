@@ -11,7 +11,6 @@ import (
 	"orchard/internal/core"
 	"orchard/internal/forge"
 	"orchard/internal/gitx"
-	"orchard/ui/components"
 )
 
 // Open shows an empty form for a hosted repository; target is the
@@ -53,16 +52,6 @@ func (d *CreateDialog) Open(acc forge.Account, slug, target, path string, hasOri
 func (d *CreateDialog) Close() {
 	d.open = false
 	d.request++
-}
-
-func (d *CreateDialog) suggest(names []string) {
-	d.suggestions = nil
-	for _, tag := range gitx.SuggestTags(names) {
-		d.suggestions = append(d.suggestions, components.Button("Use "+tag, "", components.Secondary, func() {
-			d.tag.SetText(tag)
-			d.tag.Focus()
-		}))
-	}
 }
 
 func (d *CreateDialog) submit() {

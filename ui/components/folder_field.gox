@@ -17,7 +17,7 @@ type FolderField struct {
 // NewFolderField creates the field. Create it once.
 func NewFolderField(e *env.Env, title string) *FolderField {
 	f := &FolderField{}
-	f.field = giode.Input.Text("Choose a folder", FieldStyle())
+	f.field = <giode.Input.Text placeholder="Choose a folder" style={FieldStyle()} />
 	f.browse = Button("Browse", "folder", Secondary, func() {
 		e.PickFolder(title, f.field.Text(), f.field.SetText)
 	})

@@ -27,7 +27,7 @@ type View struct {
 // New creates the view. Create it once.
 func New(e *env.Env) *View {
 	v := &View{env: e, prompt: components.NewPromptDialog(), confirm: components.NewConfirmDialog()}
-	v.list = giode.Scroll(v.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
+	v.list = <giode.Scroll props={v.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	v.save = components.Button("Stash changes", "stash", components.Primary, v.stash)
 	return v
 }
@@ -51,13 +51,13 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 		                      {v.list}
 	                      </box>)
 	if len(v.stashes) == 0 {
-		body = components.EmptyState("stash", "No stashes", "Stash shelves your uncommitted work so you can switch tasks with a clean tree.", nil)
+		body = <components.EmptyState props={"stash", "No stashes", "Stash shelves your uncommitted work so you can switch tasks with a clean tree.", nil} />
 	}
 	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
 		       <row style={giode.Styles{Width: -1, Justify: giode.JustifyEnd}}>
 			       {v.save}
 		       </row>
-		       {components.ListFrame(body)}
+		       <components.ListFrame props={body} />
 		       {v.prompt}
 		       {v.confirm}
 	       </stack>.Layout(gtx)

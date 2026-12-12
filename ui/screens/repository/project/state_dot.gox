@@ -11,11 +11,11 @@ import (
 func stateDot(s tasks.State) giode.Element {
 	switch s {
 	case tasks.Running:
-		return giode.Spinner(giode.Styles{Width: 11, Height: 11, Color: theme.Info})
+		return <giode.Spinner style={{Width: 11, Height: 11, Color: theme.Info}} />
 	case tasks.Succeeded:
-		return components.Glyph("check", 12, theme.Success)
+		return <components.Glyph props={"check", 12, theme.Success} />
 	case tasks.Failed:
-		return components.Glyph("x", 12, theme.Danger)
+		return <components.Glyph props={"x", 12, theme.Danger} />
 	}
-	return components.Glyph("stop", 12, theme.Muted)
+	return <components.Glyph props={"stop", 12, theme.Muted} />
 }

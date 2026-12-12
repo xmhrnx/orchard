@@ -31,7 +31,7 @@ type ScanDialog struct {
 // NewScanDialog creates the dialog. Create it once.
 func NewScanDialog(e *env.Env) *ScanDialog {
 	d := &ScanDialog{env: e, sel: components.NewSelection()}
-	d.list = giode.Scroll(d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, TrackColor: "transparent"}}).FitContent(true)
+	d.list = <giode.Scroll props={d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, TrackColor: "transparent"}}} />.FitContent(true)
 	d.add = components.Button("Add selected", "plus", components.Primary, d.addSelected)
 	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })
 	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
@@ -81,7 +81,7 @@ func (d *ScanDialog) content() giode.Element {
 	switch {
 	case d.scanning:
 		body = <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 24)}}>
-			       {giode.Spinner(giode.Styles{Width: 18, Height: 18, Color: theme.Primary})}
+			       <giode.Spinner style={{Width: 18, Height: 18, Color: theme.Primary}} />
 			       <text props={"Looking for repositories…"} style={theme.Caption} />
 		       </row>
 	case len(d.found) == 0:

@@ -39,7 +39,7 @@ func NewReleasePanel(e *env.Env, act ReleaseActions) *ReleasePanel {
 	p.open = components.NewIconAction("external", "Open in browser", func() { e.OpenURL(p.release.WebURL) })
 	p.publish = components.Button("Publish", "release", components.Primary, func() { act.Publish(p.release) })
 	p.remove = components.Button("Delete", "trash", components.Destructive, func() { act.Delete(p.release) })
-	p.body = giode.Scroll(p.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}})
+	p.body = <giode.Scroll props={p.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	return p
 }
 
@@ -71,7 +71,7 @@ func (p *ReleasePanel) Layout(gtx giode.Context) giode.Dimensions {
 	return components.Frame(giode.Styles{Width: 460, Height: -1, Gap: 12, Padding: giode.UniformInset(18)},
 		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Pill("tag", r.Tag, theme.Accent, theme.AccentSoft)}
+				<components.Pill props={"tag", r.Tag, theme.Accent, theme.AccentSoft} />
 			</box>
 			{p.open}
 			{p.close}

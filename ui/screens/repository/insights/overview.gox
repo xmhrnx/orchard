@@ -15,7 +15,7 @@ func OverviewFacts(o forge.Overview) giode.Element {
 	fact := func(icon, text string) {
 		if text != "" {
 			facts = append(facts, <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
-				                      {components.Glyph(icon, 13, theme.Muted)}
+				                      <components.Glyph props={icon, 13, theme.Muted} />
 				                      <text props={text} style={theme.Caption} />
 			                      </row>)
 		}
@@ -55,7 +55,7 @@ func OverviewFacts(o forge.Overview) giode.Element {
 	if len(o.Topics) > 0 {
 		pills := make([]giode.Element, len(o.Topics))
 		for i, t := range o.Topics {
-			pills[i] = components.Pill("", t, theme.Primary, theme.PrimarySoft)
+			pills[i] = <components.Pill props={"", t, theme.Primary, theme.PrimarySoft} />
 		}
 		kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 6}}>
 			                    {...pills}

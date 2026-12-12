@@ -40,7 +40,7 @@ func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string,
 		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{}}
 	for _, t := range project.Targets {
 		id, need := t.ID, t.Setup
-		p.boxes[id] = giode.Input.Checkbox("", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}).
+		p.boxes[id] = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
 			OnChange(func(on bool) { p.set(id, on) })
 		if t.Settable() {
 			p.fixes[id] = giode.Pressable(func(s giode.PressState) giode.Element {

@@ -10,28 +10,28 @@ import (
 func (v *View) tiles() giode.Element {
 	o, d := v.data.Overview, v.data
 	tiles := []giode.Element{
-		components.StatTile("star", "Stars", components.Count(o.Stars), ""),
-		components.StatTile("fork", "Forks", components.Count(o.Forks), ""),
+		<components.StatTile props={"star", "Stars", components.Count(o.Stars), ""} />,
+		<components.StatTile props={"fork", "Forks", components.Count(o.Forks), ""} />,
 	}
 	if o.HasWatchers {
-		tiles = append(tiles, components.StatTile("eye", "Watching", components.Count(o.Watchers), ""))
+		tiles = append(tiles, <components.StatTile props={"eye", "Watching", components.Count(o.Watchers), ""} />)
 	}
-	tiles = append(tiles, components.StatTile("issue", "Open issues", components.Count(o.OpenIssues), ""))
+	tiles = append(tiles, <components.StatTile props={"issue", "Open issues", components.Count(o.OpenIssues), ""} />)
 	if o.HasPulls {
-		tiles = append(tiles, components.StatTile("pull-request", "Open PRs", components.Count(o.OpenPulls), ""))
+		tiles = append(tiles, <components.StatTile props={"pull-request", "Open PRs", components.Count(o.OpenPulls), ""} />)
 	}
 	if d.Downloads.Counted {
-		tiles = append(tiles, components.StatTile("download", "Downloads", components.Count(d.Downloads.Total), ""))
+		tiles = append(tiles, <components.StatTile props={"download", "Downloads", components.Count(d.Downloads.Total), ""} />)
 	}
 	if t := d.Traffic; t != nil && t.HasViews {
-		tiles = append(tiles, components.StatTile("globe", "Repo views", components.Count(t.ViewsTotal), "14 days"))
+		tiles = append(tiles, <components.StatTile props={"globe", "Repo views", components.Count(t.ViewsTotal), "14 days"} />)
 	}
 	if t := d.Traffic; t != nil {
 		hint := "14 days"
 		if !t.HasViews {
 			hint = "30 days"
 		}
-		tiles = append(tiles, components.StatTile("clone", "Clones", components.Count(t.ClonesTotal), hint))
+		tiles = append(tiles, <components.StatTile props={"clone", "Clones", components.Count(t.ClonesTotal), hint} />)
 	}
 	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
 		row := func(items []giode.Element) giode.Element {

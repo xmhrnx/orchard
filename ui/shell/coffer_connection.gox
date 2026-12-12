@@ -54,7 +54,7 @@ func (c *CofferConnection) Open() {
 }
 
 func (c *CofferConnection) newField() {
-	c.field = giode.Input.Text("Paste the one-use code", components.FieldStyle()).Password(true).
+	c.field = <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} />.Password(true).
 		Submit(func(string) { c.submit() })
 }
 

@@ -40,7 +40,7 @@ func (s *Screen) note() giode.Element {
 		       Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(14), BorderRadius: 12,
 		       Background: theme.InfoSoft, Wrap: giode.WrapNoWrap,
 	       }}>
-		       {components.Glyph("lock", 16, theme.Info)}
+		       <components.Glyph props={"lock", 16, theme.Info} />
 		       <text props={"Tokens live in your system's credential store (Keychain, Credential Manager or Secret Service), never in Orchard's settings file. Plain git over SSH or HTTPS works without any account; accounts add repository browsing and pull requests."} style={giode.Styles{FontSize: 12.5, Color: theme.Text, LineHeight: 18}} />
 	       </row>
 }

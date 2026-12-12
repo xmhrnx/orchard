@@ -14,7 +14,7 @@ import (
 func (p *BuildTargetsPanel) fixButton(t project.Target, fix giode.Element) giode.Element {
 	if running := p.settingUp(); running != "" {
 		if strings.Contains(" "+running+" ", " "+t.Setup+" ") || strings.Contains(" "+running+" ", " all ") {
-			return giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})
+			return <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
 		}
 		return <box style={giode.Styles{}} />
 	}

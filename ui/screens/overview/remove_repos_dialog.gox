@@ -53,7 +53,7 @@ func (d *RemoveReposDialog) content() giode.Element {
 	kids := []giode.Element{
 		<row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			<box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
-				{components.Glyph("trash", 20, theme.Danger)}
+				<components.Glyph props={"trash", 20, theme.Danger} />
 			</box>
 			<text props={title} style={theme.Heading} />
 		</row>,
@@ -61,7 +61,7 @@ func (d *RemoveReposDialog) content() giode.Element {
 	}
 	if risk := atRisk(repos); len(risk) > 0 {
 		lines := []giode.Element{<row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
-			                         {components.Glyph("alert", 14, theme.Warning)}
+			                         <components.Glyph props={"alert", 14, theme.Warning} />
 			                         <text props={"Work that exists only on this computer"} style={giode.Styles{FontSize: 12.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}} />
 		                         </row>}
 		for _, l := range risk {

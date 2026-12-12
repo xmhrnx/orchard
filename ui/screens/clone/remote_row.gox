@@ -14,13 +14,13 @@ func (b *RemoteBrowser) row(r forge.RemoteRepo) giode.Element {
 	return components.SelectRow("remote-repo", r.FullName, b.sel, func() giode.Element {
 		badges := []giode.Element{<text props={r.FullName} style={theme.Ellipsis(theme.Strong)} />}
 		if r.Private {
-			badges = append(badges, components.Pill("lock", "private", theme.Muted, theme.Hover))
+			badges = append(badges, <components.Pill props={"lock", "private", theme.Muted, theme.Hover} />)
 		}
 		if r.Fork {
-			badges = append(badges, components.Pill("branch", "fork", theme.Muted, theme.Hover))
+			badges = append(badges, <components.Pill props={"branch", "fork", theme.Muted, theme.Hover} />)
 		}
 		if b.cloned(r) {
-			badges = append(badges, components.Pill("check", "on this computer", theme.Primary, theme.PrimarySoft))
+			badges = append(badges, <components.Pill props={"check", "on this computer", theme.Primary, theme.PrimarySoft} />)
 		}
 		about := r.Description
 		if about == "" {
@@ -34,7 +34,7 @@ func (b *RemoteBrowser) row(r forge.RemoteRepo) giode.Element {
 				       <text props={about} style={theme.Ellipsis(theme.Caption)} />
 			       </stack>
 			       <row style={giode.Styles{Gap: 4, Align: giode.AlignCenter}}>
-				       {components.Glyph("star", 13, theme.Muted)}
+				       <components.Glyph props={"star", 13, theme.Muted} />
 				       <text props={fmt.Sprint(r.Stars)} style={theme.Caption} />
 			       </row>
 			       <box style={giode.Styles{Width: 80}}>
