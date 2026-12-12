@@ -102,6 +102,21 @@ func (w *Workspace) SetGroup(group string, ids ...string) error {
 	return w.save()
 }
 
+// SetActiveRepo selects the repository that needs individual changed paths.
+// Like Refresh, this runs on the UI thread. The watcher reads the ID under
+// pathsMu so it can skip waking the UI when the overview is idle.
+func (w *Workspace) SetActiveRepo(id string) {
+	if id == w.activeID {
+		return
+	}
+	if old := w.repos[w.activeID]; old != nil {
+		old.Status = old.Status.Summary()
+	}
+	w.pathsMu.Lock()
+	w.activeID = id
+	w.pathsMu.Unlock()
+}
+
 // Refresh re-reads the status of repositories; no IDs refreshes all.
 // What follows an operation counts as a possible change to history.
 func (w *Workspace) Refresh(ids ...string) {
@@ -111,14 +126,14 @@ func (w *Workspace) Refresh(ids ...string) {
 		}
 	}
 	for _, id := range ids {
-		w.refresh(id, false)
+		w.refresh(id, false, true)
 	}
 }
 
 // refresh reads one repository's status. With bump the revision goes
 // up even when HEAD and the counts stay put: tags, stashes or remotes
 // moved. A read already running is followed by one more instead.
-func (w *Workspace) refresh(id string, bump bool) {
+func (w *Workspace) refresh(id string, bump, readOrigin bool) {
 	r := w.repos[id]
 	if r == nil {
 		return
@@ -128,15 +143,29 @@ func (w *Workspace) refresh(id string, bump bool) {
 		return
 	}
 	r.reading = true
-	path := r.Path
+	path, origin := r.Path, r.Origin
+	post := w.postSummary
+	readStatus := gitx.ReadSummary
+	if id == w.activeID {
+		readStatus = gitx.ReadStatus
+		post = w.post
+	}
+	readOrigin = readOrigin || !r.Loaded
 	go func() {
+		select {
+		case w.statusSlots <- struct{}{}:
+			defer func() { <-w.statusSlots }()
+		case <-w.ctx.Done():
+			return
+		}
 		ctx, cancel := context.WithTimeout(w.ctx, 30*time.Second)
 		defer cancel()
-		st, err := gitx.ReadStatus(ctx, path)
-		origin := gitx.OriginURL(ctx, path)
-		w.post(func() {
-			r := w.repos[id]
-			if r == nil {
+		st, err := readStatus(ctx, path)
+		if readOrigin {
+			origin = gitx.OriginURL(ctx, path)
+		}
+		post(func() {
+			if w.repos[id] != r {
 				return
 			}
 			r.reading = false
@@ -144,6 +173,9 @@ func (w *Workspace) refresh(id string, bump bool) {
 				r.Revision++
 			}
 			if err == nil || !r.Loaded {
+				if err != nil || id != w.activeID {
+					st = st.Summary()
+				}
 				r.Status, r.Origin = st, origin
 			}
 			r.Loaded = true
@@ -155,10 +187,34 @@ func (w *Workspace) refresh(id string, bump bool) {
 			if r.again {
 				again := r.bump
 				r.again, r.bump = false, false
-				w.refresh(id, again)
+				w.refresh(id, again, true)
 			}
 		})
 	}()
+}
+
+// postSummary batches status results from background repositories. A burst
+// of results should produce one frame, not a redraw per repository.
+func (w *Workspace) postSummary(apply func()) {
+	w.statusMu.Lock()
+	defer w.statusMu.Unlock()
+	w.pendingStatuses = append(w.pendingStatuses, apply)
+	if len(w.pendingStatuses) == 1 {
+		time.AfterFunc(80*time.Millisecond, func() {
+			if w.ctx.Err() != nil {
+				return
+			}
+			w.post(func() {
+				w.statusMu.Lock()
+				batch := w.pendingStatuses
+				w.pendingStatuses = nil
+				w.statusMu.Unlock()
+				for _, fn := range batch {
+					fn()
+				}
+			})
+		})
+	}
 }
 
 // SetBuildTargets remembers which targets Build builds for a repository.

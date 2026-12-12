@@ -38,7 +38,7 @@ func (f repoFilter) matches(r *core.RepoState, query string) bool {
 	case filterAhead:
 		return st.Ahead > 0
 	case filterIssues:
-		return r.Err != nil || (r.Loaded && st.Upstream == "" && !st.Detached) || len(st.Conflicted) > 0
+		return r.Err != nil || (r.Loaded && st.Upstream == "" && !st.Detached) || st.HasConflicts()
 	}
 	return true
 }

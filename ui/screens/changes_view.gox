@@ -178,6 +178,10 @@ func (v *ChangesView) confirmDiscardAll() {
 }
 
 func (v *ChangesView) doCommit(push bool) {
+	r := v.repo()
+	if !r.Loaded || r.Status.SummaryOnly() {
+		return
+	}
 	msg := v.message.Text()
 	amend := v.amend.Checked()
 	if msg == "" && !amend {
@@ -185,7 +189,7 @@ func (v *ChangesView) doCommit(push bool) {
 		v.message.Focus()
 		return
 	}
-	stageAll := len(v.repo().Status.Staged) == 0
+	stageAll := len(r.Status.Staged) == 0
 	v.env.WS.Do(v.repoID, "Committing", func(ctx context.Context, path string) error {
 		if stageAll {
 			if err := gitx.Stage(ctx, path); err != nil {
@@ -216,7 +220,7 @@ func (v *ChangesView) doCommit(push bool) {
 		if err == nil {
 			v.message.SetText("")
 			v.amend.SetChecked(false)
-			v.selected = nil
+			v.selected, v.lines = nil, nil
 			v.diff.SetLines(nil)
 		}
 	})
@@ -320,6 +324,16 @@ func (v *ChangesView) diffPane() giode.Element {
 
 // Layout draws the view.
 func (v *ChangesView) Layout(gtx giode.Context) giode.Dimensions {
+	if r := v.repo(); !r.Loaded || r.Status.SummaryOnly() {
+		// A summary has no staged paths. Never interpret it as permission
+		// to stage the entire work tree.
+		if r.Err != nil {
+			return components.EmptyState("alert", "Couldn't read changes", r.Err.Error(), nil).Layout(gtx)
+		}
+		return <box style={{Width: -1, Height: -1, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			       {giode.Spinner(giode.Styles{Width: 24, Height: 24, Color: theme.Primary})}
+		       </box>.Layout(gtx)
+	}
 	if r := v.repo(); r.Checked != v.checked {
 		v.checked = r.Checked
 		v.resync()

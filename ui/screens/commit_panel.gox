@@ -46,7 +46,10 @@ func NewCommitPanel(e *env.Env, changed, closed func()) *CommitPanel {
 	p := &CommitPanel{env: e, changed: changed, diff: components.NewDiffView()}
 	p.prompt = components.NewPromptDialog()
 	p.confirm = components.NewConfirmDialog()
-	p.close = components.NewIconAction("x", "Close", closed)
+	p.close = components.NewIconAction("x", "Close", func() {
+		p.Clear()
+		closed()
+	})
 	p.copyHash = components.NewIconAction("copy", "Copy hash", func() { e.Copy("Hash", p.commit.Hash) })
 	p.message = giode.Scroll(func() giode.Element {
 		return <text props={p.body} style={giode.Styles{FontSize: 13, Color: theme.Text, LineHeight: 19}} />.Selectable("commit-body")
@@ -93,7 +96,7 @@ func (p *CommitPanel) Show(r *core.RepoState, c gitx.Commit) {
 
 // Clear forgets the commit shown and dismisses any question about it.
 func (p *CommitPanel) Clear() {
-	p.commit, p.loading, p.loadErr = gitx.Commit{}, false, nil
+	p.commit, p.body, p.loading, p.loadErr = gitx.Commit{}, "", false, nil
 	p.diff.SetLines(nil)
 	p.prompt.Close()
 	p.confirm.Close()

@@ -1,8 +1,11 @@
 package screens
 
 import (
+	"context"
 	"image/color"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"orchard/internal/coffer"
 	"orchard/ui/env"
@@ -48,4 +51,33 @@ func TestCofferControlTracksVerifiedConnection(t *testing.T) {
 	if !colorful {
 		t.Fatal("the connected mark lost the original colors")
 	}
+}
+
+func TestCofferPollingOnlyWakesUIOnTransitions(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		results := []error{nil, nil, coffer.ErrOffline, coffer.ErrOffline, nil, coffer.ErrUnpaired}
+		var updates []error
+		pollCoffer(t.Context(), func(context.Context) error {
+			if len(results) == 0 {
+				t.Fatal("continued polling after unpairing")
+			}
+			err := results[0]
+			results = results[1:]
+			return err
+		}, func(err error) { updates = append(updates, err) })
+		if len(updates) != 4 || updates[0] != nil || updates[1] != coffer.ErrOffline || updates[2] != nil || updates[3] != coffer.ErrUnpaired {
+			t.Fatalf("updates = %v", updates)
+		}
+	})
+}
+
+func TestCofferPollingStopsDuringCheck(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(time.Second, cancel)
+		pollCoffer(ctx, func(probe context.Context) error {
+			<-probe.Done()
+			return probe.Err()
+		}, func(error) { t.Fatal("posted cancelled check") })
+	})
 }

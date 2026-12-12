@@ -35,7 +35,7 @@ type InsightsView struct {
 	linked    bool
 	supported bool
 	loading   bool
-	retrying  bool
+	retryAt   time.Time
 	loadErr   error
 	data      forge.Insights
 	loaded    bool
@@ -112,7 +112,10 @@ func (v *InsightsView) load() {
 		default:
 			v.show(d)
 			v.loaded = true
-			v.retryWhilePending(repoID)
+			v.retryAt = time.Time{}
+			if d.ActivityPending {
+				v.retryAt = time.Now().Add(insightsRetry)
+			}
 		}
 	})
 }
@@ -122,23 +125,6 @@ func (v *InsightsView) show(d forge.Insights) {
 	v.traffic.Set(d.Traffic)
 	v.activity.Set(d.Activity, d.ActivityPending)
 	v.languages.Set(d.Languages)
-}
-
-// retryWhilePending asks again shortly while the service is still
-// computing the activity statistics.
-func (v *InsightsView) retryWhilePending(repoID string) {
-	if !v.data.ActivityPending || v.retrying {
-		return
-	}
-	v.retrying = true
-	time.AfterFunc(insightsRetry, func() {
-		v.env.App.Post(func() {
-			v.retrying = false
-			if v.repo != nil && v.repo.ID == repoID && !v.loading {
-				v.load()
-			}
-		})
-	})
 }
 
 // tiles are the headline numbers the service reports.
@@ -307,7 +293,11 @@ func (v *InsightsView) body() giode.Element {
 
 // Layout draws the view.
 func (v *InsightsView) Layout(gtx giode.Context) giode.Dimensions {
-	if v.linked && !v.loading && v.fresh.stale(v.repo, hostedEvery) {
+	// Only the visible tab retries pending activity. Active repositories
+	// already get a frame on each work-tree check.
+	retry := !v.retryAt.IsZero() && !gtx.Now.Before(v.retryAt)
+	if v.linked && !v.loading && (retry || v.fresh.stale(v.repo, hostedEvery)) {
+		v.retryAt = time.Time{}
 		v.load()
 	}
 	head := []giode.Element{<box style={giode.Styles{FlexGrow: 1}}>

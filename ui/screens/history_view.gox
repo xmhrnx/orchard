@@ -98,13 +98,7 @@ func (v *HistoryView) load() {
 		for i, c := range commits {
 			nodes[i] = graph.Node{Hash: c.Hash, Parents: c.Parents}
 		}
-		// Without the status the commits still show; only the marker
-		// for the current branch is missing.
-		d := historyData{commits: commits, layout: graph.Compute(nodes)}
-		if st, err := gitx.ReadStatus(ctx, path); err == nil {
-			d.head = st.Head
-		}
-		return d, nil
+		return historyData{commits: commits, layout: graph.Compute(nodes)}, nil
 	}, func(d historyData, err error) {
 		if v.repo == nil || v.repo.ID != repoID {
 			return
@@ -114,6 +108,7 @@ func (v *HistoryView) load() {
 			v.env.Fail("Loading history", err)
 			return
 		}
+		d.head = v.repo.Status.Head
 		v.show(d)
 	})
 }

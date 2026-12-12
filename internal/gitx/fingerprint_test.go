@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestFingerprintMovesWithRefsAndIndex(t *testing.T) {
@@ -48,5 +49,47 @@ func TestFingerprintMovesWithRefsAndIndex(t *testing.T) {
 func TestFingerprintOfAFolderThatIsNoRepository(t *testing.T) {
 	if got := ReadFingerprint(t.TempDir()); got != (Fingerprint{}) {
 		t.Errorf("got %+v, want zeros", got)
+	}
+}
+
+func TestFingerprintReaderTracksNestedDirectories(t *testing.T) {
+	dir := newRepo(t)
+	var reader FingerprintReader
+	start := reader.Read(dir)
+	if got := reader.Read(dir); got != start {
+		t.Fatal("unchanged repository moved")
+	}
+	nested := filepath.Join(dir, ".git", "refs", "tags", "series")
+	if err := os.MkdirAll(nested, 0755); err != nil {
+		t.Fatal(err)
+	}
+	// Make the directory timestamps distinct even on coarse filesystems.
+	setTime := func(path string) {
+		t.Helper()
+		stamp := time.Now().Add(-time.Hour)
+		if err := os.Chtimes(path, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setTime(filepath.Dir(nested))
+	before := reader.Read(dir)
+	if before.Refs == start.Refs {
+		t.Fatal("new nested directory missed")
+	}
+	tag := filepath.Join(nested, "v1")
+	if err := os.WriteFile(tag, []byte("first"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	setTime(nested)
+	after := reader.Read(dir)
+	if after.Refs == before.Refs {
+		t.Fatal("new tag in nested directory missed")
+	}
+	if err := os.WriteFile(tag, []byte("updated"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	reader.scanned = time.Now().Add(-2 * time.Minute)
+	if reader.Read(dir).Refs == after.Refs {
+		t.Fatal("full scan missed in-place ref update")
 	}
 }

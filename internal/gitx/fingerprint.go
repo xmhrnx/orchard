@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Fingerprint summarises a repository's git metadata by the size and
@@ -31,6 +32,22 @@ var sharedFiles = []string{"packed-refs", "config", "logs/refs/stash"}
 // ReadFingerprint reads the fingerprint of the repository at dir. It
 // only stats files; a folder that isn't a repository gives zeros.
 func ReadFingerprint(dir string) Fingerprint {
+	var reader FingerprintReader
+	return reader.Read(dir)
+}
+
+// FingerprintReader remembers the directories containing loose refs in one
+// worktree. Use it from a single watcher goroutine.
+type FingerprintReader struct {
+	root    string
+	dirs    map[string]time.Time
+	loose   uint64
+	scanned time.Time
+}
+
+// Read checks the hot metadata files every time, without enumerating all
+// branches and tags again when their directories haven't changed.
+func (r *FingerprintReader) Read(dir string) Fingerprint {
 	gitDir, common := gitDirs(dir)
 	if gitDir == "" {
 		return Fingerprint{}
@@ -49,19 +66,56 @@ func ReadFingerprint(dir string) Fingerprint {
 	for _, f := range sharedFiles {
 		stamp(filepath.Join(common, f))
 	}
-	// git replaces a ref by renaming a lock file over it, which also
-	// moves its folder's time; stamping every entry catches each ref.
-	_ = filepath.WalkDir(filepath.Join(common, "refs"), func(path string, d fs.DirEntry, err error) error {
-		if err == nil {
-			stamp(path)
-		}
-		return nil
-	})
+	fmt.Fprintf(refs, "%d", r.looseRefs(filepath.Join(common, "refs")))
 	index := fnv.New64a()
 	if info, err := os.Stat(filepath.Join(gitDir, "index")); err == nil {
 		fmt.Fprintf(index, "%d:%d", info.ModTime().UnixNano(), info.Size())
 	}
 	return Fingerprint{Refs: refs.Sum64(), Index: index.Sum64()}
+}
+
+// Git installs refs by renaming lock files. A new, moved or deleted ref
+// therefore changes the timestamp of its containing directory. Recheck
+// individual files periodically as well for in-place edits and filesystems
+// with coarse timestamps.
+func (r *FingerprintReader) looseRefs(root string) uint64 {
+	if r.root == root && time.Since(r.scanned) < time.Minute && r.unchanged() {
+		return r.loose
+	}
+	r.root, r.scanned = root, time.Now()
+	r.dirs = make(map[string]time.Time)
+	h := fnv.New64a()
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			r.dirs[path] = info.ModTime()
+		}
+		fmt.Fprintf(h, "%s:%d:%d;", path, info.ModTime().UnixNano(), info.Size())
+		return nil
+	})
+	if err != nil {
+		// A concurrent update can remove a ref during the scan. Retry
+		// on the next tick instead of caching an incomplete traversal.
+		r.dirs = nil
+	}
+	r.loose = h.Sum64()
+	return r.loose
+}
+
+func (r *FingerprintReader) unchanged() bool {
+	for path, stamp := range r.dirs {
+		info, err := os.Stat(path)
+		if err != nil || !info.ModTime().Equal(stamp) {
+			return false
+		}
+	}
+	return len(r.dirs) > 0
 }
 
 // gitDirs finds a work tree's git directory and the common directory

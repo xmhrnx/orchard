@@ -62,8 +62,12 @@ type Workspace struct {
 	state  store.State
 	repos  map[string]*RepoState
 	// paths mirrors the repositories' paths for the watcher's goroutine.
-	pathsMu sync.Mutex
-	paths   map[string]string
+	pathsMu         sync.Mutex
+	paths           map[string]string
+	activeID        string
+	statusSlots     chan struct{}
+	statusMu        sync.Mutex
+	pendingStatuses []func()
 }
 
 // New loads the saved state. A state file that fails to load still
@@ -71,6 +75,9 @@ type Workspace struct {
 func New(post func(func()), st *store.Store, vault Vault) (*Workspace, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	w := &Workspace{ctx: ctx, cancel: cancel, post: post, store: st, vault: vault, repos: map[string]*RepoState{}}
+	// Bound simultaneous Git processes and their output buffers during
+	// startup and workspace-wide refreshes.
+	w.statusSlots = make(chan struct{}, 4)
 	w.creds = newCredentialStore(vault)
 	gitx.SetCredentials(w.creds.lookup)
 	state, err := st.Load()

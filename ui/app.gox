@@ -72,6 +72,7 @@ func (r *Root) StopCoffer()  { r.coffer.Stop() }
 func (r *Root) Env() *env.Env { return r.env }
 
 func (r *Root) navigated(to env.Route) {
+	r.env.WS.SetActiveRepo(to.RepoID)
 	switch to.Page {
 	case env.PageRepo:
 		r.repo.Open(to.RepoID)

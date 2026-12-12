@@ -31,12 +31,13 @@ type CofferConnection struct {
 	badge                              *giode.PressableElement
 	icon, mutedIcon                    image.Image
 	pair, refresh, forget, closeButton *giode.ButtonElement
-	stop                               chan struct{}
+	stopPoll                           context.CancelFunc
+	stopped                            bool
 	confirm                            *components.ConfirmDialog
 }
 
 func NewCofferConnection(e *env.Env) *CofferConnection {
-	c := &CofferConnection{env: e, stop: make(chan struct{})}
+	c := &CofferConnection{env: e}
 	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
 	c.mutedIcon, _ = png.Decode(bytes.NewReader(assets.CofferMutedIcon))
 	c.badge = giode.Pressable(c.badgeContent).OnClick(func(giode.ClickEvent) { c.Open() })
@@ -49,23 +50,14 @@ func NewCofferConnection(e *env.Env) *CofferConnection {
 	return c
 }
 
-func (c *CofferConnection) Start() {
-	c.check()
-	go func() {
-		t := time.NewTicker(12 * time.Second)
-		defer t.Stop()
-		for {
-			select {
-			case <-c.stop:
-				return
-			case <-t.C:
-				c.env.App.Post(c.check)
-			}
-		}
-	}()
-}
+func (c *CofferConnection) Start() { c.check() }
 
-func (c *CofferConnection) Stop() { close(c.stop) }
+func (c *CofferConnection) Stop() {
+	c.stopped = true
+	if c.stopPoll != nil {
+		c.stopPoll()
+	}
+}
 
 // Connected reports a verified pairing, not merely a saved token. A
 // routine refresh retains the last verified state until the probe returns.
@@ -137,25 +129,53 @@ func (c *CofferConnection) status() (string, string) {
 }
 
 func (c *CofferConnection) check() {
-	if c.changing || c.checking {
+	if c.stopped || c.changing || c.checking {
 		return
 	}
+	if c.stopPoll != nil {
+		c.stopPoll()
+	}
 	c.checking = true
-	svc := c.env.WS.Coffer()
-	core.Query(c.env.WS, func(ctx context.Context) (struct{}, error) {
-		ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-		defer cancel()
-		err := svc.Check(ctx)
+	ctx, cancel := context.WithCancel(context.Background())
+	c.stopPoll = cancel
+	go pollCoffer(ctx, c.env.WS.Coffer().Check, func(err error) {
+		c.env.App.Post(func() {
+			if ctx.Err() != nil || c.changing {
+				return
+			}
+			c.checking, c.checked, c.err = false, true, err
+		})
+	})
+}
+
+// pollCoffer verifies the pairing in the background. Only the initial result
+// and transitions need a UI frame. Pairing and opening the dialog restart it.
+func pollCoffer(ctx context.Context, check func(context.Context) error, notify func(error)) {
+	var previous error
+	for first := true; ctx.Err() == nil; first = false {
+		probe, cancel := context.WithTimeout(ctx, 4*time.Second)
+		err := check(probe)
+		cancel()
+		if ctx.Err() != nil {
+			return
+		}
 		if errors.Is(err, context.DeadlineExceeded) {
 			err = coffer.ErrOffline
 		}
-		return struct{}{}, err
-	}, func(_ struct{}, err error) {
-		c.checking = false
-		if !c.changing {
-			c.checked, c.err = true, err
+		same := previous == nil && err == nil || previous != nil && err != nil && previous.Error() == err.Error()
+		if first || !same {
+			notify(err)
+			previous = err
 		}
-	})
+		if errors.Is(err, coffer.ErrUnpaired) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(12 * time.Second):
+		}
+	}
 }
 
 func (c *CofferConnection) Open() {
@@ -185,6 +205,9 @@ func (c *CofferConnection) submit() {
 	c.field.SetText("")
 	c.newField()
 	c.changing = true
+	if c.stopPoll != nil {
+		c.stopPoll()
+	}
 	svc := c.env.WS.Coffer()
 	core.Query(c.env.WS, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, svc.Pair(ctx, code)
@@ -205,6 +228,9 @@ func (c *CofferConnection) disconnect() {
 			return
 		}
 		c.changing = true
+		if c.stopPoll != nil {
+			c.stopPoll()
+		}
 		svc := c.env.WS.Coffer()
 		core.Query(c.env.WS, func(context.Context) (struct{}, error) { return struct{}{}, svc.Forget() }, func(_ struct{}, err error) {
 			c.changing, c.checked = false, false

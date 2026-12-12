@@ -58,7 +58,7 @@ func main() {
 			root.StartCoffer()
 			ws.Refresh()
 			ws.StartAutoFetch(root.Env().ReportFailures)
-			ws.StartWatching(func() string { return root.Env().Nav.Current().RepoID })
+			ws.StartWatching()
 			root.Env().Fail("Loading saved state", loadErr)
 		},
 		OnFileDrop: func(paths []string) {

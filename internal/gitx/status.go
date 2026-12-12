@@ -1,7 +1,10 @@
 package gitx
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -41,63 +44,156 @@ type Status struct {
 	Unstaged   []FileChange
 	Untracked  []FileChange
 	Conflicted []FileChange
+	// A summary keeps the headline numbers without retaining the paths.
+	summary   bool
+	changes   int
+	conflicts bool
 }
+
+// Summary drops the file lists when a repository leaves the screen.
+func (s Status) Summary() Status {
+	s.summary = true
+	s.Staged, s.Unstaged, s.Untracked, s.Conflicted = nil, nil, nil, nil
+	return s
+}
+
+// SummaryOnly reports whether the file lists still need loading.
+func (s Status) SummaryOnly() bool { return s.summary }
+
+// HasConflicts reports unresolved merges even without the file list.
+func (s Status) HasConflicts() bool { return s.conflicts }
 
 // Dirty reports whether anything is changed, staged or untracked.
-func (s Status) Dirty() bool {
-	return len(s.Staged)+len(s.Unstaged)+len(s.Untracked)+len(s.Conflicted) > 0
-}
+func (s Status) Dirty() bool { return s.changes > 0 }
 
 // ChangeCount is the number of distinct changed paths.
-func (s Status) ChangeCount() int {
-	seen := map[string]bool{}
-	for _, list := range [][]FileChange{s.Staged, s.Unstaged, s.Untracked, s.Conflicted} {
-		for _, c := range list {
-			seen[c.Path] = true
-		}
-	}
-	return len(seen)
+func (s Status) ChangeCount() int { return s.changes }
+
+// ReadStatus returns the status and changed paths of the repository at dir.
+func ReadStatus(ctx context.Context, dir string) (Status, error) {
+	return readStatus(ctx, dir, false)
 }
 
-// ReadStatus returns the status of the repository at dir.
-func ReadStatus(ctx context.Context, dir string) (Status, error) {
-	out, err := run(ctx, dir, "status", "--porcelain=v2", "--branch", "--show-stash", "-z", "--untracked-files=all")
+// ReadSummary streams the same porcelain records without allocating a list
+// of paths or keeping git's output in memory for each background repository.
+func ReadSummary(ctx context.Context, dir string) (Status, error) {
+	return readStatus(ctx, dir, true)
+}
+
+func readStatus(ctx context.Context, dir string, summary bool) (Status, error) {
+	args := []string{"status", "--porcelain=v2", "--branch", "--show-stash", "-z", "--untracked-files=all"}
+	cmd := command(ctx, dir, args...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return Status{}, err
 	}
-	return parseStatus(out), nil
+	if err := cmd.Start(); err != nil {
+		return Status{}, &Error{Args: args, Err: err}
+	}
+	st, scanErr := scanStatus(out, summary)
+	if scanErr != nil {
+		out.Close()
+	}
+	err = cmd.Wait()
+	if scanErr != nil {
+		return Status{}, scanErr
+	}
+	if err != nil {
+		return Status{}, &Error{Args: args, Stderr: stderr.String(), Err: err}
+	}
+	return st, nil
 }
 
-func parseStatus(out string) Status {
-	var st Status
-	fields := strings.Split(out, "\x00")
-	for i := 0; i < len(fields); i++ {
-		line := fields[i]
-		if line == "" {
+func scanStatus(r io.Reader, summary bool) (Status, error) {
+	st := Status{summary: summary}
+	scan := bufio.NewScanner(r)
+	scan.Buffer(nil, 1<<20)
+	scan.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		if i := bytes.IndexByte(data, 0); i >= 0 {
+			return i + 1, data[:i], nil
+		}
+		if atEOF && len(data) > 0 {
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	// Porcelain combines staged and unstaged changes into one record.
+	// A staged deletion may also appear as an untracked replacement.
+	var deleted map[string]bool
+	for scan.Scan() {
+		line := scan.Bytes()
+		if len(line) < 2 {
 			continue
 		}
 		switch line[0] {
 		case '#':
-			parseStatusHeader(&st, line)
-		case '1':
-			parseOrdinary(&st, line, 8, "")
-		case '2':
-			orig := ""
-			if i+1 < len(fields) {
-				orig = fields[i+1]
-				i++
+			parseStatusHeader(&st, scan.Text())
+			continue
+		case '1', '2':
+			field := 8
+			if line[0] == '2' {
+				field++
 			}
-			parseOrdinary(&st, line, 9, orig)
+			if len(line) < 4 {
+				continue
+			}
+			x, y := line[2], line[3]
+			var path, orig string
+			if !summary || x == 'D' {
+				path = string(statusPath(line, field))
+			}
+			if x == 'D' {
+				if deleted == nil {
+					deleted = make(map[string]bool)
+				}
+				deleted[path] = true
+			}
+			if line[0] == '2' {
+				// The next NUL-delimited record is the old name, even
+				// when only counting changes.
+				if !scan.Scan() {
+					return Status{}, io.ErrUnexpectedEOF
+				}
+				if !summary {
+					orig = scan.Text()
+				}
+			}
+			if !summary {
+				if x != '.' {
+					st.Staged = append(st.Staged, FileChange{Path: path, OrigPath: orig, Kind: kindOf(x)})
+				}
+				if y != '.' {
+					st.Unstaged = append(st.Unstaged, FileChange{Path: path, OrigPath: orig, Kind: kindOf(y)})
+				}
+			}
 		case 'u':
-			parts := strings.SplitN(line, " ", 11)
-			if len(parts) == 11 {
-				st.Conflicted = append(st.Conflicted, FileChange{Path: parts[10], Kind: Conflicted})
+			st.conflicts = true
+			if !summary {
+				st.Conflicted = append(st.Conflicted, FileChange{Path: string(statusPath(line, 10)), Kind: Conflicted})
 			}
 		case '?':
-			st.Untracked = append(st.Untracked, FileChange{Path: line[2:], Kind: Untracked})
+			if !summary {
+				st.Untracked = append(st.Untracked, FileChange{Path: string(line[2:]), Kind: Untracked})
+			}
+			if deleted[string(line[2:])] {
+				continue
+			}
+		default:
+			continue
 		}
+		st.changes++
 	}
-	return st
+	return st, scan.Err()
+}
+
+// statusPath skips the fixed fields, preserving spaces and newlines in paths.
+func statusPath(line []byte, fields int) []byte {
+	for range fields {
+		_, line, _ = bytes.Cut(line, []byte(" "))
+	}
+	return line
 }
 
 func parseStatusHeader(st *Status, line string) {
@@ -123,22 +219,6 @@ func parseStatusHeader(st *Status, line string) {
 		}
 	case "stash":
 		st.Stashes, _ = strconv.Atoi(parts[2])
-	}
-}
-
-// parseOrdinary reads a "1" or "2" entry: the path is field index
-// pathField once split on spaces.
-func parseOrdinary(st *Status, line string, pathField int, orig string) {
-	parts := strings.SplitN(line, " ", pathField+1)
-	if len(parts) <= pathField {
-		return
-	}
-	xy, path := parts[1], parts[pathField]
-	if xy[0] != '.' {
-		st.Staged = append(st.Staged, FileChange{Path: path, OrigPath: orig, Kind: kindOf(xy[0])})
-	}
-	if xy[1] != '.' {
-		st.Unstaged = append(st.Unstaged, FileChange{Path: path, OrigPath: orig, Kind: kindOf(xy[1])})
 	}
 }
 
