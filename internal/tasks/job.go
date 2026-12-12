@@ -1,16 +1,15 @@
 package tasks
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"strings"
-	"sync"
 	"time"
 
+	"orchard/internal/project"
 	"orchard/internal/tools"
 )
 
@@ -23,17 +22,7 @@ type Job struct {
 }
 
 func (r *Runner) StartJob(repoID, dir, kind, title string, work func(context.Context, *Job) error) *Task {
-	return r.start(repoID, dir, kind, title, nil, func(t *Task) error {
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-		t.mu.Lock()
-		t.stop = cancel
-		if t.stopped {
-			cancel()
-		}
-		t.mu.Unlock()
-		return work(ctx, &Job{ctx: ctx, task: t, runner: r})
-	})
+	return r.start(repoID, dir, kind, title, nil, work)
 }
 
 func (j *Job) Log(text string) {
@@ -59,18 +48,13 @@ func (j *Job) Run(label, bin string, args []string, env map[string]string, show 
 			return fmt.Errorf("%s was not found; check your developer tools", name)
 		}
 	}
-	cmd := exec.CommandContext(j.ctx, bin, args...)
-	cmd.Dir = j.task.Dir
-	cmd.Env = append(os.Environ(), "PATH="+tools.SearchPath(), "FORCE_COLOR=0", "NO_COLOR=1")
+	cmd := j.command(bin, args)
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	isolate(cmd)
-	cmd.Cancel = func() error { killTree(cmd); return nil }
-	cmd.WaitDelay = 3 * time.Second
 	if show {
-		w := &jobLines{job: j}
-		e := &jobLines{job: j, stderr: true}
+		w := &jobLines{job: j, progress: true}
+		e := &jobLines{job: j, stderr: true, progress: true}
 		cmd.Stdout, cmd.Stderr = w, e
 		if output != nil {
 			cmd.Stdout = io.MultiWriter(w, output)
@@ -94,37 +78,42 @@ func (j *Job) Run(label, bin string, args []string, env map[string]string, show 
 	return nil
 }
 
-type jobLines struct {
-	job    *Job
-	stderr bool
-	mu     sync.Mutex
-	line   []byte
+// command gives every step the task cancellation signal. Let os/exec own
+// the pipes so WaitDelay also bounds the wait for inherited descriptors.
+func (j *Job) command(bin string, args []string) *exec.Cmd {
+	cmd := exec.CommandContext(j.ctx, bin, args...)
+	cmd.Dir = j.task.Dir
+	cmd.Env = append(os.Environ(), "PATH="+tools.SearchPath(), "FORCE_COLOR=0", "NO_COLOR=1")
+	isolate(cmd)
+	cmd.Cancel = func() error { killTree(cmd); return nil }
+	cmd.WaitDelay = 3 * time.Second
+	return cmd
 }
 
-func (w *jobLines) Write(p []byte) (int, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	n := len(p)
-	for len(p) != 0 {
-		i := bytes.IndexAny(p, "\r\n")
-		if i < 0 {
-			i = len(p)
-		}
-		room := min(i, 8192-len(w.line))
-		w.line = append(w.line, p[:room]...)
-		p = p[i:]
-		if len(p) > 0 {
-			w.flush()
-			p = p[1:]
-		}
+// runStep runs ordinary project commands whose arguments can be logged.
+func (j *Job) runStep(step project.Command) error {
+	if len(step.Args) == 0 {
+		return fmt.Errorf("project command is empty")
 	}
-	return n, nil
-}
-
-func (w *jobLines) flush() {
-	if len(w.line) > 0 {
-		w.job.task.append(Line{Text: stripANSI(string(w.line)), Stderr: w.stderr})
-		w.job.runner.notify()
-		w.line = w.line[:0]
+	display := "$ " + strings.Join(step.Args, " ")
+	bin, err := tools.Find(step.Args[0])
+	if err != nil {
+		j.Log(display)
+		if hint := project.InstallHint(step.Args[0]); hint != "" {
+			j.Log(hint)
+		}
+		j.Log("Looked in: " + strings.ReplaceAll(tools.SearchPath(), string(os.PathListSeparator), "  "))
+		return err
 	}
+	j.Log(display + "    (" + bin + ")")
+	cmd := j.command(bin, step.Args[1:])
+	if step.Askpass {
+		cmd.Env = append(cmd.Env, tools.AskpassEnv()...)
+	}
+	out := &jobLines{job: j}
+	errOut := &jobLines{job: j, stderr: true}
+	cmd.Stdout, cmd.Stderr = out, errOut
+	defer out.flush()
+	defer errOut.flush()
+	return cmd.Run()
 }

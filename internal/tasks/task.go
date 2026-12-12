@@ -3,6 +3,7 @@
 package tasks
 
 import (
+	"fmt"
 	"sync"
 	"time"
 
@@ -67,7 +68,11 @@ type Snapshot struct {
 func (t *Task) Snapshot() Snapshot {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return Snapshot{State: t.state, Ended: t.ended, Err: t.err, Lines: append([]Line(nil), t.lines...), Dropped: t.dropped}
+	start := t.dropped % maxLines
+	lines := make([]Line, 0, len(t.lines))
+	lines = append(lines, t.lines[start:]...)
+	lines = append(lines, t.lines[:start]...)
+	return Snapshot{State: t.state, Ended: t.ended, Err: t.err, Lines: lines, Dropped: t.dropped}
 }
 
 // State is the task's current state.
@@ -91,25 +96,38 @@ func (t *Task) Stop() {
 func (t *Task) append(l Line) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.lines = append(t.lines, l)
-	if over := len(t.lines) - maxLines; over > 0 {
-		t.lines = append([]Line(nil), t.lines[over:]...)
-		t.dropped += over
+	t.appendLocked(l)
+}
+
+// Once full, overwrite the oldest line in place instead of copying the
+// entire scrollback on every write. Snapshot restores chronological order.
+func (t *Task) appendLocked(l Line) {
+	if len(t.lines) < maxLines {
+		t.lines = append(t.lines, l)
+		return
 	}
+	t.lines[t.dropped%maxLines] = l
+	t.dropped++
 }
 
 func (t *Task) finish(err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.ended, t.err, t.stop = time.Now(), err, nil
+	d := t.ended.Sub(t.Started).Round(100 * time.Millisecond)
+	var text string
 	switch {
 	case t.stopped:
 		t.state = Stopped
+		text = fmt.Sprintf("Stopped after %s", d)
 	case err != nil:
 		t.state = Failed
+		text = fmt.Sprintf("Failed after %s: %v", d, err)
 	default:
 		t.state = Succeeded
+		text = fmt.Sprintf("Finished in %s", d)
 	}
+	t.appendLocked(Line{Text: text, Info: true})
 }
 
 // Title is the state as shown to people.
