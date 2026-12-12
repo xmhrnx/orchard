@@ -1,0 +1,22 @@
+package insights
+
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/chart"
+
+	"orchard/ui/theme"
+)
+
+func (c *TrafficCard) half(title, summary string, ch *chart.Chart, empty bool) giode.Element {
+	body := giode.Element(ch)
+	if empty {
+		body = <box style={giode.Styles{Width: -1, Height: 190, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
+			       <text props={"Nothing in this period"} style={theme.Caption} />
+		       </box>
+	}
+	return <stack style={giode.Styles{FlexGrow: 1, Gap: 6}}>
+		       <text props={title} style={theme.Overline} />
+		       <text props={summary} style={theme.Caption} />
+		       {body}
+	       </stack>
+}

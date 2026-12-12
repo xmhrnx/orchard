@@ -1,0 +1,33 @@
+package tag
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) row(t tagEntry) giode.Element {
+	return components.SelectRow("tag-row", t.Name, v.sel, func() giode.Element {
+		subject, age := t.Subject, components.Ago(t.When)
+		if !t.Local {
+			subject, age = "Fetch tags to bring it to this computer", ""
+		} else if !t.Annotated && age != "" {
+			age = "commit " + age
+		}
+		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={giode.Styles{Width: 180}}>
+				       {components.Pill("tag", t.Name, theme.Accent, theme.AccentSoft)}
+			       </box>
+			       <text props={t.Hash[:min(7, len(t.Hash))]} style={theme.CodeDim} />
+			       <box style={giode.Styles{FlexGrow: 1}}>
+				       <text props={subject} style={theme.Ellipsis(theme.Caption)} />
+			       </box>
+			       {v.where(t)}
+			       <box style={giode.Styles{Width: 96}}>
+				       <text props={age} style={giode.Styles{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}} />
+			       </box>
+			       {v.menu(t)}
+		       </row>
+	})
+}

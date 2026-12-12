@@ -1,0 +1,22 @@
+package history
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) listPane() giode.Element {
+	if len(v.data.commits) == 0 {
+		if v.loading {
+			return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+				       {giode.Spinner(giode.Styles{Width: 28, Height: 28, Color: theme.Primary})}
+			       </box>
+		}
+		return components.EmptyState("history", "No commits yet", "Make the first commit from the Changes tab.", nil)
+	}
+	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(6)}}>
+		       {v.list}
+	       </box>
+}

@@ -1,0 +1,33 @@
+package project
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/project"
+	"orchard/ui/theme"
+)
+
+func (p *BuildTargetsPanel) status(loaded bool, err error) giode.Element {
+	switch {
+	case !loaded:
+		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+			       {giode.Spinner(giode.Styles{Width: 12, Height: 12, Color: theme.Primary})}
+			       <text props={"Asking giode doctor what this computer can build…"} style={theme.Caption} />
+		       </row>
+	case err != nil:
+		msg := err.Error()
+		if hint := project.InstallHint("giode"); strings.Contains(msg, "not found") {
+			msg = hint
+		}
+		return <text props={msg} style={giode.Styles{FontSize: 12, Color: theme.Warning, MaxWidth: 420}} />
+	}
+	if p.settingUp() != "" {
+		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+			       {giode.Spinner(giode.Styles{Width: 12, Height: 12, Color: theme.Primary})}
+			       <text props={"Setting up " + p.settingUp() + "; progress is in the console below."} style={theme.Caption} />
+		       </row>
+	}
+	return <text props={"Checked with giode doctor. Your choice is saved for this repository."} style={theme.Caption} />
+}

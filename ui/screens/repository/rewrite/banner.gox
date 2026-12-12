@@ -1,0 +1,27 @@
+package rewrite
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/env"
+	"orchard/ui/theme"
+)
+
+func (v *View) banner() giode.Element {
+	tool := components.Pill("check", "git-filter-repo found: fast, thorough rewrites", theme.Primary, theme.PrimarySoft)
+	if !env.HasFilterRepo() {
+		tool = components.Pill("alert", "git-filter-repo not found: using filter-branch; some tools are off", theme.Warning, theme.AccentSoft)
+	}
+	return <row style={giode.Styles{
+		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapWrap,
+		       Padding: giode.UniformInset(14), BorderRadius: 14,
+		       Background: theme.DangerSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.danger", "theme.surface", 0.35),
+	       }}>
+		       {components.Glyph("alert", 18, theme.Danger)}
+		       <box style={giode.Styles{FlexGrow: 1, MinWidth: 280}}>
+			       <text props={"These tools rewrite history. They are permanent and change commit hashes; back up first and coordinate with collaborators."} style={giode.Styles{FontSize: 13, Color: theme.Text, LineHeight: 19}} />
+		       </box>
+		       {tool}
+	       </row>
+}

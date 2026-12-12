@@ -1,0 +1,38 @@
+package clone
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (c *CloneJobs) row(j *cloneJob) giode.Element {
+	status := giode.Element(<text props={fmt.Sprintf("%s · %d%%", j.progress.Phase, j.progress.Percent)} style={theme.Caption} />)
+	icon, tint := "clone", theme.Primary
+	switch {
+	case j.err != nil:
+		icon, tint = "alert", theme.Danger
+		status = <text props={j.err.Error()} style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))} />
+	case j.done:
+		icon = "check"
+		status = <text props={"Cloned to " + components.ShortPath(j.dest)} style={theme.Ellipsis(theme.Caption)} />
+	}
+	kids := []giode.Element{
+		<row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			{components.Glyph(icon, 16, tint)}
+			<box style={giode.Styles{FlexGrow: 1}}>
+				<text props={j.name} style={theme.Ellipsis(theme.Strong)} />
+			</box>
+		</row>,
+		status,
+	}
+	if !j.done {
+		kids = append(kids, giode.Progress(float32(j.progress.Percent)/100, giode.Styles{Color: theme.Primary, Background: theme.Sunken, Height: 4}))
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 6, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.Raised}}>
+		       {...kids}
+	       </stack>
+}

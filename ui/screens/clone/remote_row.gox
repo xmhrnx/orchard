@@ -1,0 +1,45 @@
+package clone
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (b *RemoteBrowser) row(r forge.RemoteRepo) giode.Element {
+	return components.SelectRow("remote-repo", r.FullName, b.sel, func() giode.Element {
+		badges := []giode.Element{<text props={r.FullName} style={theme.Ellipsis(theme.Strong)} />}
+		if r.Private {
+			badges = append(badges, components.Pill("lock", "private", theme.Muted, theme.Hover))
+		}
+		if r.Fork {
+			badges = append(badges, components.Pill("branch", "fork", theme.Muted, theme.Hover))
+		}
+		if b.cloned(r) {
+			badges = append(badges, components.Pill("check", "on this computer", theme.Primary, theme.PrimarySoft))
+		}
+		about := r.Description
+		if about == "" {
+			about = "No description"
+		}
+		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
+				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					       {...badges}
+				       </row>
+				       <text props={about} style={theme.Ellipsis(theme.Caption)} />
+			       </stack>
+			       <row style={giode.Styles{Gap: 4, Align: giode.AlignCenter}}>
+				       {components.Glyph("star", 13, theme.Muted)}
+				       <text props={fmt.Sprint(r.Stars)} style={theme.Caption} />
+			       </row>
+			       <box style={giode.Styles{Width: 80}}>
+				       <text props={components.Ago(r.Updated)} style={giode.Styles{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}} />
+			       </box>
+		       </row>
+	})
+}

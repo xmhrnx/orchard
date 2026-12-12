@@ -1,0 +1,42 @@
+package release
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+)
+
+func (d *CreateDialog) fields() giode.Element {
+	var options []giode.Element
+	if d.caps.Drafts {
+		options = append(options, d.draft)
+	}
+	if d.caps.Prereleases {
+		options = append(options, d.prerelease)
+	}
+	if d.caps.GenerateNotes {
+		options = append(options, d.generate)
+	}
+	return <stack style={{Width: -1, Gap: 14}}>
+		       <stack style={{Width: -1, Gap: 6}}>
+			       <row style={{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
+				       <box style={{FlexGrow: 1}}>
+					       {components.Field("Tag", "An existing tag, or a new one", d.tag)}
+				       </box>
+				       <box style={{FlexGrow: 1}}>
+					       {components.Field("From", "Branch or commit for a new tag", d.target)}
+				       </box>
+			       </row>
+			       <visible if={len(d.suggestions) > 0}>
+				       <row style={{Width: -1, Gap: 8, Wrap: giode.WrapWrap}}>
+					       {...d.suggestions}
+				       </row>
+			       </visible>
+		       </stack>
+		       {components.Field("Title", "", d.name)}
+		       {components.Field("Notes", "", d.notes)}
+		       <row style={giode.Styles{Width: -1, Gap: 20, Wrap: giode.WrapWrap}}>
+			       {...options}
+		       </row>
+	       </stack>
+}

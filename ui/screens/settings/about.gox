@@ -1,0 +1,36 @@
+package settings
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/env"
+	"orchard/ui/theme"
+)
+
+func (s *Screen) about() giode.Element {
+	filterRepo := "not installed (optional, enables every rewrite tool)"
+	if env.HasFilterRepo() {
+		filterRepo = "installed"
+	}
+	version := giode.AppVersion
+	if version == "" {
+		version = "development build"
+	}
+	line := func(k, v string) giode.Element {
+		return <row style={giode.Styles{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+			       <box style={giode.Styles{Width: 160}}>
+				       <text props={k} style={theme.Caption} />
+			       </box>
+			       <box style={giode.Styles{FlexGrow: 1}}>
+				       <text props={v} style={theme.Ellipsis(theme.Code)} />
+			       </box>
+		       </row>
+	}
+	return components.Section("About", nil,
+		line("Orchard", version),
+		line("git", s.gitVersion),
+		line("git-filter-repo", filterRepo),
+		line("Settings file", s.env.WS.StatePath()),
+	)
+}

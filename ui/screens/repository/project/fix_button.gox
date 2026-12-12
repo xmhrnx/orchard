@@ -1,0 +1,22 @@
+package project
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/project"
+	"orchard/ui/theme"
+)
+
+// fixButton is a target's Set up link, or a spinner while its setup
+// runs.
+func (p *BuildTargetsPanel) fixButton(t project.Target, fix giode.Element) giode.Element {
+	if running := p.settingUp(); running != "" {
+		if strings.Contains(" "+running+" ", " "+t.Setup+" ") || strings.Contains(" "+running+" ", " all ") {
+			return giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})
+		}
+		return <box style={giode.Styles{}} />
+	}
+	return fix
+}

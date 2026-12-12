@@ -1,0 +1,24 @@
+package changes
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/gitx"
+)
+
+func (v *View) fileLists() giode.Element {
+	st := v.repo().Status
+	var staged, unstaged []giode.Element
+	for _, c := range st.Staged {
+		staged = append(staged, v.fileRow(c, true))
+	}
+	for _, list := range [][]gitx.FileChange{st.Conflicted, st.Unstaged, st.Untracked} {
+		for _, c := range list {
+			unstaged = append(unstaged, v.fileRow(c, false))
+		}
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 16}}>
+		       {v.group("Staged", len(staged), []giode.Element{v.unstageAll}, staged)}
+		       {v.group("Changes", len(unstaged), []giode.Element{v.discardAll, v.stageAll}, unstaged)}
+	       </stack>
+}

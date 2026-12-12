@@ -1,0 +1,51 @@
+package insights
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+)
+
+// tiles are the headline numbers the service reports.
+func (v *View) tiles() giode.Element {
+	o, d := v.data.Overview, v.data
+	tiles := []giode.Element{
+		components.StatTile("star", "Stars", components.Count(o.Stars), ""),
+		components.StatTile("fork", "Forks", components.Count(o.Forks), ""),
+	}
+	if o.HasWatchers {
+		tiles = append(tiles, components.StatTile("eye", "Watching", components.Count(o.Watchers), ""))
+	}
+	tiles = append(tiles, components.StatTile("issue", "Open issues", components.Count(o.OpenIssues), ""))
+	if o.HasPulls {
+		tiles = append(tiles, components.StatTile("pull-request", "Open PRs", components.Count(o.OpenPulls), ""))
+	}
+	if d.Downloads.Counted {
+		tiles = append(tiles, components.StatTile("download", "Downloads", components.Count(d.Downloads.Total), ""))
+	}
+	if t := d.Traffic; t != nil && t.HasViews {
+		tiles = append(tiles, components.StatTile("globe", "Repo views", components.Count(t.ViewsTotal), "14 days"))
+	}
+	if t := d.Traffic; t != nil {
+		hint := "14 days"
+		if !t.HasViews {
+			hint = "30 days"
+		}
+		tiles = append(tiles, components.StatTile("clone", "Clones", components.Count(t.ClonesTotal), hint))
+	}
+	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
+		row := func(items []giode.Element) giode.Element {
+			return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+				       {...items}
+			       </row>
+		}
+		if gtx.Constraints.Max.X < len(tiles)*gtx.Dp(120) {
+			mid := (len(tiles) + 1) / 2
+			return <stack style={{Width: -1, Gap: 12}}>
+				       {row(tiles[:mid])}
+				       {row(tiles[mid:])}
+			       </stack>.Layout(gtx)
+		}
+		return row(tiles).Layout(gtx)
+	})
+}

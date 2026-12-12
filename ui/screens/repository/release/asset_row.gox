@@ -1,0 +1,40 @@
+package release
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (p *ReleasePanel) asset(a forge.ReleaseAsset) giode.Element {
+	meta := []string{}
+	if a.Size > 0 {
+		meta = append(meta, components.Size(a.Size))
+	}
+	if a.Downloads > 0 {
+		meta = append(meta, fmt.Sprintf("%d downloads", a.Downloads))
+	}
+	return giode.Keyed("release-asset", p.release.ID+"/"+a.Name, func() *giode.PressableElement {
+		return giode.Pressable(func(s giode.PressState) giode.Element {
+			bg := theme.Raised
+			if s.Hovered {
+				bg = theme.Hover
+			}
+			return <row style={giode.Styles{
+				       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
+			       }}>
+				       {components.Glyph("download", 15, theme.Primary)}
+				       <box style={giode.Styles{FlexGrow: 1}}>
+					       <text props={a.Name} style={theme.Ellipsis(theme.Body)} />
+				       </box>
+				       <text props={strings.Join(meta, " · ")} style={theme.Caption} />
+			       </row>
+		}).Label("Download " + a.Name).OnClick(func(giode.ClickEvent) { p.env.OpenURL(a.URL) })
+	})
+}

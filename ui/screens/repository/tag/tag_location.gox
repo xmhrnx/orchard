@@ -1,0 +1,22 @@
+package tag
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) where(t tagEntry) giode.Element {
+	switch {
+	case t.Differs:
+		return components.Pill("alert", "differs from origin", theme.Danger, theme.DangerSoft)
+	case !t.Local:
+		return components.Pill("globe", "only on origin", theme.Info, theme.InfoSoft)
+	case !t.Remote:
+		return components.Pill("push", "not on origin", theme.Warning, theme.AccentSoft)
+	case !t.Annotated:
+		return components.Pill("", "lightweight", theme.Muted, theme.Hover)
+	}
+	return <box style={giode.Styles{}} />
+}

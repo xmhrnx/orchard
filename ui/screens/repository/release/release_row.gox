@@ -1,0 +1,68 @@
+package release
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) row(r forge.Release) giode.Element {
+	show := giode.Keyed("release-open", r.ID, func() *components.IconAction {
+		id := r.ID
+		return components.NewIconAction("chevron-right", "Show release", func() {
+			for _, rel := range v.data.releases {
+				if rel.ID == id {
+					v.opened = id
+					v.panel.Show(rel)
+				}
+			}
+		})
+	})
+	return components.SelectRow("release-row", r.ID, v.sel, func() giode.Element {
+		badges := []giode.Element{<text props={releaseTitle(r)} style={theme.Ellipsis(theme.Strong)} />}
+		switch {
+		case r.Latest:
+			badges = append(badges, components.Pill("star", "latest", theme.OnPrimary, theme.Primary))
+		case r.Draft:
+			badges = append(badges, components.Pill("", "draft", theme.Muted, theme.Hover))
+		case r.Prerelease:
+			badges = append(badges, components.Pill("", "pre-release", theme.Warning, theme.AccentSoft))
+		}
+		meta := []string{}
+		if r.Author != "" {
+			meta = append(meta, r.Author)
+		}
+		if n := len(r.Assets); n > 0 {
+			meta = append(meta, components.Plural(n, "asset", "assets"))
+			if d := r.Downloads(); d > 0 {
+				meta = append(meta, components.Plural(d, "download", "downloads"))
+			}
+		}
+		when := r.Published
+		if when.IsZero() {
+			when = r.Created
+		}
+		meta = append(meta, components.Ago(when))
+		bg := giode.Color("transparent")
+		if v.opened == r.ID {
+			bg = theme.Hover
+		}
+		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
+			       <box style={giode.Styles{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
+				       {components.Glyph("release", 16, theme.Primary)}
+			       </box>
+			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
+				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					       {...badges}
+				       </row>
+				       <text props={strings.Join(meta, " · ")} style={theme.Ellipsis(theme.Caption)} />
+			       </stack>
+			       {components.Pill("tag", r.Tag, theme.Accent, theme.AccentSoft)}
+			       {show}
+		       </row>
+	})
+}

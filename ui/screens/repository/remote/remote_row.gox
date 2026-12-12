@@ -1,0 +1,67 @@
+package remote
+
+import (
+	"context"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/internal/gitx"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+// webURL turns a remote into the repository's web page, when it is on
+// a recognisable host.
+func webURL(remote string) string {
+	loc, ok := forge.ParseRemote(remote)
+	if !ok {
+		return ""
+	}
+	return "https://" + loc.Host + "/" + loc.Repo
+}
+
+func (v *View) row(r gitx.Remote) giode.Element {
+	urls := []giode.Element{<text props={"fetch  " + r.FetchURL} style={theme.Ellipsis(theme.CodeDim)} />}
+	if r.PushURL != "" && r.PushURL != r.FetchURL {
+		urls = append(urls, <text props={"push   " + r.PushURL} style={theme.Ellipsis(theme.CodeDim)} />)
+	}
+	return <row style={giode.Styles{
+		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(14, 12), BorderRadius: theme.Radius, Background: theme.Raised,
+	       }}>
+		       <box style={giode.Styles{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.InfoSoft}}>
+			       {components.Glyph("globe", 16, theme.Info)}
+		       </box>
+		       <stack style={giode.Styles{FlexGrow: 1, Gap: 4}}>
+			       <text props={r.Name} style={theme.Strong} />
+			       <stack style={giode.Styles{Gap: 2}}>
+				       {...urls}
+			       </stack>
+		       </stack>
+		       {components.RowMenu("remote", r.Name,
+			       components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() {
+				       if u := webURL(r.FetchURL); u != "" {
+					       v.env.OpenURL(u)
+				       }
+			       }},
+			       components.MenuItem{Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }},
+			       components.MenuItem{Icon: "link", Label: "Change URL…", Run: func() {
+				       id := v.repo.ID
+				       v.prompt.Ask("Change "+r.Name+" URL", "URL", "", r.FetchURL, "Save", func(url string) {
+					       v.act(id, "Updating remote", "Remote updated", func(ctx context.Context, path string) error {
+						       return gitx.SetRemoteURL(ctx, path, r.Name, strings.TrimSpace(url))
+					       })
+				       })
+			       }},
+			       components.MenuSeparator,
+			       components.MenuItem{Icon: "trash", Label: "Remove", Run: func() {
+				       id := v.repo.ID
+				       v.confirm.Ask("Remove "+r.Name+"?", "The remote and its tracking branches are removed from this repository. Nothing changes on the server.", "Remove", true, func() {
+					       v.act(id, "Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })
+				       })
+			       }},
+		       )}
+	       </row>
+}

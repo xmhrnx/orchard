@@ -1,0 +1,43 @@
+package project
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/project"
+	"orchard/ui/theme"
+)
+
+func (p *BuildTargetsPanel) row(t project.Target, d project.Doctor, known bool) giode.Element {
+	avail := project.Availability{OK: true}
+	if known {
+		avail = d.Available(t)
+	}
+	chosen := false
+	for _, id := range p.Targets() {
+		chosen = chosen || id == t.ID
+	}
+	p.boxes[t.ID].SetChecked(chosen)
+	box := giode.Element(p.boxes[t.ID])
+	title, sub := theme.Body, theme.CodeDim
+	if !avail.OK && !chosen {
+		box = <box style={giode.Styles{Width: 18, Height: 18, BorderRadius: 4, BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken}} />
+		title = theme.Tinted(title, theme.Faint)
+	}
+	right := giode.Element(<text props={t.ID} style={sub} />)
+	if !avail.OK {
+		right = <text props={avail.Reason} style={giode.Styles{FontSize: 11.5, Color: theme.Warning, MaxWidth: 240, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+		if fix := p.fixes[t.ID]; fix != nil && known {
+			right = <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				        <text props={avail.Reason} style={giode.Styles{FontSize: 11.5, Color: theme.Warning, MaxWidth: 190, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+				        {p.fixButton(t, fix)}
+			        </row>
+		}
+	}
+	return <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(2, 3)}}>
+		       {box}
+		       <box style={giode.Styles{FlexGrow: 1}}>
+			       <text props={t.Title} style={title} />
+		       </box>
+		       {right}
+	       </row>
+}

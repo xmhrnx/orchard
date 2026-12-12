@@ -1,0 +1,34 @@
+package history
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (p *CommitPanel) meta() giode.Element {
+	c := p.commit
+	parents := make([]string, len(c.Parents))
+	for i, h := range c.Parents {
+		parents[i] = h[:min(8, len(h))]
+	}
+	line := func(icon, text string) giode.Element {
+		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {components.Glyph(icon, 13, theme.Muted)}
+			       <text props={text} style={theme.Ellipsis(theme.Caption)} />
+		       </row>
+	}
+	return <stack style={giode.Styles{Gap: 6}}>
+		       {line("user", c.Author+" <"+c.Email+">")}
+		       {line("history", c.When.Format("Mon 2 Jan 2006, 15:04")+" · "+components.Ago(c.When))}
+		       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {components.Glyph("commit", 13, theme.Muted)}
+			       <text props={c.Hash} style={theme.Ellipsis(theme.CodeDim)} />
+			       {p.copyHash}
+		       </row>
+		       {line("merge", "parents "+strings.Join(parents, ", "))}
+	       </stack>
+}

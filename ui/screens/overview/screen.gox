@@ -1,9 +1,6 @@
 package overview
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
@@ -15,13 +12,6 @@ import (
 	"orchard/ui/env"
 	"orchard/ui/theme"
 )
-
-// repoListItem is a row of the overview list: a section header or a
-// repository card.
-type repoListItem struct {
-	section *core.RepoSection
-	repo    *core.RepoState
-}
 
 // groupByOptions pairs the grouping choices with their labels.
 var groupByOptions = []struct {
@@ -104,175 +94,6 @@ func New(e *env.Env) *Screen {
 	return s
 }
 
-func (s *Screen) repoActions() *components.RepoActions {
-	e := s.env
-	path := func(id string) string {
-		if r := e.WS.Repo(id); r != nil {
-			return r.Path
-		}
-		return ""
-	}
-	return &components.RepoActions{
-		Open:     e.Nav.OpenRepo,
-		Pull:     func(id string) { s.runOn(core.OpPull, []string{id}) },
-		Fetch:    func(id string) { s.runOn(core.OpFetch, []string{id}) },
-		Push:     func(id string) { s.runOn(core.OpPush, []string{id}) },
-		Reveal:   func(id string) { e.Reveal(path(id)) },
-		Terminal: func(id string) { e.Terminal(path(id)) },
-		CopyPath: func(id string) { e.Copy("Path", path(id)) },
-		TogglePin: func(id string) {
-			if r := e.WS.Repo(id); r != nil {
-				e.Fail("Pinning", e.WS.SetPinned(id, !r.Pinned))
-			}
-		},
-		Remove: func(id string) { s.confirmRemove([]string{id}) },
-	}
-}
-
-func (s *Screen) runOn(op core.Operation, ids []string) {
-	if len(ids) == 0 {
-		return
-	}
-	s.env.WS.Run(op, ids, s.env.Report)
-}
-
-func (s *Screen) allIDs() []string {
-	var ids []string
-	for _, r := range s.env.WS.Repos() {
-		ids = append(ids, r.ID)
-	}
-	return ids
-}
-
-func (s *Screen) visibleIDs() []string {
-	ids := make([]string, len(s.rows))
-	for i, r := range s.rows {
-		ids[i] = r.ID
-	}
-	return ids
-}
-
-func (s *Screen) addFolder() {
-	s.env.PickFolder("Add a repository", s.env.WS.Settings().CloneDir, func(dir string) {
-		s.env.WS.AddPaths([]string{dir}, func(added int, err error) {
-			if err != nil {
-				s.env.Fail("Adding", err)
-			} else if added == 0 {
-				s.env.Toasts.Show(giode.ToastInfo, "That repository is already in your orchard")
-			} else {
-				s.env.Toasts.Show(giode.ToastSuccess, "Repository added")
-			}
-		})
-	})
-}
-
-func (s *Screen) scanFolder() {
-	s.env.PickFolder("Find repositories in…", "", func(dir string) { s.scan.Start(dir) })
-}
-
-func (s *Screen) groupSelected() {
-	ids := s.sel.Keys()
-	s.prompt.Ask("Group repositories", "Group name (leave the same name to add more)", "e.g. Work, Clients, Dotfiles", "", "Group", func(name string) {
-		s.env.Fail("Grouping", s.env.WS.SetGroup(name, ids...))
-	})
-}
-
-func (s *Screen) confirmRemove(ids []string) { s.remove.Ask(ids) }
-
-func (s *Screen) collectRows() {
-	f := repoFilter(s.filter.Selected())
-	s.rows = s.rows[:0]
-	for _, r := range s.env.WS.Repos() {
-		if f.matches(r, s.search.Query()) {
-			s.rows = append(s.rows, r)
-		}
-	}
-	s.sel.Retain(s.allIDs())
-	s.selectAll.SetChecked(s.sel.AllOf(s.visibleIDs()))
-}
-
-// buildItems lays the filtered repositories out in sections, leaving out
-// the cards of folded sections.
-func (s *Screen) buildItems() {
-	// Sections reshuffle as remotes are read; a list showing its top
-	// stays at the top rather than following the card it showed first.
-	first, _ := s.list.VisibleRange()
-	atTop := first <= 0
-	before := ""
-	if len(s.items) > 0 {
-		before = fmt.Sprint(s.itemKey(0))
-	}
-	defer func() {
-		if atTop && len(s.items) > 0 && fmt.Sprint(s.itemKey(0)) != before {
-			s.list.ScrollToKey(s.itemKey(0), giode.LazyAlignStart)
-		}
-	}()
-	by := core.GroupBy(s.env.WS.Settings().GroupBy)
-	s.items = s.items[:0]
-	for _, sec := range core.Sections(s.rows, by) {
-		if by != core.GroupByNone {
-			s.items = append(s.items, repoListItem{section: &sec})
-			if s.collapsed[sec.Key] {
-				continue
-			}
-		}
-		for _, r := range sec.Repos {
-			s.items = append(s.items, repoListItem{repo: r})
-		}
-	}
-}
-
-func (s *Screen) itemKey(i int) any {
-	if it := s.items[i]; it.section != nil {
-		return "section:" + it.section.Key
-	}
-	return s.items[i].repo.ID
-}
-
-func (s *Screen) item(i int) giode.Element {
-	it := s.items[i]
-	if it.section == nil {
-		return <box style={giode.Styles{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
-			       {components.RepoCardFor(it.repo, s.sel, s.actions)}
-		       </box>
-	}
-	sec := it.section
-	ids := make([]string, len(sec.Repos))
-	behind := 0
-	for j, r := range sec.Repos {
-		ids[j] = r.ID
-		if r.Status.Behind > 0 {
-			behind++
-		}
-	}
-	key := sec.Key
-	info := components.SectionInfo{Icon: sectionIcon(sec.Kind), Title: sec.Title, Count: len(sec.Repos), Behind: behind, Collapsed: s.collapsed[key]}
-	return components.SectionHeaderFor(key, info,
-		func() { s.collapsed[key] = !s.collapsed[key] },
-		func() { s.runOn(core.OpPull, ids) })
-}
-
-func sectionIcon(kind string) string {
-	switch kind {
-	case core.SectionHost:
-		return "server"
-	case core.SectionGroup:
-		return "layers"
-	case core.SectionLocal:
-		return "folder"
-	}
-	return "link"
-}
-
-func (s *Screen) toolbar() giode.Element {
-	kids := []giode.Element{s.selectAll, <box style={giode.Styles{FlexGrow: 1, MinWidth: 220}}>
-		                                     {s.search}
-	                                     </box>, s.filter, s.groupBy}
-	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
-		       {...kids}
-	       </row>
-}
-
 func (s *Screen) body() giode.Element {
 	all := s.env.WS.Repos()
 	if len(all) == 0 {
@@ -312,37 +133,4 @@ func (s *Screen) Layout(gtx giode.Context) giode.Dimensions {
 		       {s.prompt}
 		       {s.remove}
 	       </box>.Layout(gtx)
-}
-
-// repoSummary is the one-line state of the whole orchard.
-func repoSummary(repos []*core.RepoState) string {
-	if len(repos) == 0 {
-		return "Everything you grow, in one place."
-	}
-	var behind, dirty, ahead int
-	for _, r := range repos {
-		if r.Status.Behind > 0 {
-			behind++
-		}
-		if r.Status.Dirty() {
-			dirty++
-		}
-		if r.Status.Ahead > 0 {
-			ahead++
-		}
-	}
-	parts := []string{components.Plural(len(repos), "repository", "repositories")}
-	if behind > 0 {
-		parts = append(parts, fmt.Sprintf("%d need updating", behind))
-	}
-	if dirty > 0 {
-		parts = append(parts, fmt.Sprintf("%d with local changes", dirty))
-	}
-	if ahead > 0 {
-		parts = append(parts, fmt.Sprintf("%d with unpushed commits", ahead))
-	}
-	if len(parts) == 1 {
-		parts = append(parts, "all up to date")
-	}
-	return strings.Join(parts, " · ")
 }

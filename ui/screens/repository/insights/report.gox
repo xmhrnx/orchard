@@ -1,0 +1,33 @@
+package insights
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+// content is the scrolling page.
+func (v *View) content() giode.Element {
+	kids := []giode.Element{OverviewFacts(v.data.Overview), v.tiles()}
+	if v.data.Pages != nil {
+		kids = append(kids, v.pagesCard(v.data.Pages))
+	}
+	for _, n := range v.data.Notes {
+		kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 10),
+			                    BorderRadius: theme.Radius, Background: theme.InfoSoft}}>
+			                    {components.Glyph("lock", 14, theme.Info)}
+			                    <text props={n} style={giode.Styles{FontSize: 12.5, Color: theme.Text}} />
+		                    </row>)
+	}
+	if v.data.Traffic != nil {
+		kids = append(kids, v.traffic)
+	}
+	if v.activity.Visible() {
+		kids = append(kids, v.activity)
+	}
+	kids = append(kids, components.CardPairs(v.cards())...)
+	return <stack style={giode.Styles{Width: -1, Gap: 14, Padding: giode.Inset{Right: 12, Bottom: 20}}}>
+		       {...kids}
+	       </stack>
+}

@@ -1,0 +1,28 @@
+package changes
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+func (v *View) commitBox() giode.Element {
+	st := v.repo().Status
+	hint := fmt.Sprintf("%d staged", len(st.Staged))
+	if len(st.Staged) == 0 {
+		hint = "nothing staged: commit will include every change"
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 10, Padding: giode.Inset{Top: 12}}}>
+		       {v.message}
+		       <text props={hint} style={theme.Caption} />
+		       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={giode.Styles{FlexGrow: 1}}>
+				       {v.amend}
+			       </box>
+			       {v.commitPush}
+			       {v.commit}
+		       </row>
+	       </stack>
+}

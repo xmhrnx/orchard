@@ -1,0 +1,34 @@
+package project
+
+import (
+	"regexp"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/tasks"
+	"orchard/ui/theme"
+)
+
+// alarming spots lines that report a problem, whichever stream they
+// came on: tools print progress on stderr too, so stderr alone isn't
+// a reason to show a line in red.
+var alarming = regexp.MustCompile(`(?i)\b(error|errors|failed|fatal|panic)\b`)
+
+func consoleLine(l tasks.Line) giode.Element {
+	st := giode.Styles{FontFamily: theme.Mono, FontSize: 12, LineHeight: 18, Color: theme.Text}
+	switch {
+	case l.Info:
+		st.Color = theme.Primary
+	case alarming.MatchString(l.Text):
+		st.Color = giode.Mix("theme.danger", "theme.text", 0.85)
+	case l.Stderr:
+		st.Color = theme.Muted
+	}
+	text := l.Text
+	if text == "" {
+		text = " "
+	}
+	return <box style={giode.Styles{Width: -1, Padding: giode.SymmetricInset(14, 0)}}>
+		       <text props={text} style={st} />
+	       </box>
+}

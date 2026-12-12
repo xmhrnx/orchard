@@ -3,15 +3,10 @@
 package ui
 
 import (
-	"gioui.org/io/event"
-	"gioui.org/io/pointer"
-	"gioui.org/op/clip"
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/kit"
 	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"orchard/internal/core"
-	"orchard/internal/store"
 	"orchard/internal/tasks"
 	"orchard/ui/components"
 	"orchard/ui/env"
@@ -70,69 +65,14 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 }
 
 func (r *Root) StartCoffer() { r.coffer.Start() }
-func (r *Root) StopCoffer()  { r.coffer.Stop() }
+
+func (r *Root) StopCoffer() { r.coffer.Stop() }
 
 // Env exposes the shared environment, for the app's startup wiring.
 func (r *Root) Env() *env.Env { return r.env }
 
-func (r *Root) navigated(to env.Route) {
-	r.env.WS.SetActiveRepo(to.RepoID)
-	switch to.Page {
-	case env.PageRepo:
-		r.repo.Open(to.RepoID)
-	case env.PageClone:
-		r.clone.Open()
-	}
-	r.stage.Hidden()
-	r.stage.Show()
-}
-
-func (r *Root) openPalette() { r.palette.Open() }
-
-func (r *Root) toggleTheme() { r.applyTheme(!theme.IsDark()) }
-
-// applyTheme switches the palette and remembers the choice.
-func (r *Root) applyTheme(dark bool) {
-	theme.SetDark(dark)
-	name := "light"
-	if dark {
-		name = "dark"
-	}
-	r.env.Fail("Saving settings", r.env.WS.UpdateSettings(func(s *store.Settings) { s.Theme = name }))
-}
-
 func (r *Root) layoutPage(gtx giode.Context) giode.Dimensions {
 	return r.page().Layout(gtx)
-}
-
-func (r *Root) page() giode.Element {
-	switch r.env.Nav.Current().Page {
-	case env.PageRepo:
-		return r.repo
-	case env.PageClone:
-		return r.clone
-	case env.PageAccounts:
-		return r.accounts
-	case env.PageSettings:
-		return r.settings
-	}
-	return r.repos
-}
-
-func (r *Root) title() string {
-	switch r.env.Nav.Current().Page {
-	case env.PageRepo:
-		if repo := r.env.WS.Repo(r.env.Nav.Current().RepoID); repo != nil {
-			return repo.Name
-		}
-	case env.PageClone:
-		return "Clone"
-	case env.PageAccounts:
-		return "Accounts"
-	case env.PageSettings:
-		return "Settings"
-	}
-	return "Orchard"
 }
 
 // View is the frame's root element.
@@ -140,30 +80,6 @@ func (r *Root) View() giode.Element {
 	r.shortcuts()
 	r.bar.SetTitle(r.title())
 	return r
-}
-
-// Giode records the press, but a click that opens or dismisses a dialog
-// can finish several frames later. Keep that focus change in pointer mode
-// without disabling the focus ring for keyboard navigation.
-func (r *Root) pointerFocus(gtx giode.Context) {
-	for {
-		ev, ok := gtx.Source.Event(pointer.Filter{Target: r, Kinds: pointer.Release})
-		if !ok {
-			break
-		}
-		if e, ok := ev.(pointer.Event); ok && e.Kind == pointer.Release {
-			kit.NotePress(e.Source == pointer.Touch)
-		}
-	}
-}
-
-func (r *Root) listenForClicks() giode.Element {
-	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
-		defer pointer.PassOp{}.Push(gtx.Ops).Pop()
-		defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
-		event.Op(gtx.Ops, r)
-		return giode.Dimensions{}
-	})
 }
 
 func (r *Root) Layout(gtx giode.Context) giode.Dimensions {

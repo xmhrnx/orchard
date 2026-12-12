@@ -1,0 +1,32 @@
+package changes
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) diffPane() giode.Element {
+	if v.selected == nil {
+		return components.EmptyState("eye", "Pick a file", "Select a changed file to see exactly what changed. Double-click to stage or unstage it.", nil)
+	}
+	c := v.selected.change
+	buttons := []giode.Element{v.stageOne, v.discardOne}
+	if v.selected.staged {
+		buttons = []giode.Element{v.unstageOne}
+	}
+	head := append([]giode.Element{
+		<box style={giode.Styles{FlexGrow: 1}}>
+			<text props={c.Path} style={theme.Ellipsis(theme.Code)} />
+		</box>,
+	}, buttons...)
+	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
+		       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       {...head}
+		       </row>
+		       <box style={giode.Styles{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
+			       {v.diff}
+		       </box>
+	       </stack>
+}

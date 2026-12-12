@@ -1,0 +1,34 @@
+package rewrite
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (p *PurgePathsCard) largestList() giode.Element {
+	if p.finding {
+		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+			       {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}
+			       <text props={"Weighing every file ever committed…"} style={theme.Caption} />
+		       </row>
+	}
+	if len(p.largest) == 0 {
+		return <box style={giode.Styles{}} />
+	}
+	rows := []giode.Element{<text props={"Largest files in history: check any to remove"} style={theme.Overline} />}
+	for _, b := range p.largest {
+		rows = append(rows, components.SelectRow("blob", b.Path, p.sel, func() giode.Element {
+			return <row style={giode.Styles{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap}}>
+				       <box style={giode.Styles{FlexGrow: 1}}>
+					       <text props={b.Path} style={theme.Ellipsis(theme.Code)} />
+				       </box>
+				       <text props={components.Size(b.Size)} style={theme.CodeDim} />
+			       </row>
+		}))
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 2}}>
+		       {...rows}
+	       </stack>
+}
