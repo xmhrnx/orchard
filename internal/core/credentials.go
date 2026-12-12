@@ -18,7 +18,7 @@ type credentialStore struct {
 	vault  Vault
 	mu     sync.RWMutex
 	repos  map[string]repoCredential
-	tokens map[string]string
+	tokens map[string]tokenEntry
 }
 
 // repoCredential is the account a repository authenticates with, and
@@ -29,7 +29,7 @@ type repoCredential struct {
 }
 
 func newCredentialStore(v Vault) *credentialStore {
-	return &credentialStore{vault: v, repos: map[string]repoCredential{}, tokens: map[string]string{}}
+	return &credentialStore{vault: v, repos: map[string]repoCredential{}, tokens: map[string]tokenEntry{}}
 }
 
 // lookup is the gitx.CredentialFunc.
@@ -47,36 +47,58 @@ func (c *credentialStore) lookup(dir string) (gitx.Credential, bool) {
 	return gitx.Credential{Host: rc.host, User: rc.account.GitUser(), Token: token}, true
 }
 
-// token returns an account's token, reading the vault the first time.
+// A pending read is shared by all repositories using the same account.
+type tokenEntry struct {
+	value   string
+	pending chan struct{}
+}
+
 func (c *credentialStore) token(acc forge.Account) (string, bool) {
-	c.mu.RLock()
-	t, ok := c.tokens[acc.ID]
-	c.mu.RUnlock()
-	if ok {
-		return t, t != ""
-	}
-	raw, err := c.vault.Get(acc.TokenKey())
-	t = string(raw)
-	if err != nil {
-		t = ""
-	}
 	c.mu.Lock()
-	c.tokens[acc.ID] = t
+	entry, cached := c.tokens[acc.ID]
+	if !cached {
+		entry.pending = make(chan struct{})
+		c.tokens[acc.ID] = entry
+	}
 	c.mu.Unlock()
-	return t, t != ""
+
+	if entry.pending == nil {
+		return entry.value, entry.value != ""
+	}
+	if cached {
+		<-entry.pending
+	} else {
+		// The first reader owns pending. Do not hold the lock during vault
+		// I/O or overwrite an account saved or removed while it was running.
+		raw, err := c.vault.Get(acc.TokenKey())
+		c.mu.Lock()
+		if c.tokens[acc.ID].pending == entry.pending {
+			var token string
+			if err == nil {
+				token = string(raw)
+			}
+			c.tokens[acc.ID] = tokenEntry{value: token}
+		}
+		close(entry.pending)
+		c.mu.Unlock()
+	}
+	c.mu.RLock()
+	token := c.tokens[acc.ID].value
+	c.mu.RUnlock()
+	return token, token != ""
 }
 
 // remember caches a token just saved.
 func (c *credentialStore) remember(acc forge.Account, token string) {
 	c.mu.Lock()
-	c.tokens[acc.ID] = token
+	c.tokens[acc.ID] = tokenEntry{value: token}
 	c.mu.Unlock()
 }
 
-// forget drops an account's cached token.
+// forget prevents pending lookups from reading a token during its deletion.
 func (c *credentialStore) forget(accountID string) {
 	c.mu.Lock()
-	delete(c.tokens, accountID)
+	c.tokens[accountID] = tokenEntry{}
 	c.mu.Unlock()
 }
 
@@ -107,11 +129,15 @@ func matchCredential(origin string, accounts []forge.Account) (repoCredential, b
 	return repoCredential{}, false
 }
 
-// cloneCredential is the credential for cloning url with an account.
+// Catalog entries can point outside the account's host. Apply the same
+// credential scope as for an existing repository before attaching a token.
 func cloneCredential(rawURL string, acc forge.Account, token string) *gitx.Credential {
-	u, err := url.Parse(rawURL)
-	if err != nil || u.Scheme != "https" || token == "" {
+	if acc.Host == "" {
+		acc.Host = forge.DefaultHost(acc.Kind)
+	}
+	rc, ok := matchCredential(rawURL, []forge.Account{acc})
+	if !ok || token == "" {
 		return nil
 	}
-	return &gitx.Credential{Host: u.Host, User: acc.GitUser(), Token: token}
+	return &gitx.Credential{Host: rc.host, User: acc.GitUser(), Token: token}
 }
