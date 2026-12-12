@@ -18,6 +18,7 @@ import (
 // commit activity, languages, contributors, referrers and community
 // standards.
 type View struct {
+	loads     env.Generation
 	fresh     env.Freshness
 	env       *env.Env
 	repo      *core.RepoState

@@ -36,12 +36,13 @@ func (v *View) hasOrigin() bool { return v.repo != nil && v.repo.Origin != "" }
 // load reads the local tags at once and origin's in the background,
 // since asking the server takes a moment.
 func (v *View) load() {
+	load := v.loads.Next()
 	path, repoID := v.repo.Path, v.repo.ID
 	v.revision = v.repo.Revision
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.Tag, error) {
 		return gitx.Tags(ctx, path)
 	}, func(tags []gitx.Tag, err error) {
-		if v.repo.ID != repoID {
+		if !v.loads.Current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.env.Fail("Loading tags", err)
@@ -49,14 +50,14 @@ func (v *View) load() {
 		v.merge()
 	})
 	if !v.hasOrigin() {
-		v.remote, v.remoteErr = nil, nil
+		v.remote, v.remoteErr, v.checking = nil, nil, false
 		return
 	}
 	v.checking = true
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.RemoteTag, error) {
 		return gitx.RemoteTags(ctx, path, "origin")
 	}, func(tags []gitx.RemoteTag, err error) {
-		if v.repo.ID != repoID {
+		if !v.loads.Current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.checking, v.remoteErr = false, err

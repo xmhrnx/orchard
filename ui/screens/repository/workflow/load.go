@@ -24,6 +24,7 @@ func (v *View) Open(r *core.RepoState) {
 		v.sel.Clear()
 		v.data = workflowsData{}
 		v.confirm.Close()
+		v.dispatch.close()
 	}
 	v.repo = r
 	v.account, v.slug, v.linked = v.env.WS.HostedRepo(r)
@@ -32,6 +33,9 @@ func (v *View) Open(r *core.RepoState) {
 }
 
 func (v *View) load() {
+	load := v.loads.Next()
+	v.pollAt = time.Time{}
+	v.loading, v.loadErr = false, nil
 	if !v.linked {
 		return
 	}
@@ -50,7 +54,7 @@ func (v *View) load() {
 		runs, err := wf.WorkflowRuns(ctx, slug)
 		return workflowsData{runs: runs, caps: wf.WorkflowCaps()}, err
 	}, func(d workflowsData, err error) {
-		if v.repo == nil || v.repo.ID != repoID {
+		if !v.loads.Current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.loading, v.loadErr = false, nil
@@ -64,28 +68,23 @@ func (v *View) load() {
 		}
 		v.data = d
 		v.sel.Retain(v.allIDs())
-		v.schedulePoll()
+		v.schedulePoll(time.Now())
 	})
 }
 
-// schedulePoll refreshes the runs shortly while any is still going and
-// the tab is on screen, so statuses update without reloading by hand.
-func (v *View) schedulePoll() {
-	active := false
-	for _, r := range v.data.runs {
-		active = active || r.State.Active()
-	}
-	if !active || v.polling {
-		return
-	}
-	v.polling = true
-	repoID := v.repo.ID
-	time.AfterFunc(workflowPoll, func() {
-		v.env.App.Post(func() {
-			v.polling = false
-			if v.repo != nil && v.repo.ID == repoID && time.Since(v.laidOut) < 2*time.Second {
-				v.load()
+// A visible repository gets a frame on each work-tree check. Only the
+// workflow tab consumes the deadline, so a hidden tab cannot keep polling.
+func (v *View) schedulePoll(now time.Time) {
+	for _, run := range v.data.runs {
+		if run.State.Active() {
+			if v.pollAt.IsZero() {
+				v.pollAt = now.Add(workflowPoll)
 			}
-		})
-	})
+			return
+		}
+	}
+}
+
+func (v *View) pollDue(now time.Time) bool {
+	return !v.pollAt.IsZero() && !now.Before(v.pollAt)
 }

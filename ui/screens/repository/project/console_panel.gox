@@ -71,7 +71,11 @@ func (c *ConsolePanel) Layout(gtx giode.Context) giode.Dimensions {
 	if c.snap.State == tasks.Running {
 		actions = append(actions, c.stop)
 	} else {
-		actions = append(actions, c.again, c.dismiss)
+		// Signing jobs do not retain a restartable command plan.
+		if len(t.Steps) > 0 {
+			actions = append(actions, c.again)
+		}
+		actions = append(actions, c.dismiss)
 	}
 	actions = append(actions, c.copy, c.hide)
 	return components.Frame(giode.Styles{Width: -1, Height: consoleHeight, Padding: giode.UniformInset(0), BorderRadius: 14, Background: theme.Sunken},

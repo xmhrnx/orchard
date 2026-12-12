@@ -80,7 +80,7 @@ func (p *CommitPanel) Show(r *core.RepoState, c gitx.Commit) {
 		diff, err := gitx.CommitDiff(ctx, path, hash)
 		return commitDetail{body: body, diff: diff}, err
 	}, func(d commitDetail, err error) {
-		if p.commit.Hash != hash {
+		if p.repo != r || p.commit.Hash != hash {
 			return
 		}
 		p.loading, p.loadErr = false, err

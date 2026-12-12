@@ -27,6 +27,7 @@ const (
 // pipelines, Bitbucket Pipelines) with live status, and re-runs,
 // cancels or deletes many at once.
 type View struct {
+	loads      env.Generation
 	fresh      env.Freshness
 	env        *env.Env
 	repo       *core.RepoState
@@ -36,8 +37,7 @@ type View struct {
 	supported  bool
 	loading    bool
 	loadErr    error
-	polling    bool
-	laidOut    time.Time
+	pollAt     time.Time
 	data       workflowsData
 	shown      []forge.WorkflowRun
 	sel        *components.Selection
@@ -67,7 +67,7 @@ func New(e *env.Env) *View {
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
 	v.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
-	v.dispatch = NewRunWorkflowDialog(e, func() { time.AfterFunc(3*time.Second, func() { e.App.Post(v.load) }) })
+	v.dispatch = NewRunWorkflowDialog(e, func() { v.pollAt = time.Now().Add(3 * time.Second) })
 	v.runBtn = components.Button("Run workflow", "play", components.Primary, func() {
 		v.dispatch.Open(v.account, v.slug, v.repo.Status.Branch)
 	})
@@ -114,10 +114,9 @@ func (v *View) body() giode.Element {
 
 // Layout draws the view.
 func (v *View) Layout(gtx giode.Context) giode.Dimensions {
-	if v.linked && !v.loading && v.fresh.Stale(v.repo, env.HostedEvery) {
+	if v.linked && !v.loading && (v.pollDue(gtx.Now) || v.fresh.Stale(v.repo, env.HostedEvery)) {
 		v.load()
 	}
-	v.laidOut = time.Now()
 	v.filterRuns()
 	caps := v.data.caps
 	v.bulkRerun.Disabled(!caps.Rerun)

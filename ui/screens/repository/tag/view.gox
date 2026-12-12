@@ -17,6 +17,7 @@ import (
 // missing on either side shows, and deletes any number of them at once,
 // locally or on the server too, in a single push.
 type View struct {
+	loads     env.Generation
 	env       *env.Env
 	repo      *core.RepoState
 	local     []gitx.Tag

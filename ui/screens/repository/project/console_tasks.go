@@ -63,7 +63,7 @@ func (c *ConsolePanel) follow() {
 
 func (c *ConsolePanel) rerun() {
 	t := c.task()
-	if t == nil {
+	if t == nil || len(t.Steps) == 0 {
 		return
 	}
 	c.env.Tasks.Start(t.RepoID, t.Dir, t.Kind, t.Title, t.Steps)

@@ -20,6 +20,7 @@ func (v *View) Open(r *core.RepoState) {
 		v.selected, v.lines = nil, nil
 		v.diff.SetLines(nil)
 		v.message.SetText("")
+		v.amend.SetChecked(false)
 		v.confirm.Close()
 	}
 	v.repoID = r.ID
@@ -35,19 +36,25 @@ func (v *View) repo() *core.RepoState {
 
 func (v *View) show(c gitx.FileChange, staged bool) {
 	if v.selected == nil || v.selected.change.Path != c.Path || v.selected.staged != staged {
-		v.lines = nil // another file: its diff starts at the top
+		v.lines = nil
+		v.diff.SetLines(nil)
 	}
-	v.selected = &fileSel{change: c, staged: staged}
+	selection := &fileSel{change: c, staged: staged}
+	v.selected = selection
 	path := v.repo().Path
 	core.Query(v.env.WS, func(ctx context.Context) ([]gitx.DiffLine, error) {
 		return gitx.FileDiff(ctx, path, c, staged)
 	}, func(lines []gitx.DiffLine, err error) {
+		// Only the latest request owns the pane, even when two repositories
+		// contain a file with the same name.
+		if v.selected != selection {
+			return
+		}
 		if err != nil {
 			v.env.Fail("Loading diff", err)
 			return
 		}
-		same := v.selected != nil && v.selected.change.Path == c.Path && v.selected.staged == staged
-		if same && !slices.Equal(lines, v.lines) {
+		if !slices.Equal(lines, v.lines) {
 			v.lines = lines
 			v.diff.SetLines(lines)
 		}

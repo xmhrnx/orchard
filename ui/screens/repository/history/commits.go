@@ -41,6 +41,7 @@ func (v *View) Open(r *core.RepoState) {
 }
 
 func (v *View) load() {
+	load := v.loads.Next()
 	if v.repo == nil {
 		return
 	}
@@ -57,7 +58,7 @@ func (v *View) load() {
 		}
 		return historyData{commits: commits, layout: graph.Compute(nodes)}, nil
 	}, func(d historyData, err error) {
-		if v.repo == nil || v.repo.ID != repoID {
+		if !v.loads.Current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.loading = false

@@ -15,6 +15,7 @@ import (
 // View is the commit tree: every branch's history drawn as
 // lanes, searchable, with the selected commit's details beside it.
 type View struct {
+	loads    env.Generation
 	env      *env.Env
 	repo     *core.RepoState
 	data     historyData

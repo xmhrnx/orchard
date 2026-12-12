@@ -10,7 +10,7 @@ import (
 
 func (v *View) doCommit(push bool) {
 	r := v.repo()
-	if !r.Loaded || r.Status.SummaryOnly() {
+	if r.Busy != "" || !r.Loaded || r.Status.SummaryOnly() {
 		return
 	}
 	msg := v.message.Text()
@@ -21,7 +21,8 @@ func (v *View) doCommit(push bool) {
 		return
 	}
 	stageAll := len(r.Status.Staged) == 0
-	v.env.WS.Do(v.repoID, "Committing", func(ctx context.Context, path string) error {
+	selection := v.selected
+	v.env.WS.Do(r.ID, "Committing", func(ctx context.Context, path string) error {
 		if stageAll {
 			if err := gitx.Stage(ctx, path); err != nil {
 				return err
@@ -48,9 +49,15 @@ func (v *View) doCommit(push bool) {
 			success = "Committed and pushed"
 		}
 		v.env.Done(success, err)
-		if err == nil {
+		if err != nil || v.repo() != r {
+			return
+		}
+		// A commit can finish after the next draft was started.
+		if v.message.Text() == msg && v.amend.Checked() == amend {
 			v.message.SetText("")
 			v.amend.SetChecked(false)
+		}
+		if v.selected == selection {
 			v.selected, v.lines = nil, nil
 			v.diff.SetLines(nil)
 		}

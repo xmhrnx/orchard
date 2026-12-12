@@ -29,6 +29,9 @@ func (v *View) Open(r *core.RepoState) {
 }
 
 func (v *View) load() {
+	load := v.loads.Next()
+	v.retryAt = time.Time{}
+	v.loading, v.loadErr = false, nil
 	if !v.linked {
 		return
 	}
@@ -46,7 +49,7 @@ func (v *View) load() {
 		}
 		return src.Insights(ctx, slug)
 	}, func(d forge.Insights, err error) {
-		if v.repo == nil || v.repo.ID != repoID {
+		if !v.loads.Current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.loading, v.loadErr = false, nil
