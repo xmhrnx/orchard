@@ -51,22 +51,6 @@ func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
 	return b
 }
 
-func (b *RemoteBrowser) body() giode.Element {
-	switch {
-	case len(b.env.WS.Accounts()) == 0:
-		return <components.EmptyState props={"user", "No accounts yet", "Connect GitHub, GitLab, Gitea/Forgejo or Bitbucket to browse and clone your repositories in bulk.", b.connect} />
-	case b.loading:
-		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
-		       </box>
-	case len(b.shown) == 0:
-		return <components.EmptyState props={"search", "No repositories", "Nothing matches on this account.", nil} />
-	}
-	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
-		       {b.list}
-	       </box>
-}
-
 // Layout draws the browser.
 func (b *RemoteBrowser) Layout(gtx giode.Context) giode.Dimensions {
 	b.syncAccounts()

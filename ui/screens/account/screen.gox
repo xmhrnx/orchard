@@ -6,7 +6,6 @@ import (
 	"orchard/internal/forge"
 	"orchard/ui/components"
 	"orchard/ui/env"
-	"orchard/ui/theme"
 )
 
 // Screen lists the connected hosting accounts.
@@ -33,16 +32,6 @@ func (s *Screen) remove(acc forge.Account) {
 	s.confirm.Ask("Disconnect "+acc.Username+"?", "The token is deleted from this computer. Repositories you cloned stay where they are.", "Disconnect", true, func() {
 		giode.AfterLayout(func() { s.env.Fail("Disconnecting", s.env.WS.RemoveAccount(acc.ID)) })
 	})
-}
-
-func (s *Screen) note() giode.Element {
-	return <row style={giode.Styles{
-		       Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(14), BorderRadius: 12,
-		       Background: theme.InfoSoft, Wrap: giode.WrapNoWrap,
-	       }}>
-		       <components.Glyph props={"lock", 16, theme.Info} />
-		       <text props={"Tokens live in your system's credential store (Keychain, Credential Manager or Secret Service), never in Orchard's settings file. Plain git over SSH or HTTPS works without any account; accounts add repository browsing and pull requests."} style={giode.Styles{FontSize: 12.5, Color: theme.Text, LineHeight: 18}} />
-	       </row>
 }
 
 // Layout draws the page.

@@ -1,0 +1,39 @@
+package settings
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (s *Screen) sections() giode.Element {
+	if theme.IsDark() {
+		s.themeMode.SetSelected(0)
+	} else {
+		s.themeMode.SetSelected(1)
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 16, MaxWidth: 880, Padding: giode.Inset{Right: 10, Bottom: 24}}}>
+		       {components.Section("Appearance", nil,
+			       SettingRow("Theme", "Night orchard or morning orchard.", s.themeMode),
+		       )}
+		       {components.Section("Updating", nil,
+			       SettingRow("Pull strategy", "How Update integrates upstream commits. Fast-forward never creates merge commits and stops if branches diverged.", s.strategy),
+			       SettingRow("Stash local changes", "Set aside uncommitted work while pulling and bring it back after, so dirty repositories still update.", s.autostash),
+			       SettingRow("Parallel operations", "How many repositories are fetched or pulled at the same time.", s.concurrency),
+			       SettingRow("Background fetch (minutes)", "Off (0) by default. When on, Orchard fetches every repository on this interval so incoming commits show; it only fetches, never pulls, and skips repositories that need a login it doesn't have.", s.autoFetch),
+		       )}
+		       {components.Section("Cloning", nil,
+			       components.Field("Default clone folder", "New clones go here unless you choose another folder.",
+				       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					       <box style={giode.Styles{FlexGrow: 1}}>
+						       {s.cloneDir}
+					       </box>
+					       {s.saveDir}
+				       </row>),
+			       SettingRow("Prefer SSH", "Clone account repositories over SSH with your keys instead of HTTPS with the account token.", s.preferSSH),
+			       SettingRow("Scan depth", "How many folders deep Scan looks for repositories.", s.scanDepth),
+		       )}
+		       {s.about()}
+	       </stack>
+}

@@ -1,0 +1,29 @@
+package overview
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (d *ScanDialog) rows() giode.Element {
+	rows := make([]giode.Element, 0, len(d.found))
+	for _, p := range d.found {
+		rel, err := filepath.Rel(d.root, p)
+		if err != nil {
+			rel = p
+		}
+		rows = append(rows, components.SelectRow("scan", p, d.sel, func() giode.Element {
+			return <stack style={giode.Styles{Gap: 2}}>
+				       <text props={filepath.Base(p)} style={theme.Strong} />
+				       <text props={rel} style={theme.Ellipsis(theme.CodeDim)} />
+			       </stack>
+		}))
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 2}}>
+		       {...rows}
+	       </stack>
+}

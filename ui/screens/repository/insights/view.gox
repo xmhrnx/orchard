@@ -62,27 +62,6 @@ func New(e *env.Env) *View {
 	return v
 }
 
-func (v *View) body() giode.Element {
-	switch {
-	case !v.linked:
-		host := "this repository's host"
-		if loc, ok := forge.ParseRemote(v.repo.Origin); ok {
-			host = loc.Host
-		}
-		return components.EmptyState("chart", "Connect "+host,
-			"Stars, views, clones and downloads come from the hosting service. Connect an account for "+host+" to see them here.", v.connect)
-	case !v.supported:
-		return <components.EmptyState props={"chart", "No insights here", v.account.Kind.Title()+" doesn't report repository statistics.", nil} />
-	case v.loadErr != nil:
-		return <components.EmptyState props={"alert", "Couldn't load insights", v.loadErr.Error(), v.retry} />
-	case !v.loaded:
-		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
-		       </box>
-	}
-	return v.page
-}
-
 // Layout draws the view.
 func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	// Only the visible tab retries pending activity. Active repositories

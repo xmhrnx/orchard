@@ -1,0 +1,33 @@
+package shell
+
+import (
+	"errors"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/coffer"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (c *CofferConnection) content() giode.Element {
+	if c.field == nil {
+		return <box />
+	}
+	label, detail := c.status()
+	c.pair.Disabled(c.changing || c.checking)
+	c.refresh.Loading(c.checking).Disabled(c.checking || c.changing)
+	c.forget.Disabled(c.checking || c.changing || errors.Is(c.err, coffer.ErrUnpaired))
+	return <stack style={{Gap: 14, Width: 480}}>
+		       <text props={"Coffer connection"} style={theme.Heading} />
+		       <text props={label + " · " + detail} style={theme.Body} />
+		       <text props={"In Coffer, open Settings → Connect Orchard → Pair Orchard, then paste the code here."} style={theme.Caption} />
+		       {components.Field("Pairing code", "", c.field)}
+		       <row style={{Gap: 8}}>
+			       {c.pair}
+			       {c.refresh}
+			       {c.forget}
+			       {c.closeButton}
+		       </row>
+	       </stack>
+}

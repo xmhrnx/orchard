@@ -63,49 +63,6 @@ func newRepoCard(id string, sel *Selection, act *RepoActions) *RepoCard {
 	return c
 }
 
-func (c *RepoCard) content(s giode.PressState) giode.Element {
-	r := c.repo
-	border, bg := theme.Hairline, theme.Surface
-	if c.sel.Has(r.ID) {
-		border, bg = giode.Mix("theme.primary", "theme.border", 0.55), theme.Selected
-	} else if s.Hovered {
-		border = giode.Mix("theme.primary", "theme.border", 0.3)
-	}
-	subtitle := <text props={ShortPath(r.Path)} style={theme.Ellipsis(theme.CodeDim)} />
-	if r.Err != nil && r.Busy == "" {
-		subtitle = <text props={r.Err.Error()} style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))} />
-	}
-	name := []giode.Element{<text props={r.Name} style={theme.Ellipsis(giode.Styles{FontSize: 14.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Text})} />}
-	if r.Pinned {
-		name = append(name, Glyph("pin", 12, theme.Accent))
-	}
-	if r.Group != "" {
-		name = append(name, <Pill props={"", r.Group, theme.Muted, theme.Hover} />)
-	}
-	return <row style={giode.Styles{
-		       Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Top: 12, Bottom: 12, Left: 14, Right: 10}, BorderRadius: 14,
-		       Background: bg, BorderWidth: 1, BorderColor: border, Transition: theme.HoverFade,
-	       }}>
-		       {c.box}
-		       <box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 11, Background: theme.PrimarySoft}}>
-			       {Glyph("repo", 18, theme.Primary)}
-		       </box>
-		       <stack style={giode.Styles{FlexGrow: 1, Gap: 4, MinWidth: 120}}>
-			       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				       {...name}
-			       </row>
-			       {subtitle}
-		       </stack>
-		       {BranchLabel(r.Status)}
-		       <box style={giode.Styles{MinWidth: 150}}>
-			       {RepoStatus(r)}
-		       </box>
-		       {c.pull}
-		       {c.more}
-	       </row>
-}
-
 // Layout draws the card.
 func (c *RepoCard) Layout(gtx giode.Context) giode.Dimensions {
 	c.box.SetChecked(c.sel.Has(c.repo.ID))

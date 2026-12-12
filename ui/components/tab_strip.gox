@@ -53,16 +53,6 @@ func (t *TabStrip) Select(i int) {
 	}
 }
 
-func (t *TabStrip) row() giode.Element {
-	els := make([]giode.Element, len(t.items))
-	for i, it := range t.items {
-		els[i] = it
-	}
-	return <row style={giode.Styles{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Left: 4, Right: 4}}}>
-		       {...els}
-	       </row>
-}
-
 // fullWidth estimates the strip's width in dp with every glyph shown:
 // padding, glyph and gap, about 7dp a letter, and room for a count.
 func (t *TabStrip) fullWidth() float64 {

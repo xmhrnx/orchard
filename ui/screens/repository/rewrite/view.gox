@@ -48,18 +48,6 @@ func (v *View) Open(r *core.RepoState) {
 	v.ctx.repo = r
 }
 
-func (v *View) cards() giode.Element {
-	return <stack style={giode.Styles{Width: -1, Gap: 14, Padding: giode.Inset{Right: 10, Bottom: 24}}}>
-		       {v.banner()}
-		       {v.purge}
-		       {v.scrub}
-		       {v.author}
-		       {v.strip}
-		       {v.squash}
-		       {v.publish}
-	       </stack>
-}
-
 // Layout draws the view.
 func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	return <box style={giode.Styles{Width: -1, Height: -1}}>

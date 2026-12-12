@@ -1,0 +1,15 @@
+package stash
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *View) rows() giode.Element {
+	rows := make([]giode.Element, len(v.stashes))
+	for i, s := range v.stashes {
+		rows[i] = v.row(s)
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 8}}>
+		       {...rows}
+	       </stack>
+}

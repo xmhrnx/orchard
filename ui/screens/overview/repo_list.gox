@@ -1,0 +1,29 @@
+package overview
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+)
+
+func (s *Screen) body() giode.Element {
+	all := s.env.WS.Repos()
+	if len(all) == 0 {
+		return components.EmptyState("branch", "Plant your first tree",
+			"Add repositories already on this computer, scan a folder for all of them at once, or clone new ones from GitHub, GitLab and friends.",
+			<row style={giode.Styles{Gap: 10}}>
+				{s.addFirst}
+				{s.cloneFirst}
+			</row>)
+	}
+	list := giode.Element(<box style={giode.Styles{Width: -1, FlexGrow: 1}}>
+		                      {s.list}
+	                      </box>)
+	if len(s.rows) == 0 {
+		list = <components.EmptyState props={"filter", "Nothing matches", "Try another filter or search.", nil} />
+	}
+	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 18}}>
+		       {s.toolbar()}
+		       {list}
+	       </stack>
+}

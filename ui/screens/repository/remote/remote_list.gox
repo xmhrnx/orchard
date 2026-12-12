@@ -1,0 +1,15 @@
+package remote
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *View) rows() giode.Element {
+	rows := make([]giode.Element, len(v.remotes))
+	for i, r := range v.remotes {
+		rows[i] = v.row(r)
+	}
+	return <stack style={giode.Styles{Width: -1, Gap: 8}}>
+		       {...rows}
+	       </stack>
+}

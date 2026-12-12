@@ -1,0 +1,37 @@
+package workflow
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (v *View) body() giode.Element {
+	switch {
+	case !v.linked:
+		host := "this repository's host"
+		if loc, ok := forge.ParseRemote(v.repo.Origin); ok {
+			host = loc.Host
+		}
+		return components.EmptyState("workflow", "Connect "+host,
+			"Workflow runs come from the hosting service. Connect an account for "+host+" to watch, re-run, cancel and clean up CI runs here.", v.connect)
+	case !v.supported:
+		return components.EmptyState("workflow", "CI not available here",
+			v.account.Kind.Title()+"'s CI isn't supported yet. GitHub Actions, GitLab pipelines and Bitbucket Pipelines are.", nil)
+	case v.loadErr != nil:
+		return <components.EmptyState props={"alert", "Couldn't load workflow runs", v.loadErr.Error(), v.retry} />
+	case v.loading && len(v.data.runs) == 0:
+		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
+		       </box>
+	case len(v.data.runs) == 0:
+		return <components.EmptyState props={"workflow", "No runs yet", "Push a commit or start a workflow by hand to see it here.", nil} />
+	case len(v.shown) == 0:
+		return <components.EmptyState props={"filter", "Nothing matches", "Try another filter.", nil} />
+	}
+	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
+		       {v.list}
+	       </box>
+}

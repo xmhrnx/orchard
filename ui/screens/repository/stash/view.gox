@@ -32,16 +32,6 @@ func New(e *env.Env) *View {
 	return v
 }
 
-func (v *View) rows() giode.Element {
-	rows := make([]giode.Element, len(v.stashes))
-	for i, s := range v.stashes {
-		rows[i] = v.row(s)
-	}
-	return <stack style={giode.Styles{Width: -1, Gap: 8}}>
-		       {...rows}
-	       </stack>
-}
-
 // Layout draws the view.
 func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	if v.fresh.Stale(v.repo, 0) {
