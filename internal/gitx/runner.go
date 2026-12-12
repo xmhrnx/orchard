@@ -74,9 +74,6 @@ func runBytes(ctx context.Context, dir string, stdin *strings.Reader, args ...st
 // prompt every few minutes is worse than a clear error with a way to
 // add a token.
 func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
-	if cred, ok := credentialFor(dir); ok {
-		args = append(cred.configArgs(), args...)
-	}
 	cmd := exec.CommandContext(ctx, Binary, args...)
 	cmd.Dir = dir
 	// Hooks, credential helpers and git-filter-repo are found through
@@ -89,6 +86,14 @@ func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
 		"FILTER_BRANCH_SQUELCH_WARNING=1",
 		"LC_ALL=C",
 	)
+	// Local operations, including status checks and commit hooks, have no
+	// need for an account token. Clone supplies its own explicit credential.
+	switch firstArg(args) {
+	case "fetch", "pull", "push", "ls-remote":
+		if cred, ok := credentialFor(dir); ok {
+			cred.authenticate(cmd)
+		}
+	}
 	tools.HideWindow(cmd)
 	return cmd
 }

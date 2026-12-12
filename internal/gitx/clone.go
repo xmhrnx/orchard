@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -36,11 +37,7 @@ func Clone(ctx context.Context, opts CloneOptions, onProgress func(Progress)) er
 	if err := os.MkdirAll(filepath.Dir(opts.Dest), 0o755); err != nil {
 		return err
 	}
-	var args []string
-	if opts.Auth != nil {
-		args = append(args, opts.Auth.configArgs()...)
-	}
-	args = append(args, "clone", "--progress")
+	args := []string{"clone", "--progress"}
 	if opts.Branch != "" {
 		args = append(args, "--branch", opts.Branch)
 	}
@@ -53,6 +50,9 @@ func Clone(ctx context.Context, opts CloneOptions, onProgress func(Progress)) er
 	args = append(args, "--", opts.URL, opts.Dest)
 
 	cmd := command(ctx, "", args...)
+	if opts.Auth != nil {
+		opts.Auth.authenticate(cmd)
+	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		return err
@@ -60,21 +60,30 @@ func Clone(ctx context.Context, opts CloneOptions, onProgress func(Progress)) er
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	tail := readProgress(stderr, onProgress)
+	if err := cmd.Wait(); err != nil {
+		return &Error{Args: args, Stderr: tail, Err: err}
+	}
+	return nil
+}
+
+func readProgress(stderr io.Reader, onProgress func(Progress)) string {
+	const tailLimit = 32 << 10
 	var tail bytes.Buffer
 	scanner := bufio.NewScanner(stderr)
 	scanner.Split(splitProgress)
 	for scanner.Scan() {
 		line := scanner.Text()
 		tail.WriteString(line + "\n")
+		if tail.Len() > tailLimit {
+			tail.Next(tail.Len() - tailLimit)
+		}
 		if m := progressLine.FindStringSubmatch(strings.TrimPrefix(line, "remote: ")); m != nil && onProgress != nil {
 			pct, _ := strconv.Atoi(m[2])
 			onProgress(Progress{Phase: strings.TrimSpace(m[1]), Percent: pct})
 		}
 	}
-	if err := cmd.Wait(); err != nil {
-		return &Error{Args: args, Stderr: tail.String(), Err: err}
-	}
-	return nil
+	return tail.String()
 }
 
 // splitProgress splits git's progress output on both \r and \n, since
@@ -84,6 +93,11 @@ func splitProgress(data []byte, atEOF bool) (int, []byte, error) {
 		if b == '\r' || b == '\n' {
 			return i + 1, data[:i], nil
 		}
+	}
+	// Yield chunks of very long lines before Scanner reaches its limit.
+	// Later progress records and the final diagnostic must still be read.
+	if len(data) >= 32<<10 {
+		return len(data), data, nil
 	}
 	if atEOF && len(data) > 0 {
 		return len(data), data, nil

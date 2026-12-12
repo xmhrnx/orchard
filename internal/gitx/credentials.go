@@ -2,6 +2,9 @@ package gitx
 
 import (
 	"encoding/base64"
+	"os"
+	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -42,16 +45,21 @@ func credentialFor(dir string) (Credential, bool) {
 	return fn(dir)
 }
 
-// configArgs are the "-c" options that make git authenticate to the
-// credential's host with it, for one command, without writing the
-// token anywhere. The header is scoped to the host's URL, so it never
-// reaches another server (a submodule elsewhere, a redirect).
-func (c Credential) configArgs() []string {
+// authenticate adds an HTTPS header for this host to Git's per-command
+// configuration. Keep the encoded password out of argv and Error.Args.
+// Append to any command configuration supplied by the parent process.
+func (c Credential) authenticate(cmd *exec.Cmd) {
 	if c.Token == "" || c.Host == "" {
-		return nil
+		return
 	}
+	count, _ := strconv.Atoi(os.Getenv("GIT_CONFIG_COUNT"))
+	index := strconv.Itoa(count)
 	basic := base64.StdEncoding.EncodeToString([]byte(c.User + ":" + c.Token))
-	return []string{"-c", "http.https://" + c.Host + "/.extraHeader=Authorization: Basic " + basic}
+	cmd.Env = append(cmd.Env,
+		"GIT_CONFIG_COUNT="+strconv.Itoa(count+1),
+		"GIT_CONFIG_KEY_"+index+"=http.https://"+c.Host+"/.extraHeader",
+		"GIT_CONFIG_VALUE_"+index+"=Authorization: Basic "+basic,
+	)
 }
 
 // authErrorSigns are how git and hosting services word a refused login.
