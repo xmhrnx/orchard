@@ -32,6 +32,17 @@ type gitlabRelease struct {
 	} `json:"assets"`
 }
 
+func (r gitlabRelease) release() Release {
+	rel := Release{
+		ID: r.TagName, Tag: r.TagName, Name: r.Name, Notes: r.Description, Author: r.Author.Username,
+		Target: r.Commit.ID, WebURL: r.Links.Self, Prerelease: r.Upcoming, Created: r.CreatedAt, Published: r.ReleasedAt,
+	}
+	for _, l := range r.Assets.Links {
+		rel.Assets = append(rel.Assets, ReleaseAsset{Name: l.Name, URL: l.URL})
+	}
+	return rel
+}
+
 // GitLab releases are keyed by tag and have no drafts; an upcoming
 // release (dated in the future) is shown as a pre-release.
 func (c *gitlabClient) ReleaseCaps() ReleaseCaps { return ReleaseCaps{} }
@@ -43,25 +54,19 @@ func (c *gitlabClient) Releases(ctx context.Context, repo string) ([]Release, er
 	}
 	out := make([]Release, len(list))
 	for i, r := range list {
-		rel := Release{
-			ID: r.TagName, Tag: r.TagName, Name: r.Name, Notes: r.Description, Author: r.Author.Username,
-			Target: r.Commit.ID, WebURL: r.Links.Self, Prerelease: r.Upcoming, Created: r.CreatedAt, Published: r.ReleasedAt,
-		}
-		for _, l := range r.Assets.Links {
-			rel.Assets = append(rel.Assets, ReleaseAsset{Name: l.Name, URL: l.URL})
-		}
-		out[i] = rel
+		out[i] = r.release()
 	}
 	return sortReleases(out), nil
 }
 
-func (c *gitlabClient) CreateRelease(ctx context.Context, repo string, r NewRelease) error {
+func (c *gitlabClient) CreateRelease(ctx context.Context, repo string, r NewRelease) (Release, error) {
 	body := map[string]string{"tag_name": r.Tag, "name": r.Name, "description": r.Notes}
 	if r.Target != "" {
 		body["ref"] = r.Target
 	}
-	_, err := c.http.do(ctx, http.MethodPost, c.project(repo)+"/releases", body, nil)
-	return err
+	var created gitlabRelease
+	resp, err := c.http.do(ctx, http.MethodPost, c.project(repo)+"/releases", body, &created)
+	return creationResult(resp, err, created.release())
 }
 
 func (c *gitlabClient) DeleteRelease(ctx context.Context, repo, id string) error {

@@ -3,7 +3,12 @@
 package ui
 
 import (
+	"gioui.org/io/event"
+	"gioui.org/io/pointer"
+	"gioui.org/op/clip"
 	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/kit"
+	"github.com/xmhrnx/giode/v2/ui/elements"
 
 	"orchard/internal/core"
 	"orchard/internal/store"
@@ -129,6 +134,36 @@ func (r *Root) title() string {
 func (r *Root) View() giode.Element {
 	r.shortcuts()
 	r.bar.SetTitle(r.title())
+	return r
+}
+
+// Giode records the press, but a click that opens or dismisses a dialog
+// can finish several frames later. Keep that focus change in pointer mode
+// without disabling the focus ring for keyboard navigation.
+func (r *Root) pointerFocus(gtx giode.Context) {
+	for {
+		ev, ok := gtx.Source.Event(pointer.Filter{Target: r, Kinds: pointer.Release})
+		if !ok {
+			break
+		}
+		if e, ok := ev.(pointer.Event); ok && e.Kind == pointer.Release {
+			kit.NotePress(e.Source == pointer.Touch)
+		}
+	}
+}
+
+func (r *Root) listenForClicks() giode.Element {
+	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
+		defer pointer.PassOp{}.Push(gtx.Ops).Pop()
+		defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
+		event.Op(gtx.Ops, r)
+		return giode.Dimensions{}
+	})
+}
+
+func (r *Root) Layout(gtx giode.Context) giode.Dimensions {
+	r.pointerFocus(gtx)
+	defer elements.RegisterOverlay(r.listenForClicks)
 	return <stack style={giode.Styles{Width: -1, Height: -1, Background: theme.Canvas}}>
 		       {r.bar}
 		       <row style={giode.Styles{Width: -1, FlexGrow: 1, Wrap: giode.WrapNoWrap}}>
@@ -144,5 +179,5 @@ func (r *Root) View() giode.Element {
 		       {r.palette}
 		       {r.coffer}
 		       {r.env.Toasts}
-	       </stack>
+	       </stack>.Layout(gtx)
 }

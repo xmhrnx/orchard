@@ -21,6 +21,7 @@ type Insights struct {
 	ActivityPending bool
 	Traffic         *Traffic
 	Community       *Community
+	Pages           *PagesSite
 	Downloads       Downloads
 	// Notes explain missing parts, e.g. traffic needing push access.
 	Notes []string
@@ -71,6 +72,7 @@ type Contributor struct {
 type WeekCount struct {
 	Week  time.Time
 	Count int
+	Days  []int // Sunday first, when supplied
 }
 
 // DayCount is a count and the number of distinct people behind it.
@@ -130,6 +132,13 @@ type Downloads struct {
 	// Counted is set when the service counts downloads at all.
 	Counted  bool
 	Releases []ReleaseDownloads
+	Files    []FileDownloads
+}
+
+// FileDownloads combines downloads of identically named assets across releases.
+type FileDownloads struct {
+	Name  string
+	Total int
 }
 
 // ReleaseDownloads is one release's downloads.
@@ -156,7 +165,13 @@ func downloadsOf(releases []Release, counted bool) Downloads {
 	if !counted {
 		return d
 	}
+	files := make(map[string]int)
 	for _, r := range releases {
+		for _, asset := range r.Assets {
+			if asset.Name != "" && asset.Downloads > 0 {
+				files[asset.Name] += asset.Downloads
+			}
+		}
 		total := r.Downloads()
 		d.Total += total
 		name := r.Name
@@ -165,6 +180,15 @@ func downloadsOf(releases []Release, counted bool) Downloads {
 		}
 		d.Releases = append(d.Releases, ReleaseDownloads{Tag: r.Tag, Name: name, Total: total})
 	}
+	for name, total := range files {
+		d.Files = append(d.Files, FileDownloads{Name: name, Total: total})
+	}
+	sort.Slice(d.Files, func(i, j int) bool {
+		if d.Files[i].Total == d.Files[j].Total {
+			return d.Files[i].Name < d.Files[j].Name
+		}
+		return d.Files[i].Total > d.Files[j].Total
+	})
 	sort.SliceStable(d.Releases, func(i, j int) bool { return d.Releases[i].Total > d.Releases[j].Total })
 	return d
 }

@@ -9,22 +9,31 @@ import (
 	"strings"
 )
 
-var versionTag = regexp.MustCompile(`^((?:[A-Za-z][A-Za-z0-9_./-]*[/_-])?[vV]?)([0-9]+(?:\.[0-9]+){1,3})(?:(-[A-Za-z]+[.-]?)([0-9]+))?$`)
+var versionTag = regexp.MustCompile(`^((?:[A-Za-z][A-Za-z0-9_./-]*[/_-])?[vV]?)([0-9]+(?:\.[0-9]+){0,3})(?:([-\.][A-Za-z]+)(?:([.-]?)([0-9]+))?)?$`)
 
-// SuggestTag advances the highest version in the most common recognizable
-// series. Unrelated names, tied series, and unsupported formats are ignored.
-// A numbered prerelease series is continued only if it is the chosen series.
+type tagSeries struct {
+	prefix, suffix string
+	parts          int
+	numbered       bool
+}
+
+type tagVersion struct {
+	raw    []string
+	number []uint64
+}
+
+// SuggestTag follows the recent version changes in the most common series.
 func SuggestTag(names []string) string {
-	type series struct {
-		prefix, suffix string
-		parts          int
+	if tags := SuggestTags(names); len(tags) > 0 {
+		return tags[0]
 	}
-	type version struct {
-		raw    []string
-		number []uint64
-		count  int
-	}
-	groups := make(map[series]version)
+	return ""
+}
+
+// SuggestTags returns the strongest prediction and at most one recurring
+// alternative. Deduplicate tags from releases, local refs and remote refs.
+func SuggestTags(names []string) []string {
+	groups := make(map[tagSeries][]tagVersion)
 	seen := make(map[string]bool)
 	for _, name := range names {
 		if seen[name] {
@@ -36,62 +45,114 @@ func SuggestTag(names []string) string {
 			continue
 		}
 		raw := strings.Split(m[2], ".")
-		key := series{m[1], m[3], len(raw)}
-		if m[4] != "" {
-			raw = append(raw, m[4])
+		key := tagSeries{m[1], m[3] + m[4], len(raw), m[5] != ""}
+		if len(raw) == 1 && key.prefix == "" {
+			continue // bare numbers can be dates or build IDs
 		}
-		num := make([]uint64, len(raw))
-		valid := true
-		for i, part := range raw {
+		if key.numbered {
+			raw = append(raw, m[5])
+		}
+		var num []uint64
+		for _, part := range raw {
 			n, err := strconv.ParseUint(part, 10, 64)
 			if err != nil {
-				valid = false
 				break
 			}
-			num[i] = n
+			num = append(num, n)
 		}
-		if !valid {
-			continue
+		if len(num) == len(raw) {
+			groups[key] = append(groups[key], tagVersion{raw, num})
 		}
-		top := groups[key]
-		top.count++
-		if cmp := slices.Compare(num, top.number); cmp > 0 || (cmp == 0 && slices.Compare(raw, top.raw) > 0) {
-			top.raw, top.number = raw, num
-		}
-		groups[key] = top
 	}
-	var key series
-	var best version
+	var key tagSeries
+	var best []tagVersion
 	tie := false
-	for k, v := range groups {
-		if v.count > best.count {
-			key, best, tie = k, v, false
-		} else if v.count == best.count {
+	for k, versions := range groups {
+		if len(versions) > len(best) {
+			key, best, tie = k, versions, false
+		} else if len(versions) == len(best) {
 			tie = true
 		}
 	}
-	if tie || best.count == 0 {
-		return ""
+	if tie || len(best) == 0 {
+		return nil
 	}
-	last := len(best.raw) - 1
-	if best.number[last] == math.MaxUint64 {
+	slices.SortFunc(best, func(a, b tagVersion) int {
+		if cmp := slices.Compare(b.number, a.number); cmp != 0 {
+			return cmp
+		}
+		return slices.Compare(b.raw, a.raw)
+	})
+	var suggestions []string
+	for _, step := range tagSteps(best) {
+		if next := key.advance(best[0], step, seen); next != "" {
+			suggestions = append(suggestions, next)
+		}
+	}
+	return suggestions
+}
+
+func (key tagSeries) advance(top tagVersion, step tagStep, seen map[string]bool) string {
+	part := step.part
+	if top.number[part] == math.MaxUint64 {
 		return ""
 	}
 	width := 0
-	if len(best.raw[last]) > 1 && best.raw[last][0] == '0' {
-		width = len(best.raw[last])
+	if s := top.raw[part]; len(s) > 1 && s[0] == '0' {
+		width = len(s)
 	}
-	best.raw[last] = fmt.Sprintf("%0*d", width, best.number[last]+1)
-	next := key.prefix + strings.Join(best.raw[:key.parts], ".")
+	raw := slices.Clone(top.raw)
+	raw[part] = fmt.Sprintf("%0*d", width, top.number[part]+1)
+	copy(raw[part+1:], step.template.raw[part+1:])
+	next := key.prefix + strings.Join(raw[:key.parts], ".")
 	if key.suffix != "" {
-		// Do not suggest another prerelease for an already released version.
 		if seen[next] {
-			return ""
+			return "" // the proposed prerelease is already stable
 		}
-		next += key.suffix + best.raw[last]
+		next += key.suffix
+		if key.numbered {
+			next += raw[key.parts]
+		}
 	}
 	if seen[next] {
 		return ""
 	}
 	return next
+}
+
+type tagStep struct {
+	part, score, count int
+	template           tagVersion
+}
+
+// Compare adjacent versions newest first. The first changing component is
+// the bump, and the values after it show where counters reset. Give newer
+// transitions more weight so an older convention can age out.
+func tagSteps(versions []tagVersion) []tagStep {
+	const window = 8
+	var steps []tagStep
+	for i := 1; i < len(versions) && i <= window; i++ {
+		newer, older := versions[i-1], versions[i]
+		for j, n := range newer.number {
+			if n == older.number[j] {
+				continue
+			}
+			k := slices.IndexFunc(steps, func(s tagStep) bool { return s.part == j })
+			if k == -1 {
+				k = len(steps)
+				steps = append(steps, tagStep{part: j, template: newer})
+			}
+			steps[k].score += window + 1 - i
+			steps[k].count++
+			break
+		}
+	}
+	if len(steps) == 0 {
+		return []tagStep{{part: len(versions[0].raw) - 1, template: versions[0]}}
+	}
+	slices.SortStableFunc(steps, func(a, b tagStep) int { return b.score - a.score })
+	if len(steps) > 1 && steps[1].count >= 2 && steps[1].score*2 >= steps[0].score {
+		return steps[:2]
+	}
+	return steps[:1]
 }

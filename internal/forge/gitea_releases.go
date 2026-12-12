@@ -33,17 +33,18 @@ func (c *giteaClient) Releases(ctx context.Context, repo string) ([]Release, err
 	return sortReleases(out), nil
 }
 
-func (c *giteaClient) CreateRelease(ctx context.Context, repo string, r NewRelease) error {
+func (c *giteaClient) CreateRelease(ctx context.Context, repo string, r NewRelease) (Release, error) {
 	base, err := c.repoURL(repo)
 	if err != nil {
-		return err
+		return Release{}, err
 	}
 	body := map[string]any{"tag_name": r.Tag, "name": r.Name, "body": r.Notes, "draft": r.Draft, "prerelease": r.Prerelease}
 	if r.Target != "" {
 		body["target_commitish"] = r.Target
 	}
-	_, err = c.http.do(ctx, http.MethodPost, base+"/releases", body, nil)
-	return err
+	var created githubRelease
+	resp, err := c.http.do(ctx, http.MethodPost, base+"/releases", body, &created)
+	return creationResult(resp, err, created.release())
 }
 
 func (c *giteaClient) DeleteRelease(ctx context.Context, repo, id string) error {

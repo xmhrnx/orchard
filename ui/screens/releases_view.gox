@@ -28,6 +28,7 @@ type releasesData struct {
 // many releases at once, with or without their tags.
 type ReleasesView struct {
 	fresh     freshness
+	loads     generation
 	env       *env.Env
 	repo      *core.RepoState
 	account   forge.Account
@@ -62,7 +63,7 @@ func NewReleasesView(e *env.Env) *ReleasesView {
 	v.reload = components.NewIconAction("fetch", "Reload", v.load)
 	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
 	v.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
-	v.dialog = NewNewReleaseDialog(e, v.load)
+	v.dialog = NewNewReleaseDialog(e, v.created)
 	v.create = components.Button("New release", "plus", components.Primary, func() {
 		names := make([]string, 0, len(v.data.releases))
 		for _, release := range v.data.releases {
@@ -95,6 +96,7 @@ func (v *ReleasesView) Open(r *core.RepoState) {
 		v.data = releasesData{}
 		v.opened = ""
 		v.confirm.Close()
+		v.dialog.Close()
 	}
 	v.repo = r
 	v.account, v.slug, v.linked = v.env.WS.HostedRepo(r)
@@ -102,7 +104,28 @@ func (v *ReleasesView) Open(r *core.RepoState) {
 	v.load()
 }
 
+// Use the POST response directly. The hosting service's list endpoint can
+// lag behind a successful publish. The regular refresh reconciles it later.
+func (v *ReleasesView) created(acc forge.Account, slug string, r forge.Release) {
+	if !v.linked || v.account.ID != acc.ID || v.slug != slug {
+		return
+	}
+	if r.ID == "" {
+		v.load()
+		return
+	}
+	v.loads.next()
+	v.loading, v.loadErr = false, nil
+	v.fresh.mark(v.repo)
+	v.data.releases = forge.WithRelease(v.data.releases, r)
+	if !matchesRelease(r, v.query()) {
+		v.search.Clear()
+	}
+	v.list.ScrollToKey(r.ID, giode.LazyAlignStart)
+}
+
 func (v *ReleasesView) load() {
+	load := v.loads.next()
 	if !v.linked {
 		return
 	}
@@ -121,7 +144,7 @@ func (v *ReleasesView) load() {
 		list, err := rs.Releases(ctx, slug)
 		return releasesData{releases: list, caps: rs.ReleaseCaps()}, err
 	}, func(d releasesData, err error) {
-		if v.repo == nil || v.repo.ID != repoID {
+		if !v.loads.current(load) || v.repo == nil || v.repo.ID != repoID {
 			return
 		}
 		v.loading, v.loadErr = false, nil
@@ -303,11 +326,19 @@ func (v *ReleasesView) shownIDs() []string {
 	return ids
 }
 
+func (v *ReleasesView) query() string {
+	return strings.ToLower(strings.TrimSpace(v.search.Query()))
+}
+
+func matchesRelease(r forge.Release, q string) bool {
+	return q == "" || strings.Contains(strings.ToLower(r.Tag+" "+r.Name), q)
+}
+
 func (v *ReleasesView) filter() {
-	q := strings.ToLower(strings.TrimSpace(v.search.Query()))
+	q := v.query()
 	v.shown = v.shown[:0]
 	for _, r := range v.data.releases {
-		if q == "" || strings.Contains(strings.ToLower(r.Tag+" "+r.Name), q) {
+		if matchesRelease(r, q) {
 			v.shown = append(v.shown, r)
 		}
 	}
@@ -363,6 +394,7 @@ func (v *ReleasesView) Layout(gtx giode.Context) giode.Dimensions {
 	v.filter()
 	var head []giode.Element
 	if v.linked && v.supported {
+		v.create.Disabled(v.loading && len(v.data.releases) == 0)
 		head = []giode.Element{v.selectAll, <box style={giode.Styles{Width: 320}}>
 			                                    {v.search}
 		                                    </box>,

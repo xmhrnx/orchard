@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -51,21 +52,27 @@ func (c *githubClient) Releases(ctx context.Context, repo string) ([]Release, er
 	if err != nil {
 		return nil, err
 	}
-	var list []githubRelease
-	if _, err := c.http.get(ctx, base+"/releases?per_page=100", &list); err != nil {
-		return nil, err
-	}
-	out := make([]Release, len(list))
-	for i, r := range list {
-		out[i] = r.release()
+	var out []Release
+	for page := 1; page <= maxPages; page++ {
+		var list []githubRelease
+		resp, err := c.http.get(ctx, base+"/releases?per_page=100&page="+strconv.Itoa(page), &list)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range list {
+			out = append(out, r.release())
+		}
+		if !strings.Contains(resp.Header.Get("Link"), `rel="next"`) {
+			break
+		}
 	}
 	return sortReleases(out), nil
 }
 
-func (c *githubClient) CreateRelease(ctx context.Context, repo string, r NewRelease) error {
+func (c *githubClient) CreateRelease(ctx context.Context, repo string, r NewRelease) (Release, error) {
 	base, err := c.repoURL(repo)
 	if err != nil {
-		return err
+		return Release{}, err
 	}
 	body := map[string]any{
 		"tag_name": r.Tag, "name": r.Name, "body": r.Notes, "draft": r.Draft,
@@ -74,8 +81,9 @@ func (c *githubClient) CreateRelease(ctx context.Context, repo string, r NewRele
 	if r.Target != "" {
 		body["target_commitish"] = r.Target
 	}
-	_, err = c.http.do(ctx, http.MethodPost, base+"/releases", body, nil)
-	return err
+	var created githubRelease
+	resp, err := c.http.do(ctx, http.MethodPost, base+"/releases", body, &created)
+	return creationResult(resp, err, created.release())
 }
 
 func (c *githubClient) DeleteRelease(ctx context.Context, repo, id string) error {

@@ -14,12 +14,14 @@ type IconAction struct {
 
 // NewIconAction creates an icon button. Create it once.
 func NewIconAction(icon, hint string, onClick func()) *IconAction {
-	btn := giode.IconButton(Glyph(icon, 16, theme.Muted), giode.Styles{
-		Background:   theme.Text,
-		BorderRadius: theme.RadiusSmall,
-		Padding:      giode.UniformInset(6),
-	}).Variant(giode.IconButtonGhost).Label(hint).OnClick(onClick)
-	return &IconAction{tip: giode.Tooltip(btn, hint)}
+	btn := <iconButton style={{
+		       Background:   theme.Text,
+		       BorderRadius: theme.RadiusSmall,
+		       Padding:      giode.UniformInset(6),
+	       }} variant={giode.IconButtonGhost} label={hint} onClick={onClick}>
+		       {Glyph(icon, 16, theme.Muted)}
+	       </iconButton>
+	return &IconAction{tip: <tooltip content={hint}>{btn}</tooltip>}
 }
 
 // Layout draws the button.

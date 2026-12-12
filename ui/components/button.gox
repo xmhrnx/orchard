@@ -36,7 +36,7 @@ func Button(label, icon string, kind ButtonKind, onClick func()) *giode.ButtonEl
 		st.Background, st.Color = theme.DangerSoft, theme.Danger
 		st.BorderColor, st.BorderWidth = giode.Mix("theme.danger", "theme.surface", 0.35), 1
 	}
-	b := giode.Button(label, st).Variant(variant).OnClick(onClick)
+	b := <button label={label} style={st} variant={variant} onClick={onClick} />
 	if icon != "" {
 		b.Icon(Glyph(icon, 15, ""))
 	}

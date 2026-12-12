@@ -25,7 +25,7 @@ func GraphCellWidth(lanes int) int { return graphInset*2 + max(lanes, 1)*LaneWid
 // merge draws the node hollow.
 func GraphCell(row graph.Row, lanes int, head, merge bool) giode.Element {
 	width := GraphCellWidth(lanes)
-	return giode.Canvas(giode.Styles{Width: properties.Width(width), Height: GraphRowH}, func(p *giode.Painter) {
+	draw := func(p *giode.Painter) {
 		h := p.Height()
 		mid := h / 2
 		for _, s := range row.Segments {
@@ -58,7 +58,8 @@ func GraphCell(row graph.Row, lanes int, head, merge bool) giode.Element {
 		default:
 			p.Circle(x, mid, 4.5, c)
 		}
-	})
+	}
+	return <canvas style={{Width: properties.Width(width), Height: GraphRowH}} draw={draw} />
 }
 
 func laneX(lane int) float32 {

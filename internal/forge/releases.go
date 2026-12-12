@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sort"
 	"time"
 )
@@ -66,8 +67,9 @@ type Releases interface {
 	ReleaseCaps() ReleaseCaps
 	// Releases lists a repository's releases, newest first.
 	Releases(ctx context.Context, repo string) ([]Release, error)
-	// CreateRelease publishes (or drafts) a release.
-	CreateRelease(ctx context.Context, repo string, r NewRelease) error
+	// CreateRelease publishes or drafts a release. An empty ID means the
+	// host accepted the request without returning a usable release object.
+	CreateRelease(ctx context.Context, repo string, r NewRelease) (Release, error)
 	// DeleteRelease removes a release; its tag stays.
 	DeleteRelease(ctx context.Context, repo, id string) error
 	// PublishRelease turns a draft into a published release.
@@ -86,6 +88,31 @@ func ReleasesOf(c Client) (Releases, bool) {
 	return r, ok
 }
 
+// A successful POST can have an empty or unreadable response. Reload the
+// list in that case instead of inviting the user to submit the release twice.
+func creationResult(resp *http.Response, err error, r Release) (Release, error) {
+	if resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		if err != nil || r.ID == "" || r.ID == "0" || r.Tag == "" {
+			return Release{}, nil
+		}
+		return r, nil
+	}
+	return Release{}, err
+}
+
+// WithRelease inserts a creation response immediately, retaining the host's
+// draft ordering and exactly one latest stable release.
+func WithRelease(list []Release, created Release) []Release {
+	out := make([]Release, 1, len(list)+1)
+	out[0] = created
+	for _, r := range list {
+		if r.ID != created.ID {
+			out = append(out, r)
+		}
+	}
+	return sortReleases(out)
+}
+
 // sortReleases orders releases newest first and marks the latest: the
 // newest one that is neither a draft nor a pre-release.
 func sortReleases(list []Release) []Release {
@@ -101,11 +128,10 @@ func sortReleases(list []Release) []Release {
 		}
 		return when(list[i]).After(when(list[j]))
 	})
+	latest := false
 	for i := range list {
-		if !list[i].Draft && !list[i].Prerelease {
-			list[i].Latest = true
-			break
-		}
+		list[i].Latest = !latest && !list[i].Draft && !list[i].Prerelease
+		latest = latest || list[i].Latest
 	}
 	return list
 }

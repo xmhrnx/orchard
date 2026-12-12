@@ -20,9 +20,12 @@ func NewSearchBox(placeholder string) *SearchBox {
 		Background: "transparent", BorderColor: "transparent", Color: theme.Text, FontSize: 13,
 		Padding: giode.SymmetricInset(4, 7),
 	})
-	s.clear = NewIconAction("x", "Clear", func() { s.field.SetText("") })
+	s.clear = NewIconAction("x", "Clear", s.Clear)
 	return s
 }
+
+// Clear removes the current filter.
+func (s *SearchBox) Clear() { s.field.SetText("") }
 
 // Query is the current text.
 func (s *SearchBox) Query() string { return s.field.Text() }

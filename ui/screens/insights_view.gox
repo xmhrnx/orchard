@@ -45,6 +45,7 @@ type InsightsView struct {
 	languages *LanguagesCard
 	reload    *components.IconAction
 	openWeb   *components.IconAction
+	openSite  *giode.ButtonElement
 	retry     *giode.ButtonElement
 	connect   *giode.ButtonElement
 }
@@ -57,6 +58,11 @@ func NewInsightsView(e *env.Env) *InsightsView {
 	v.openWeb = components.NewIconAction("external", "Open on the web", func() {
 		if u := v.data.Overview.WebURL; u != "" {
 			e.OpenURL(u)
+		}
+	})
+	v.openSite = components.Button("Open site", "external", components.Secondary, func() {
+		if p := v.data.Pages; p != nil && p.URL != "" {
+			e.OpenURL(p.URL)
 		}
 	})
 	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
@@ -150,10 +156,10 @@ func (v *InsightsView) tiles() giode.Element {
 		tiles = append(tiles, components.StatTile("pull-request", "Open PRs", components.Count(o.OpenPulls), ""))
 	}
 	if d.Downloads.Counted {
-		tiles = append(tiles, components.StatTile("download", "Downloads", components.Count(d.Downloads.Total), "all releases"))
+		tiles = append(tiles, components.StatTile("download", "Downloads", components.Count(d.Downloads.Total), ""))
 	}
 	if t := d.Traffic; t != nil && t.HasViews {
-		tiles = append(tiles, components.StatTile("globe", "Views", components.Count(t.ViewsTotal), "14 days"))
+		tiles = append(tiles, components.StatTile("globe", "Repo views", components.Count(t.ViewsTotal), "14 days"))
 	}
 	if t := d.Traffic; t != nil {
 		hint := "14 days"
@@ -162,9 +168,21 @@ func (v *InsightsView) tiles() giode.Element {
 		}
 		tiles = append(tiles, components.StatTile("clone", "Clones", components.Count(t.ClonesTotal), hint))
 	}
-	return <row style={giode.Styles{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
-		       {...tiles}
-	       </row>
+	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
+		row := func(items []giode.Element) giode.Element {
+			return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+				       {...items}
+			       </row>
+		}
+		if gtx.Constraints.Max.X < len(tiles)*gtx.Dp(120) {
+			mid := (len(tiles) + 1) / 2
+			return <stack style={{Width: -1, Gap: 12}}>
+				       {row(tiles[:mid])}
+				       {row(tiles[mid:])}
+			       </stack>.Layout(gtx)
+		}
+		return row(tiles).Layout(gtx)
+	})
 }
 
 // pairs lays out the smaller cards two to a row.
@@ -212,6 +230,13 @@ func (v *InsightsView) cards() []giode.Element {
 			rows = append(rows, rankRow{label: r.Name, value: components.Count(r.Total), n: r.Total})
 		}
 		cards = append(cards, RankingCard("Downloads by release", components.Count(d.Downloads.Total)+" in all", rows, "No release has files yet."))
+		if len(d.Downloads.Files) > 0 {
+			var files []rankRow
+			for _, f := range d.Downloads.Files[:min(8, len(d.Downloads.Files))] {
+				files = append(files, rankRow{label: f.Name, value: components.Count(f.Total), n: f.Total})
+			}
+			cards = append(cards, RankingCard("Downloads by file", "Across releases", files, ""))
+		}
 	}
 	if t := d.Traffic; t != nil && t.HasViews {
 		rows := make([]rankRow, len(t.Referrers))
@@ -223,7 +248,10 @@ func (v *InsightsView) cards() []giode.Element {
 		for i, p := range t.Paths {
 			rows[i] = rankRow{label: p.Path, value: components.Count(p.Count) + " views · " + count(p.Uniques, "visitor", "visitors"), n: p.Count}
 		}
-		cards = append(cards, RankingCard("Popular content · 14 days", "", rows, "No page views."))
+		cards = append(cards, RankingCard("Repository pages · 14 days", "", rows, "No page views."))
+	}
+	if rows := weekdayRows(d.Activity); len(rows) > 0 {
+		cards = append(cards, RankingCard("Commits by weekday", "Last 52 weeks", rows, ""))
 	}
 	if d.Community != nil {
 		cards = append(cards, CommunityCard(d.Community))
@@ -234,6 +262,9 @@ func (v *InsightsView) cards() []giode.Element {
 // content is the scrolling page.
 func (v *InsightsView) content() giode.Element {
 	kids := []giode.Element{OverviewFacts(v.data.Overview), v.tiles()}
+	if v.data.Pages != nil {
+		kids = append(kids, v.pagesCard(v.data.Pages))
+	}
 	for _, n := range v.data.Notes {
 		kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 10),
 			                    BorderRadius: theme.Radius, Background: theme.InfoSoft}}>

@@ -6,7 +6,7 @@ require (
 	gioui.org v0.10.2
 	github.com/BurntSushi/toml v1.6.0
 	github.com/creack/pty v1.1.24
-	github.com/xmhrnx/giode/v2 v2.0.14-alpha.1
+	github.com/xmhrnx/giode/v2 v2.0.17-alpha.1
 	golang.org/x/sys v0.49.0
 	howett.net/plist v1.0.1
 	software.sslmate.com/src/go-pkcs12 v0.7.4

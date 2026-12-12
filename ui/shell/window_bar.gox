@@ -23,10 +23,10 @@ type WindowBar struct {
 func NewWindowBar(app *giode.App) *WindowBar {
 	w := &WindowBar{app: app}
 	if unifiedTitleBar {
-		w.bar = giode.TitleBar(app, "Orchard", giode.Styles{
-			Background: theme.Canvas, Color: theme.Muted, FontSize: 12.5,
-			BorderWidth: 1, BorderColor: giode.Mix("theme.border", "theme.background", 0.4),
-		}).Variant(giode.TitleBarMac).NativeButtons().TitlePlacement(giode.TitleBarTitleCenter).TitleMaxWidth(420)
+		w.bar = <titleBar window={app} title="Orchard" style={{
+			        Background: theme.Canvas, Color: theme.Muted, FontSize: 12.5,
+			        BorderWidth: 1, BorderColor: giode.Mix("theme.border", "theme.background", 0.4),
+		        }} variant={giode.TitleBarMac} titlePlacement={giode.TitleBarTitleCenter} titleMaxWidth={420} />.NativeButtons()
 	}
 	return w
 }

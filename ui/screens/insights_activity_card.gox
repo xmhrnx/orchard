@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"time"
+
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/chart"
 
@@ -8,6 +10,27 @@ import (
 	"orchard/ui/components"
 	"orchard/ui/theme"
 )
+
+func weekdayRows(weeks []forge.WeekCount) []rankRow {
+	var totals [7]int
+	if len(weeks) == 0 {
+		return nil
+	}
+	for _, week := range weeks {
+		if len(week.Days) != 7 {
+			return nil
+		}
+		for i, n := range week.Days {
+			totals[i] += n
+		}
+	}
+	rows := make([]rankRow, 0, 7)
+	for i := range 7 {
+		day := time.Weekday((i + 1) % 7)
+		rows = append(rows, rankRow{label: day.String(), n: totals[day], value: components.Count(totals[day])})
+	}
+	return rows
+}
 
 // ActivityCard charts commits per week over the last year.
 type ActivityCard struct {
@@ -45,7 +68,7 @@ func (c *ActivityCard) Layout(gtx giode.Context) giode.Dimensions {
 		total += w.Count
 	}
 	body := giode.Element(c.bars)
-	summary := count(total, "commit", "commits") + " this year"
+	summary := count(total, "commit", "commits") + " over 52 weeks"
 	if c.pending {
 		body = <row style={giode.Styles{Width: -1, Height: 150, Gap: 8, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
 			       {giode.Spinner(giode.Styles{Width: 14, Height: 14, Color: theme.Primary})}

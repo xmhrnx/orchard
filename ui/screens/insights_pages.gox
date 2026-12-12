@@ -1,0 +1,81 @@
+package screens
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/forge"
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+// pagesCard keeps publishing information separate from repository traffic.
+func (v *InsightsView) pagesCard(p *forge.PagesSite) giode.Element {
+	status := p.Result
+	if status == "" {
+		status = p.Status
+	}
+	color := theme.Muted
+	switch status {
+	case "built", "success":
+		status, color = "Deployed", theme.Success
+	case "errored", "failure", "error":
+		status, color = "Failed", theme.Danger
+	case "building", "in_progress":
+		status, color = "Deploying", theme.Warning
+	default:
+		status = strings.ReplaceAll(status, "_", " ")
+	}
+	details := []string{}
+	switch {
+	case p.Workflow:
+		details = append(details, "GitHub Actions")
+	case p.Branch != "":
+		details = append(details, strings.TrimSpace(p.Branch+" "+p.Path))
+	}
+	if p.Domain != "" {
+		details = append(details, p.Domain)
+	}
+	if p.HTTPS != nil {
+		https := "HTTPS optional"
+		if *p.HTTPS {
+			https = "HTTPS enforced"
+		}
+		details = append(details, https)
+	}
+	if p.Commit != "" {
+		details = append(details, p.Commit[:min(7, len(p.Commit))])
+	}
+	if !p.Updated.IsZero() {
+		details = append(details, "Updated "+components.Ago(p.Updated))
+	}
+	if len(details) == 0 && status == "" && p.URL == "" {
+		details = append(details, "Site details unavailable. Check Pages and Deployments read access.")
+	}
+	return components.Frame(giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 8},
+		<row style={{Width: -1, Align: giode.AlignCenter, Gap: 14, Wrap: giode.WrapNoWrap}}>
+			<box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				{components.Glyph("globe", 18, theme.Primary)}
+			</box>
+			<stack style={{FlexGrow: 1, Gap: 5}}>
+				<row style={{Align: giode.AlignCenter, Gap: 10}}>
+					<text props={"GitHub Pages"} style={theme.Strong} />
+					<visible if={status != ""}>
+						<text props={status} style={theme.Tinted(theme.Caption, color)} />
+					</visible>
+				</row>
+				<visible if={p.URL != ""}>
+					<text props={p.URL} style={theme.Ellipsis(theme.Code)} />
+				</visible>
+				<visible if={len(details) > 0}>
+					<text props={strings.Join(details, " · ")} style={theme.Caption} />
+				</visible>
+			</stack>
+			<visible if={p.URL != ""}>{v.openSite}</visible>
+		</row>,
+		<visible if={color == theme.Danger && p.Message != ""}>
+			<text props={p.Message} style={theme.Tinted(theme.Caption, theme.Danger).With(giode.Styles{MaxLines: 3})} />
+		</visible>,
+	)
+}

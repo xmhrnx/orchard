@@ -72,24 +72,31 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 - **Branches**: local and remote, switch, merge, rebase, rename, prune merged branches, and
   **delete several at once** (on the server too for remote branches).
 - **Tags**: create, push, and **delete any number of tags at once**, locally or everywhere, in a
-  single push.
+  single push. Orchard suggests a name from recent version changes, preserving prefixes,
+  zero padding and prerelease patterns such as `v1.50.0-alpha.1` → `v1.51.0-alpha.1`.
 - **Releases**: GitHub, GitLab and Gitea/Forgejo releases with their notes rendered and their
   downloads and how many times each was downloaded; create releases (from an existing or new
   tag, as drafts or pre-releases, with generated notes on GitHub), publish drafts, and **delete
   many releases at once**, optionally removing their tags from origin and this computer too.
+  The release form offers up to two tag suggestions when the history supports both.
+  Creating a release or draft brings the new entry into view automatically.
 - **Stashes** and **Remotes**: everything you'd expect.
 - **Pull requests**: list open pull/merge requests and **close or merge many at once**.
 - **Workflows**: CI runs from GitHub Actions, GitLab pipelines and Bitbucket Pipelines with live
   status (the list refreshes itself while runs are going), filters for active, failed and
   succeeded runs, **re-run, cancel or delete many runs at once**, and start a workflow by hand on
   any branch or tag.
-- **Insights**: what the hosting service knows about a repository: stars, forks, watchers, open
-  issues and pull requests, release downloads (in all and per release), views, unique visitors
-  and clones over the last 14 days, referring sites and popular pages, weekly commit activity
-  over the past year, languages, top contributors and the community-standards checklist. GitHub
-  reports all of it (traffic only to people who can push); GitLab reports stars, forks, issues,
-  merge requests, commits, languages, contributors and a month of fetches; Gitea/Forgejo and
-  Bitbucket report the repository's numbers, languages and download counts where they keep them.
+- **Insights** shows stars, forks, watchers, open issues and pull requests, release downloads
+  by release and filename, repository views, unique visitors and clones over the last 14 days,
+  referring sites and popular pages. It also shows commits by week and weekday, languages, top
+  contributors and the community standards checklist. GitHub provides all these metrics and
+  restricts traffic data to people with push access. GitLab reports stars, forks, issues,
+  merge requests, commits, languages, contributors and a month of fetches. Gitea, Forgejo and
+  Bitbucket report repository statistics, languages and download counts where available.
+- **GitHub Pages** appears in Insights for repositories with Pages enabled. Open the site and
+  check its publishing source, custom domain, HTTPS setting, latest deployment and any reported
+  errors. Details depend on Pages and Deployments read access. GitHub provides visitor counts
+  for the repository only. Website traffic requires separate analytics.
 - Pull requests, releases, CI runs and insights reload on their own while their tab is open (and
   after a push or a new tag).
 - **Rewrite**: what git doesn't make easy. Remove files or folders from all of history, scrub
@@ -127,7 +134,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 ## Building
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.50-alpha.1
+go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.51-alpha.1
 ```
 
 ```bash

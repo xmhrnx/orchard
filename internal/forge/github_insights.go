@@ -22,6 +22,7 @@ type githubRepoInfo struct {
 	Watchers      int       `json:"subscribers_count"`
 	OpenIssues    int       `json:"open_issues_count"`
 	Size          int64     `json:"size"`
+	HasPages      bool      `json:"has_pages"`
 	Private       bool      `json:"private"`
 	Archived      bool      `json:"archived"`
 	Fork          bool      `json:"fork"`
@@ -85,7 +86,12 @@ func (c *githubClient) Insights(ctx context.Context, repo string) (Insights, err
 		in.Notes = append(in.Notes, s)
 		mu.Unlock()
 	}
-	wg.Go(func() { _, infoErr = c.http.get(ctx, base, &info) })
+	wg.Go(func() {
+		_, infoErr = c.http.get(ctx, base, &info)
+		if infoErr == nil && info.HasPages {
+			in.Pages = c.pages(ctx, base)
+		}
+	})
 	wg.Go(func() { in.Overview.OpenPulls, in.Overview.HasPulls = c.openPulls(ctx, repo) })
 	wg.Go(func() {
 		var langs map[string]float64
@@ -180,13 +186,14 @@ func (c *githubClient) activity(ctx context.Context, base string) ([]WeekCount, 
 	var weeks []struct {
 		Week  int64 `json:"week"`
 		Total int   `json:"total"`
+		Days  []int `json:"days"`
 	}
 	if json.Unmarshal(raw, &weeks) != nil {
 		return nil, false
 	}
 	out := make([]WeekCount, len(weeks))
 	for i, w := range weeks {
-		out[i] = WeekCount{Week: time.Unix(w.Week, 0), Count: w.Total}
+		out[i] = WeekCount{Week: time.Unix(w.Week, 0).UTC(), Count: w.Total, Days: w.Days}
 	}
 	return out, false
 }
