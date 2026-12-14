@@ -9,18 +9,18 @@ import (
 )
 
 func (v *View) banner() giode.Element {
-	tool := <components.Pill props={"check", "git-filter-repo found: fast, thorough rewrites", theme.Primary, theme.PrimarySoft} />
+	tool := <components.Pill icon="check" text="git-filter-repo found: fast, thorough rewrites" fg={theme.Primary} bg={theme.PrimarySoft} />
 	if !env.HasFilterRepo() {
-		tool = <components.Pill props={"alert", "git-filter-repo not found: using filter-branch; some tools are off", theme.Warning, theme.AccentSoft} />
+		tool = <components.Pill icon="alert" text="git-filter-repo not found: using filter-branch; some tools are off" fg={theme.Warning} bg={theme.AccentSoft} />
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapWrap,
 		       Padding: giode.UniformInset(14), BorderRadius: 14,
 		       Background: theme.DangerSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.danger", "theme.surface", 0.35),
 	       }}>
-		       <components.Glyph props={"alert", 18, theme.Danger} />
-		       <box style={giode.Styles{FlexGrow: 1, MinWidth: 280}}>
-			       <text props={"These tools rewrite history. They are permanent and change commit hashes; back up first and coordinate with collaborators."} style={giode.Styles{FontSize: 13, Color: theme.Text, LineHeight: 19}} />
+		       <components.Glyph name="alert" size={18} color={theme.Danger} />
+		       <box style={{FlexGrow: 1, MinWidth: 280}}>
+			       <text style={{FontSize: 13, Color: theme.Text, LineHeight: 19}}>{"These tools rewrite history. They are permanent and change commit hashes; back up first and coordinate with collaborators."}</text>
 		       </box>
 		       {tool}
 	       </row>

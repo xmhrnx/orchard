@@ -10,15 +10,15 @@ import (
 func (b *RemoteBrowser) body() giode.Element {
 	switch {
 	case len(b.env.WS.Accounts()) == 0:
-		return <components.EmptyState props={"user", "No accounts yet", "Connect GitHub, GitLab, Gitea/Forgejo or Bitbucket to browse and clone your repositories in bulk.", b.connect} />
+		return <components.EmptyState icon="user" title="No accounts yet" body="Connect GitHub, GitLab, Gitea/Forgejo or Bitbucket to browse and clone your repositories in bulk." action={b.connect} />
 	case b.loading:
-		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+		return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
 			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	case len(b.shown) == 0:
-		return <components.EmptyState props={"search", "No repositories", "Nothing matches on this account.", nil} />
+		return <components.EmptyState icon="search" title="No repositories" body="Nothing matches on this account." action={nil} />
 	}
-	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
+	return <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {b.list}
 	       </box>
 }

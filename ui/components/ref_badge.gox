@@ -11,11 +11,11 @@ import (
 func RefBadge(ref gitx.Ref) giode.Element {
 	switch ref.Kind {
 	case gitx.RefTag:
-		return <Pill props={"tag", ref.Name, theme.Accent, theme.AccentSoft} />
+		return <Pill icon="tag" text={ref.Name} fg={theme.Accent} bg={theme.AccentSoft} />
 	case gitx.RefHead:
-		return <Pill props={"", "HEAD", theme.OnPrimary, theme.Primary} />
+		return <Pill icon="" text="HEAD" fg={theme.OnPrimary} bg={theme.Primary} />
 	case gitx.RefRemote:
-		return <Pill props={"globe", ref.Name, theme.Info, theme.InfoSoft} />
+		return <Pill icon="globe" text={ref.Name} fg={theme.Info} bg={theme.InfoSoft} />
 	}
-	return <Pill props={"branch", ref.Name, theme.Primary, theme.PrimarySoft} />
+	return <Pill icon="branch" text={ref.Name} fg={theme.Primary} bg={theme.PrimarySoft} />
 }

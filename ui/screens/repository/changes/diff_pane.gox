@@ -9,7 +9,7 @@ import (
 
 func (v *View) diffPane() giode.Element {
 	if v.selected == nil {
-		return <components.EmptyState props={"eye", "Pick a file", "Select a changed file to see exactly what changed. Double-click to stage or unstage it.", nil} />
+		return <components.EmptyState icon="eye" title="Pick a file" body="Select a changed file to see exactly what changed. Double-click to stage or unstage it." action={nil} />
 	}
 	c := v.selected.change
 	buttons := []giode.Element{v.stageOne, v.discardOne}
@@ -17,15 +17,15 @@ func (v *View) diffPane() giode.Element {
 		buttons = []giode.Element{v.unstageOne}
 	}
 	head := append([]giode.Element{
-		<box style={giode.Styles{FlexGrow: 1}}>
-			<text props={c.Path} style={theme.Ellipsis(theme.Code)} />
+		<box style={{FlexGrow: 1}}>
+			<text style={theme.Ellipsis(theme.Code)}>{c.Path}</text>
 		</box>,
 	}, buttons...)
-	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-		       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+	return <stack style={{Width: -1, Height: -1, Gap: 12}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       {...head}
 		       </row>
-		       <box style={giode.Styles{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
+		       <box style={{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
 			       {v.diff}
 		       </box>
 	       </stack>

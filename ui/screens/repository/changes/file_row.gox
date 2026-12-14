@@ -12,16 +12,15 @@ import (
 func (v *View) fileRow(c gitx.FileChange, staged bool) giode.Element {
 	key := fmt.Sprintf("%v:%s", staged, c.Path)
 	return giode.Keyed("change-row", key, func() *giode.PressableElement {
-		return giode.Pressable(func(s giode.PressState) giode.Element {
-			on := v.selected != nil && v.selected.staged == staged && v.selected.change.Path == c.Path
-			return <components.ChangeRow props={c, on, s.Hovered} />
-		}).Label(c.Path).OnClick(func(giode.ClickEvent) { v.show(c, staged) }).
-			OnDoubleClick(func(giode.ClickEvent) {
-				if staged {
-					v.unstage([]string{c.Path})
-				} else {
-					v.stage([]string{c.Path})
-				}
-			})
+		return <giode.Pressable content={func(s giode.PressState) giode.Element {
+			       on := v.selected != nil && v.selected.staged == staged && v.selected.change.Path == c.Path
+			       return <components.ChangeRow c={c} selected={on} hovered={s.Hovered} />
+		       }} label={c.Path} onClick={func(giode.ClickEvent) { v.show(c, staged) }} onDoubleClick={func(giode.ClickEvent) {
+			       if staged {
+				       v.unstage([]string{c.Path})
+			       } else {
+				       v.stage([]string{c.Path})
+			       }
+		       }} />
 	})
 }

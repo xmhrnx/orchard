@@ -20,23 +20,23 @@ func (p *BuildTargetsPanel) row(t project.Target, d project.Doctor, known bool) 
 	box := giode.Element(p.boxes[t.ID])
 	title, sub := theme.Body, theme.CodeDim
 	if !avail.OK && !chosen {
-		box = <box style={giode.Styles{Width: 18, Height: 18, BorderRadius: 4, BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken}} />
+		box = <box style={{Width: 18, Height: 18, BorderRadius: 4, BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken}} />
 		title = theme.Tinted(title, theme.Faint)
 	}
-	right := giode.Element(<text props={t.ID} style={sub} />)
+	right := giode.Element(<text style={sub}>{t.ID}</text>)
 	if !avail.OK {
-		right = <text props={avail.Reason} style={giode.Styles{FontSize: 11.5, Color: theme.Warning, MaxWidth: 240, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+		right = <text style={{FontSize: 11.5, Color: theme.Warning, MaxWidth: 240, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{avail.Reason}</text>
 		if fix := p.fixes[t.ID]; fix != nil && known {
-			right = <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				        <text props={avail.Reason} style={giode.Styles{FontSize: 11.5, Color: theme.Warning, MaxWidth: 190, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}} />
+			right = <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				        <text style={{FontSize: 11.5, Color: theme.Warning, MaxWidth: 190, MaxLines: 2, TextOverflow: giode.TextOverflowEllipsis}}>{avail.Reason}</text>
 				        {p.fixButton(t, fix)}
 			        </row>
 		}
 	}
-	return <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(2, 3)}}>
+	return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(2, 3)}}>
 		       {box}
-		       <box style={giode.Styles{FlexGrow: 1}}>
-			       <text props={t.Title} style={title} />
+		       <box style={{FlexGrow: 1}}>
+			       <text style={title}>{t.Title}</text>
 		       </box>
 		       {right}
 	       </row>

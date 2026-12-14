@@ -13,56 +13,56 @@ import (
 func (v *View) row(r forge.Release) giode.Element {
 	show := giode.Keyed("release-open", r.ID, func() *components.IconAction {
 		id := r.ID
-		return components.NewIconAction("chevron-right", "Show release", func() {
-			for _, rel := range v.data.releases {
-				if rel.ID == id {
-					v.opened = id
-					v.panel.Show(rel)
-				}
-			}
-		})
+		return <components.NewIconAction icon="chevron-right" hint="Show release" onClick={func() {
+			       for _, rel := range v.data.releases {
+				       if rel.ID == id {
+					       v.opened = id
+					       v.panel.Show(rel)
+				       }
+			       }
+		       }} />
 	})
-	return components.SelectRow("release-row", r.ID, v.sel, func() giode.Element {
-		badges := []giode.Element{<text props={releaseTitle(r)} style={theme.Ellipsis(theme.Strong)} />}
-		switch {
-		case r.Latest:
-			badges = append(badges, <components.Pill props={"star", "latest", theme.OnPrimary, theme.Primary} />)
-		case r.Draft:
-			badges = append(badges, <components.Pill props={"", "draft", theme.Muted, theme.Hover} />)
-		case r.Prerelease:
-			badges = append(badges, <components.Pill props={"", "pre-release", theme.Warning, theme.AccentSoft} />)
-		}
-		meta := []string{}
-		if r.Author != "" {
-			meta = append(meta, r.Author)
-		}
-		if n := len(r.Assets); n > 0 {
-			meta = append(meta, components.Plural(n, "asset", "assets"))
-			if d := r.Downloads(); d > 0 {
-				meta = append(meta, components.Plural(d, "download", "downloads"))
-			}
-		}
-		when := r.Published
-		if when.IsZero() {
-			when = r.Created
-		}
-		meta = append(meta, components.Ago(when))
-		bg := giode.Color("transparent")
-		if v.opened == r.ID {
-			bg = theme.Hover
-		}
-		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
-			       <box style={giode.Styles{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
-				       <components.Glyph props={"release", 16, theme.Primary} />
-			       </box>
-			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
-				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-					       {...badges}
-				       </row>
-				       <text props={strings.Join(meta, " · ")} style={theme.Ellipsis(theme.Caption)} />
-			       </stack>
-			       <components.Pill props={"tag", r.Tag, theme.Accent, theme.AccentSoft} />
-			       {show}
-		       </row>
-	})
+	return <components.SelectRow scope="release-row" key={r.ID} sel={v.sel} content={func() giode.Element {
+		       badges := []giode.Element{<text style={theme.Ellipsis(theme.Strong)}>{releaseTitle(r)}</text>}
+		       switch {
+		       case r.Latest:
+			       badges = append(badges, <components.Pill icon="star" text="latest" fg={theme.OnPrimary} bg={theme.Primary} />)
+		       case r.Draft:
+			       badges = append(badges, <components.Pill icon="" text="draft" fg={theme.Muted} bg={theme.Hover} />)
+		       case r.Prerelease:
+			       badges = append(badges, <components.Pill icon="" text="pre-release" fg={theme.Warning} bg={theme.AccentSoft} />)
+		       }
+		       meta := []string{}
+		       if r.Author != "" {
+			       meta = append(meta, r.Author)
+		       }
+		       if n := len(r.Assets); n > 0 {
+			       meta = append(meta, components.Plural(n, "asset", "assets"))
+			       if d := r.Downloads(); d > 0 {
+				       meta = append(meta, components.Plural(d, "download", "downloads"))
+			       }
+		       }
+		       when := r.Published
+		       if when.IsZero() {
+			       when = r.Created
+		       }
+		       meta = append(meta, components.Ago(when))
+		       bg := giode.Color("transparent")
+		       if v.opened == r.ID {
+			       bg = theme.Hover
+		       }
+		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
+			              <box style={{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
+				              <components.Glyph name="release" size={16} color={theme.Primary} />
+			              </box>
+			              <stack style={{FlexGrow: 1, Gap: 3}}>
+				              <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					              {...badges}
+				              </row>
+				              <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>
+			              </stack>
+			              <components.Pill icon="tag" text={r.Tag} fg={theme.Accent} bg={theme.AccentSoft} />
+			              {show}
+		              </row>
+	       }} />
 }

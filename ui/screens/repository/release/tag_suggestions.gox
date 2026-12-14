@@ -8,7 +8,7 @@ import (
 func (d *CreateDialog) suggest(names []string) {
 	d.suggestions = nil
 	for _, tag := range gitx.SuggestTags(names) {
-		d.suggestions = append(d.suggestions, <components.Button props={"Use "+tag, "", components.Secondary, func() {
+		d.suggestions = append(d.suggestions, <components.Button label={"Use " + tag} icon="" kind={components.Secondary} onClick={func() {
 			                                      d.tag.SetText(tag)
 			                                      d.tag.Focus()
 		                                      }} />)

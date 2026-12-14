@@ -40,23 +40,22 @@ func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string,
 		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{}}
 	for _, t := range project.Targets {
 		id, need := t.ID, t.Setup
-		p.boxes[id] = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
-			OnChange(func(on bool) { p.set(id, on) })
+		p.boxes[id] = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { p.set(id, on) }} />
 		if t.Settable() {
-			p.fixes[id] = giode.Pressable(func(s giode.PressState) giode.Element {
-				st := giode.Styles{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary,
-					Padding: giode.SymmetricInset(8, 3), BorderRadius: 6}
-				if s.Hovered {
-					st.Background = giode.Mix("theme.primary", "transparent", 0.85)
-				}
-				return <text props={"Set up"} style={st} />
-			}).Label("Set up " + need + " with giode doctor install").OnClick(func(giode.ClickEvent) { setup(need) })
+			p.fixes[id] = <giode.Pressable content={func(s giode.PressState) giode.Element {
+				              st := giode.Styles{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary,
+					              Padding: giode.SymmetricInset(8, 3), BorderRadius: 6}
+				              if s.Hovered {
+					              st.Background = giode.Mix("theme.primary", "transparent", 0.85)
+				              }
+				              return <text style={st}>{"Set up"}</text>
+			              }} label={"Set up " + need + " with giode doctor install"} onClick={func(giode.ClickEvent) { setup(need) }} />
 		}
 	}
-	p.fixAll = components.Button("Set up missing tools", "download", components.Secondary, func() { setup(p.missing...) })
-	p.recheck = components.NewIconAction("fetch", "Check again with giode doctor", func() { doctor.refresh(p.dir()) })
-	p.build = components.Button("Build", "play", components.Primary, build)
-	p.signed = components.Button("Build signed…", "lock", components.Secondary, signed)
+	p.fixAll = <components.Button label="Set up missing tools" icon="download" kind={components.Secondary} onClick={func() { setup(p.missing...) }} />
+	p.recheck = <components.NewIconAction icon="fetch" hint="Check again with giode doctor" onClick={func() { doctor.refresh(p.dir()) }} />
+	p.build = <components.Button label="Build" icon="play" kind={components.Primary} onClick={build} />
+	p.signed = <components.Button label="Build signed…" icon="lock" kind={components.Secondary} onClick={signed} />
 	return p
 }
 
@@ -64,20 +63,20 @@ func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string,
 func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 	d, loaded, err := p.doctor.get(p.dir())
 	rows := []giode.Element{
-		<row style={giode.Styles{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<text props={"Build targets"} style={theme.Overline} />
+		<row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 1}}>
+				<text style={theme.Overline}>{"Build targets"}</text>
 			</box>
 			{p.recheck}
 		</row>,
 		p.status(loaded, err),
-		<divider style={giode.Styles{Color: theme.Hairline}} />,
+		<divider style={{Color: theme.Hairline}} />,
 	}
 	for _, t := range project.Targets {
 		rows = append(rows, p.row(t, d, loaded && err == nil))
 	}
 	p.build.Label("Build " + components.Plural(len(p.Targets()), "target", "targets"))
-	foot := []giode.Element{<box style={giode.Styles{FlexGrow: 1}} />}
+	foot := []giode.Element{<box style={{FlexGrow: 1}} />}
 	p.missing = nil
 	if loaded && err == nil {
 		p.missing = missingSetups(d)
@@ -85,7 +84,7 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 	if len(p.missing) > 0 {
 		busy := p.settingUp() != ""
 		p.fixAll.Label("Set up " + strings.Join(p.missing, ", ")).Loading(busy).Disabled(busy)
-		foot = []giode.Element{p.fixAll, <box style={giode.Styles{FlexGrow: 1}} />}
+		foot = []giode.Element{p.fixAll, <box style={{FlexGrow: 1}} />}
 	}
 	for _, t := range p.Targets() {
 		if p.env.CanSignWithCoffer() && signing.Supported(t) {
@@ -94,11 +93,12 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 		}
 	}
 	foot = append(foot, p.build)
-	rows = append(rows, <divider style={giode.Styles{Color: theme.Hairline}} />,
-		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+	rows = append(rows, <divider style={{Color: theme.Hairline}} />,
+		<row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
 			{...foot}
 		</row>)
-	return <stack style={giode.Styles{Width: 440, Gap: 6}}>
-		       {...rows}
-	       </stack>.Layout(gtx)
+	contentView := <stack style={{Width: 440, Gap: 6}}>
+		               {...rows}
+	               </stack>
+	return contentView.Layout(gtx)
 }

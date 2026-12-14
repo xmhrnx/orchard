@@ -30,30 +30,31 @@ type Popover struct {
 // NewPopover creates a popover showing content. Create it once.
 func NewPopover(content func() giode.Element) *Popover {
 	p := &Popover{content: content}
-	p.outside = giode.Pressable(func(giode.PressState) giode.Element {
-		return <box style={giode.Styles{Width: -1, Height: -1}} />
-	}).Label("Close").OnClick(func(giode.ClickEvent) { p.open = false })
+	p.outside = <giode.Pressable content={func(giode.PressState) giode.Element {
+		            return <box style={{Width: -1, Height: -1}} />
+	            }} label="Close" onClick={func(giode.ClickEvent) { p.open = false }} />
 	p.outside.Styles(giode.Styles{Cursor: giode.CursorDefault})
-	p.panel = giode.Raw(func(gtx giode.Context) giode.Dimensions {
-		// The portal hands over its whole slot as a minimum; the panel
-		// keeps its own size within it.
-		gtx.Constraints.Min = image.Point{}
-		p.swallow(gtx)
-		macro := op.Record(gtx.Ops)
-		dims := <box style={giode.Styles{
-			        Padding: giode.UniformInset(14), BorderRadius: 14, Background: theme.Raised,
-			        BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.border", 0.25),
-			        BoxShadow: giode.BoxShadow{Y: 16, Blur: 40, Color: "#00000088"},
-		        }}>
-			        {p.content()}
-		        </box>.Layout(gtx)
-		call := macro.Stop()
-		area := clip.UniformRRect(image.Rectangle{Max: dims.Size}, gtx.Dp(14)).Push(gtx.Ops)
-		event.Op(gtx.Ops, &p.catch)
-		area.Pop()
-		call.Add(gtx.Ops) // the controls go on top of the catcher
-		return dims
-	})
+	p.panel = <giode.Raw fn={func(gtx giode.Context) giode.Dimensions {
+		          // The portal hands over its whole slot as a minimum; the panel
+		          // keeps its own size within it.
+		          gtx.Constraints.Min = image.Point{}
+		          p.swallow(gtx)
+		          macro := op.Record(gtx.Ops)
+		          contentView := <box style={{
+			                         Padding: giode.UniformInset(14), BorderRadius: 14, Background: theme.Raised,
+			                         BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.border", 0.25),
+			                         BoxShadow: giode.BoxShadow{Y: 16, Blur: 40, Color: "#00000088"},
+		                         }}>
+			                         {p.content()}
+		                         </box>
+		          dims := contentView.Layout(gtx)
+		          call := macro.Stop()
+		          area := clip.UniformRRect(image.Rectangle{Max: dims.Size}, gtx.Dp(14)).Push(gtx.Ops)
+		          event.Op(gtx.Ops, &p.catch)
+		          area.Pop()
+		          call.Add(gtx.Ops) // the controls go on top of the catcher
+		          return dims
+	          }} />
 	return p
 }
 
@@ -78,20 +79,20 @@ func (p *Popover) Opened() bool { return p.open }
 // Anchor lays out trigger and, while open, the panel below it, its
 // right edge lined up with the trigger's.
 func (p *Popover) Anchor(trigger giode.Element) giode.Element {
-	return giode.Raw(func(gtx giode.Context) giode.Dimensions {
-		origin := elements.AbsolutePosition()
-		dims := trigger.Layout(gtx)
-		if !p.open {
-			return dims
-		}
-		elements.HandleDismiss(p.Close)
-		elements.RegisterOverlay(func() elements.Element { return p.outside })
-		rect := image.Rectangle{Min: origin, Max: origin.Add(dims.Size)}
-		elements.RegisterPortalAround(gtx, rect, gtx.Dp(6), elements.PlaceBelow, func() elements.Element {
-			return giode.Raw(func(gtx giode.Context) giode.Dimensions {
-				return p.panel.Layout(gtx)
-			})
-		})
-		return dims
-	})
+	return <giode.Raw fn={func(gtx giode.Context) giode.Dimensions {
+		       origin := elements.AbsolutePosition()
+		       dims := trigger.Layout(gtx)
+		       if !p.open {
+			       return dims
+		       }
+		       elements.HandleDismiss(p.Close)
+		       elements.RegisterOverlay(func() elements.Element { return p.outside })
+		       rect := image.Rectangle{Min: origin, Max: origin.Add(dims.Size)}
+		       elements.RegisterPortalAround(gtx, rect, gtx.Dp(6), elements.PlaceBelow, func() elements.Element {
+			       return <giode.Raw fn={func(gtx giode.Context) giode.Dimensions {
+				              return p.panel.Layout(gtx)
+			              }} />
+		       })
+		       return dims
+	       }} />
 }

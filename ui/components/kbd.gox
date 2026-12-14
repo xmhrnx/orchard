@@ -8,10 +8,10 @@ import (
 
 // Kbd shows a keyboard shortcut written the platform's way.
 func Kbd(spec string) giode.Element {
-	return <box style={giode.Styles{
+	return <box style={{
 		       Padding: giode.SymmetricInset(6, 2), BorderRadius: theme.RadiusSmall,
 		       BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken,
 	       }}>
-		       <text props={giode.FormatShortcut(spec)} style={giode.Styles{FontSize: 11, FontFamily: theme.Mono, Color: theme.Muted}} />
+		       <text style={{FontSize: 11, FontFamily: theme.Mono, Color: theme.Muted}}>{giode.FormatShortcut(spec)}</text>
 	       </box>
 }

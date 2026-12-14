@@ -11,31 +11,26 @@ import (
 )
 
 func (v *View) row(s gitx.Stash) giode.Element {
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(12, 10), BorderRadius: theme.Radius, Background: theme.Raised,
 	       }}>
-		       <box style={giode.Styles{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.AccentSoft}}>
-			       <components.Glyph props={"stash", 16, theme.Accent} />
+		       <box style={{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.AccentSoft}}>
+			       <components.Glyph name="stash" size={16} color={theme.Accent} />
 		       </box>
-		       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
-			       <text props={s.Message} style={theme.Ellipsis(theme.Strong)} />
-			       <text props={s.Ref + " · " + components.Ago(s.When)} style={theme.CodeDim} />
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <text style={theme.Ellipsis(theme.Strong)}>{s.Message}</text>
+			       <text style={theme.CodeDim}>{s.Ref + " · " + components.Ago(s.When)}</text>
 		       </stack>
-		       {components.RowMenu("stash", s.Ref+s.Message,
-			       components.MenuItem{Icon: "undo", Label: "Apply and drop (pop)", Run: func() {
-				       v.act(v.repo.ID, "Restoring", "Stash restored", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, true) })
-			       }},
-			       components.MenuItem{Icon: "copy", Label: "Apply and keep", Run: func() {
-				       v.act(v.repo.ID, "Applying", "Stash applied", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, false) })
-			       }},
-			       components.MenuSeparator,
-			       components.MenuItem{Icon: "trash", Label: "Drop", Run: func() {
-				       id := v.repo.ID
-				       v.confirm.Ask("Drop this stash?", "\""+s.Message+"\" will be deleted.", "Drop", true, func() {
-					       v.act(id, "Dropping", "Stash dropped", func(ctx context.Context, path string) error { return gitx.DropStash(ctx, path, s.Index) })
-				       })
-			       }},
-		       )}
+		       <components.RowMenu scope="stash" key={s.Ref + s.Message} items={[]components.MenuItem{components.MenuItem{Icon: "undo", Label: "Apply and drop (pop)", Run: func() {
+			       v.act(v.repo.ID, "Restoring", "Stash restored", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, true) })
+		       }}, components.MenuItem{Icon: "copy", Label: "Apply and keep", Run: func() {
+			       v.act(v.repo.ID, "Applying", "Stash applied", func(ctx context.Context, path string) error { return gitx.ApplyStash(ctx, path, s.Index, false) })
+		       }}, components.MenuSeparator, components.MenuItem{Icon: "trash", Label: "Drop", Run: func() {
+			       id := v.repo.ID
+			       v.confirm.Ask("Drop this stash?", "\""+s.Message+"\" will be deleted.", "Drop", true, func() {
+				       v.act(id, "Dropping", "Stash dropped", func(ctx context.Context, path string) error { return gitx.DropStash(ctx, path, s.Index) })
+			       })
+		       }}}} />
 	       </row>
 }

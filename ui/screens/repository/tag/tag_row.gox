@@ -8,26 +8,26 @@ import (
 )
 
 func (v *View) row(t tagEntry) giode.Element {
-	return components.SelectRow("tag-row", t.Name, v.sel, func() giode.Element {
-		subject, age := t.Subject, components.Ago(t.When)
-		if !t.Local {
-			subject, age = "Fetch tags to bring it to this computer", ""
-		} else if !t.Annotated && age != "" {
-			age = "commit " + age
-		}
-		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <box style={giode.Styles{Width: 180}}>
-				       <components.Pill props={"tag", t.Name, theme.Accent, theme.AccentSoft} />
-			       </box>
-			       <text props={t.Hash[:min(7, len(t.Hash))]} style={theme.CodeDim} />
-			       <box style={giode.Styles{FlexGrow: 1}}>
-				       <text props={subject} style={theme.Ellipsis(theme.Caption)} />
-			       </box>
-			       {v.where(t)}
-			       <box style={giode.Styles{Width: 96}}>
-				       <text props={age} style={giode.Styles{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}} />
-			       </box>
-			       {v.menu(t)}
-		       </row>
-	})
+	return <components.SelectRow scope="tag-row" key={t.Name} sel={v.sel} content={func() giode.Element {
+		       subject, age := t.Subject, components.Ago(t.When)
+		       if !t.Local {
+			       subject, age = "Fetch tags to bring it to this computer", ""
+		       } else if !t.Annotated && age != "" {
+			       age = "commit " + age
+		       }
+		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			              <box style={{Width: 180}}>
+				              <components.Pill icon="tag" text={t.Name} fg={theme.Accent} bg={theme.AccentSoft} />
+			              </box>
+			              <text style={theme.CodeDim}>{t.Hash[:min(7, len(t.Hash))]}</text>
+			              <box style={{FlexGrow: 1}}>
+				              <text style={theme.Ellipsis(theme.Caption)}>{subject}</text>
+			              </box>
+			              {v.where(t)}
+			              <box style={{Width: 96}}>
+				              <text style={{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}}>{age}</text>
+			              </box>
+			              {v.menu(t)}
+		              </row>
+	       }} />
 }

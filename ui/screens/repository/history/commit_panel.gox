@@ -42,28 +42,29 @@ type CommitPanel struct {
 // NewCommitPanel creates the panel; changed runs after an action alters
 // the history and closed when the user closes the panel. Create it once.
 func NewCommitPanel(e *env.Env, changed, closed func()) *CommitPanel {
-	p := &CommitPanel{env: e, changed: changed, diff: components.NewDiffView()}
-	p.prompt = components.NewPromptDialog()
-	p.confirm = components.NewConfirmDialog()
-	p.close = components.NewIconAction("x", "Close", func() {
-		p.Clear()
-		closed()
-	})
-	p.copyHash = components.NewIconAction("copy", "Copy hash", func() { e.Copy("Hash", p.commit.Hash) })
-	p.message = giode.Scroll(func() giode.Element {
-		return <text props={p.body} style={giode.Styles{FontSize: 13, Color: theme.Text, LineHeight: 19}} />.Selectable("commit-body")
-	}).FitContent(true)
-	p.menu = giode.Menu().
-		IconItem(components.GlyphSource("branch"), "New branch here…", p.branchHere).
-		IconItem(components.GlyphSource("tag"), "Tag this commit…", p.tagHere).
-		IconItem(components.GlyphSource("commit"), "Check out (detached)", p.checkout).
-		Separator().
-		IconItem(components.GlyphSource("merge"), "Cherry-pick onto current branch", p.cherryPick).
-		IconItem(components.GlyphSource("undo"), "Revert this commit", p.revert).
-		Separator().
-		IconItem(components.GlyphSource("history"), "Reset branch here (keep changes)", func() { p.reset(gitx.ResetMixed) }).
-		IconItem(components.GlyphSource("alert"), "Reset branch here (discard changes)", func() { p.reset(gitx.ResetHard) })
-	p.actions = p.menu.Trigger(components.Button("Actions", "sparkle", components.Secondary, func() {}))
+	p := &CommitPanel{env: e, changed: changed, diff: <components.NewDiffView />}
+	p.prompt = <components.NewPromptDialog />
+	p.confirm = <components.NewConfirmDialog />
+	p.close = <components.NewIconAction icon="x" hint="Close" onClick={func() {
+		          p.Clear()
+		          closed()
+	          }} />
+	p.copyHash = <components.NewIconAction icon="copy" hint="Copy hash" onClick={func() { e.Copy("Hash", p.commit.Hash) }} />
+	p.message = <giode.Scroll content={func() giode.Element {
+		            return <text style={{FontSize: 13, Color: theme.Text, LineHeight: 19}} selectable="commit-body">{p.body}</text>
+	            }} fitContent={true} />
+	p.menu = <giode.Menu>
+		         <iconItem icon={components.GlyphSource("branch")} label="New branch here…" onClick={p.branchHere} />
+		         <iconItem icon={components.GlyphSource("tag")} label="Tag this commit…" onClick={p.tagHere} />
+		         <iconItem icon={components.GlyphSource("commit")} label="Check out (detached)" onClick={p.checkout} />
+		         <separator />
+		         <iconItem icon={components.GlyphSource("merge")} label="Cherry-pick onto current branch" onClick={p.cherryPick} />
+		         <iconItem icon={components.GlyphSource("undo")} label="Revert this commit" onClick={p.revert} />
+		         <separator />
+		         <iconItem icon={components.GlyphSource("history")} label="Reset branch here (keep changes)" onClick={func() { p.reset(gitx.ResetMixed) }} />
+		         <iconItem icon={components.GlyphSource("alert")} label="Reset branch here (discard changes)" onClick={func() { p.reset(gitx.ResetHard) }} />
+	         </giode.Menu>
+	p.actions = p.menu.Trigger(<components.Button label="Actions" icon="sparkle" kind={components.Secondary} onClick={func() {}} />)
 	return p
 }
 
@@ -106,7 +107,7 @@ func (p *CommitPanel) Layout(gtx giode.Context) giode.Dimensions {
 	var diff giode.Element
 	switch {
 	case p.loading:
-		diff = <box style={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter}}>
+		diff = <box style={{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter}}>
 			       <giode.Spinner style={{Width: 22, Height: 22, Color: theme.Primary}} />
 		       </box>
 	case p.diff.Empty():
@@ -114,27 +115,30 @@ func (p *CommitPanel) Layout(gtx giode.Context) giode.Dimensions {
 		if p.loadErr != nil {
 			note = "Couldn't load the changes"
 		}
-		diff = <box style={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter}}>
-			       <text props={note} style={theme.Caption} />
+		diff = <box style={{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(24), Justify: giode.JustifyCenter}}>
+			       <text style={theme.Caption}>{note}</text>
 		       </box>
 	default:
-		diff = <box style={giode.Styles{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
+		diff = <box style={{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
 			       {p.diff}
 		       </box>
 	}
-	return components.Frame(giode.Styles{Width: 460, Height: -1, Gap: 14, Padding: giode.UniformInset(18)},
-		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<text props={"Commit " + p.commit.Short()} style={theme.Overline} />
-			</box>
-			{p.actions}
-			{p.close}
-		</row>,
-		<box style={giode.Styles{Width: -1, MaxHeight: 140}}>
-			{p.message}
-		</box>,
-		p.meta(),
-		diff,
-		p.menu, p.prompt, p.confirm,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{Width: 460, Height: -1, Gap: 14, Padding: giode.UniformInset(18)}}>
+		               <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               <box style={{FlexGrow: 1}}>
+				               <text style={theme.Overline}>{"Commit " + p.commit.Short()}</text>
+			               </box>
+			               {p.actions}
+			               {p.close}
+		               </row>
+		               <box style={{Width: -1, MaxHeight: 140}}>
+			               {p.message}
+		               </box>
+		               {p.meta()}
+		               {diff}
+		               {p.menu}
+		               {p.prompt}
+		               {p.confirm}
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }

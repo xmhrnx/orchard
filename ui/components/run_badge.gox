@@ -13,7 +13,7 @@ func RunBadge(s forge.RunState) giode.Element {
 	icon, fg := "circle", theme.Muted
 	switch s {
 	case forge.RunRunning:
-		return <box style={giode.Styles{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: theme.InfoSoft}}>
+		return <box style={{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: theme.InfoSoft}}>
 			       <giode.Spinner style={{Width: 16, Height: 16, Color: theme.Info}} />
 		       </box>
 	case forge.RunQueued:
@@ -29,7 +29,7 @@ func RunBadge(s forge.RunState) giode.Element {
 	case forge.RunSkipped:
 		icon, fg = "minus", theme.Muted
 	}
-	return <box style={giode.Styles{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: giode.Mix(string(fg), "theme.surface", 0.14)}}>
-		       {Glyph(icon, 16, fg)}
+	return <box style={{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: giode.Mix(string(fg), "theme.surface", 0.14)}}>
+		       <Glyph name={icon} size={16} color={fg} />
 	       </box>
 }

@@ -35,20 +35,20 @@ func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 	if errors.Is(c.err, coffer.ErrUnpaired) && !c.changing {
 		subtitle = "Connect Coffer"
 	}
-	icon := giode.Element(<components.Glyph props={"lock", 22, theme.Faint} />)
+	icon := giode.Element(<components.Glyph name="lock" size={22} color={theme.Faint} />)
 	if mark != nil {
-		icon = <image props={mark} style={{Width: 36, Height: 36}} />
+		icon = <image image={mark} style={{Width: 36, Height: 36}} />
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Background: bg, BorderWidth: 1, BorderColor: theme.Hairline, BorderRadius: 12,
 		       Padding: giode.SymmetricInset(7, 5), Cursor: giode.CursorPointer, Transition: theme.HoverFade,
 	       }}>
 		       {icon}
 		       <stack style={{Gap: 1, FlexGrow: 1}}>
-			       <text props={"Coffer"} style={theme.Tinted(theme.Body, fg).With(giode.Styles{FontWeight: giode.FontWeightSemiBold})} />
-			       <text props={subtitle} style={theme.Tinted(theme.Caption, statusColor)} />
+			       <text style={theme.Tinted(theme.Body, fg).With(giode.Styles{FontWeight: giode.FontWeightSemiBold})}>{"Coffer"}</text>
+			       <text style={theme.Tinted(theme.Caption, statusColor)}>{subtitle}</text>
 		       </stack>
-		       <components.Glyph props={"chevron-right", 13, theme.Faint} />
+		       <components.Glyph name="chevron-right" size={13} color={theme.Faint} />
 	       </row>
 }

@@ -34,13 +34,13 @@ func NewCofferConnection(e *env.Env) *CofferConnection {
 	c := &CofferConnection{env: e}
 	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
 	c.mutedIcon, _ = png.Decode(bytes.NewReader(assets.CofferMutedIcon))
-	c.badge = giode.Pressable(c.badgeContent).OnClick(func(giode.ClickEvent) { c.Open() })
-	c.pair = components.Button("Connect", "check", components.Primary, c.submit)
-	c.refresh = components.Button("Check connection", "fetch", components.Secondary, c.check)
-	c.forget = components.Button("Forget pairing", "erase", components.Secondary, c.disconnect)
-	c.closeButton = components.Button("Close", "", components.Secondary, c.close)
-	c.dialog = giode.Dialog(&c.open, c.content, components.DialogPanel())
-	c.confirm = components.NewConfirmDialog()
+	c.badge = <giode.Pressable content={c.badgeContent} onClick={func(giode.ClickEvent) { c.Open() }} />
+	c.pair = <components.Button label="Connect" icon="check" kind={components.Primary} onClick={c.submit} />
+	c.refresh = <components.Button label="Check connection" icon="fetch" kind={components.Secondary} onClick={c.check} />
+	c.forget = <components.Button label="Forget pairing" icon="erase" kind={components.Secondary} onClick={c.disconnect} />
+	c.closeButton = <components.Button label="Close" icon="" kind={components.Secondary} onClick={c.close} />
+	c.dialog = <giode.Dialog open={&c.open} content={c.content} style={components.DialogPanel()} />
+	c.confirm = <components.NewConfirmDialog />
 	return c
 }
 
@@ -51,8 +51,7 @@ func (c *CofferConnection) Open() {
 }
 
 func (c *CofferConnection) newField() {
-	c.field = <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} />.Password(true).
-		Submit(func(string) { c.submit() })
+	c.field = <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} password={true} submit={func(string) { c.submit() }} />
 }
 
 func (c *CofferConnection) close() {
@@ -67,8 +66,9 @@ func (c *CofferConnection) Layout(gtx giode.Context) giode.Dimensions {
 	if !c.open {
 		c.close()
 	}
-	return <stack>
-		       {c.dialog}
-		       {c.confirm}
-	       </stack>.Layout(gtx)
+	contentView := <stack>
+		               {c.dialog}
+		               {c.confirm}
+	               </stack>
+	return contentView.Layout(gtx)
 }

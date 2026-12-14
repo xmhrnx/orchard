@@ -34,20 +34,15 @@ type RemoteBrowser struct {
 // NewRemoteBrowser creates the browser. Create it once.
 func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
 	b := &RemoteBrowser{env: e, jobs: jobs, sel: components.NewSelection()}
-	b.account = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: 280}), "No accounts"} />.OnChange(func(int) { b.fetch() })
-	b.search = components.NewSearchBox("Filter repositories")
-	b.dest = components.NewFolderField(e, "Clone into…")
-	b.load = components.Button("Refresh", "fetch", components.Secondary, b.fetch)
-	b.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
-	b.list = giode.LazyList(
-		func() int { return len(b.shown) },
-		func(i int) any { return b.shown[i].FullName },
-		func(i int) giode.Element { return b.row(b.shown[i]) },
-		giode.Styles{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}},
-	)
-	b.bulk = components.NewBulkBar(b.sel, "repository", "repositories",
-		components.Button("Clone selected", "clone", components.Primary, b.cloneSelected),
-	)
+	b.account = <giode.Input.Select style={components.FieldStyle().With(giode.Styles{Width: 280})} options={[]string{"No accounts"}} onChange={func(int) { b.fetch() }} />
+	b.search = <components.NewSearchBox placeholder="Filter repositories" />
+	b.dest = <components.NewFolderField e={e} title="Clone into…" />
+	b.load = <components.Button label="Refresh" icon="fetch" kind={components.Secondary} onClick={b.fetch} />
+	b.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
+	b.list = <giode.LazyList count={func() int { return len(b.shown) }} key={func(i int) any { return b.shown[i].FullName }} item={func(i int) giode.Element { return b.row(b.shown[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	b.bulk = <components.NewBulkBar sel={b.sel} one="repository" many="repositories">
+		         <components.Button label="Clone selected" icon="clone" kind={components.Primary} onClick={b.cloneSelected} />
+	         </components.NewBulkBar>
 	return b
 }
 
@@ -55,25 +50,26 @@ func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
 func (b *RemoteBrowser) Layout(gtx giode.Context) giode.Dimensions {
 	b.syncAccounts()
 	b.filter()
-	return <box style={giode.Styles{Width: -1, Height: -1}}>
-		       <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				       {b.account}
-				       <box style={giode.Styles{FlexGrow: 1}}>
-					       {b.search}
-				       </box>
-				       {b.load}
-			       </row>
-			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				       <text props={"Clone into"} style={theme.Caption} />
-				       <box style={giode.Styles{FlexGrow: 1}}>
-					       {b.dest}
-				       </box>
-			       </row>
-			       <components.ListFrame props={b.body()} />
-		       </stack>
-		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			       {b.bulk}
-		       </box>
-	       </box>.Layout(gtx)
+	contentView := <box style={{Width: -1, Height: -1}}>
+		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				               {b.account}
+				               <box style={{FlexGrow: 1}}>
+					               {b.search}
+				               </box>
+				               {b.load}
+			               </row>
+			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				               <text style={theme.Caption}>{"Clone into"}</text>
+				               <box style={{FlexGrow: 1}}>
+					               {b.dest}
+				               </box>
+			               </row>
+			               <components.ListFrame body={b.body()} />
+		               </stack>
+		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			               {b.bulk}
+		               </box>
+	               </box>
+	return contentView.Layout(gtx)
 }

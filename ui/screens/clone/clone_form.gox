@@ -32,17 +32,16 @@ type CloneForm struct {
 // NewCloneForm creates the form. Create it once.
 func NewCloneForm(e *env.Env, jobs *CloneJobs) *CloneForm {
 	f := &CloneForm{env: e, jobs: jobs}
-	f.url = <giode.Input.Text placeholder="https://github.com/owner/repo.git  or  git@host:owner/repo.git" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono, FontSize: 13})} />.
-		Keyboard(giode.KeyboardURL).Submit(func(string) { f.start() })
-	f.dest = components.NewFolderField(e, "Clone into…")
+	f.url = <giode.Input.Text placeholder="https://github.com/owner/repo.git  or  git@host:owner/repo.git" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono, FontSize: 13})} keyboard={giode.KeyboardURL} submit={func(string) { f.start() }} />
+	f.dest = <components.NewFolderField e={e} title="Clone into…" />
 	f.folder = <giode.Input.Text placeholder="same as the repository" style={components.FieldStyle()} />
 	f.branch = <giode.Input.Text placeholder="default branch" style={components.FieldStyle()} />
 	f.group = <giode.Input.Text placeholder="none" style={components.FieldStyle()} />
 	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
-	f.shallow = <giode.Input.Checkbox props={"Shallow (latest commit only)", box} />
-	f.recursive = <giode.Input.Checkbox props={"Include submodules", box} />
+	f.shallow = <giode.Input.Checkbox label="Shallow (latest commit only)" style={box} />
+	f.recursive = <giode.Input.Checkbox label="Include submodules" style={box} />
 	f.recursive.SetChecked(true)
-	f.clone = components.Button("Clone", "clone", components.Primary, f.start)
+	f.clone = <components.Button label="Clone" icon="clone" kind={components.Primary} onClick={f.start} />
 	return f
 }
 
@@ -82,29 +81,30 @@ func (f *CloneForm) Layout(gtx giode.Context) giode.Dimensions {
 		req := core.CloneRequest{URL: u, ParentDir: f.dest.Path(), Folder: strings.TrimSpace(f.folder.Text())}
 		target = "Will clone " + gitx.RepoNameFromURL(u) + " into " + components.ShortPath(req.Dest())
 	}
-	return components.Frame(giode.Styles{Width: -1, Gap: 18, Padding: giode.UniformInset(22)},
-		components.Field("Repository URL", "HTTPS or SSH. Works with GitHub, GitLab, Gitea, Bitbucket, Azure DevOps, self-hosted servers: anything that speaks git.", f.url),
-		components.Field("Destination", "", f.dest),
-		<row style={giode.Styles{Width: -1, Gap: 14, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("Folder name", "", f.folder)}
-			</box>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("Branch", "", f.branch)}
-			</box>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("Group", "", f.group)}
-			</box>
-		</row>,
-		<row style={giode.Styles{Width: -1, Gap: 22, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			{f.shallow}
-			{f.recursive}
-		</row>,
-		<row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<text props={target} style={theme.Ellipsis(theme.CodeDim)} />
-			</box>
-			{f.clone}
-		</row>,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{Width: -1, Gap: 18, Padding: giode.UniformInset(22)}}>
+		               <components.Field label="Repository URL" hint="HTTPS or SSH. Works with GitHub, GitLab, Gitea, Bitbucket, Azure DevOps, self-hosted servers: anything that speaks git." control={f.url} />
+		               <components.Field label="Destination" hint="" control={f.dest} />
+		               <row style={{Width: -1, Gap: 14, Wrap: giode.WrapNoWrap}}>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="Folder name" hint="" control={f.folder} />
+			               </box>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="Branch" hint="" control={f.branch} />
+			               </box>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="Group" hint="" control={f.group} />
+			               </box>
+		               </row>
+		               <row style={{Width: -1, Gap: 22, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               {f.shallow}
+			               {f.recursive}
+		               </row>
+		               <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               <box style={{FlexGrow: 1}}>
+				               <text style={theme.Ellipsis(theme.CodeDim)}>{target}</text>
+			               </box>
+			               {f.clone}
+		               </row>
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }

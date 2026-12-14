@@ -19,7 +19,7 @@ type AccountCard struct {
 func AccountCardFor(acc forge.Account, onRemove func(forge.Account)) *AccountCard {
 	c := giode.Keyed("account-card", acc.ID, func() *AccountCard {
 		card := &AccountCard{acc: acc}
-		card.remove = components.NewIconAction("trash", "Disconnect", func() { onRemove(card.acc) })
+		card.remove = <components.NewIconAction icon="trash" hint="Disconnect" onClick={func() { onRemove(card.acc) }} />
 		return card
 	})
 	c.acc = acc
@@ -29,15 +29,16 @@ func AccountCardFor(acc forge.Account, onRemove func(forge.Account)) *AccountCar
 // Layout draws the card.
 func (c *AccountCard) Layout(gtx giode.Context) giode.Dimensions {
 	tint := giode.Color(kindTint(c.acc.Kind))
-	return components.Frame(giode.Styles{FlexDirection: giode.FlexDirectionRow, Width: 340, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(16), Wrap: giode.WrapNoWrap},
-		<box style={giode.Styles{Padding: giode.UniformInset(11), BorderRadius: 12, Background: giode.Mix(string(tint), "theme.surface", 0.15)}}>
-			<components.Glyph props={"server", 20, tint} />
-		</box>,
-		<stack style={giode.Styles{FlexGrow: 1, Gap: 4}}>
-			<text props={c.acc.Username} style={theme.Ellipsis(theme.Strong)} />
-			<text props={c.acc.Host} style={theme.Ellipsis(theme.CodeDim)} />
-			<components.Pill props={"", c.acc.Kind.Title(), tint, giode.Mix(string(tint), "theme.surface", 0.12)} />
-		</stack>,
-		c.remove,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{FlexDirection: giode.FlexDirectionRow, Width: 340, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(16), Wrap: giode.WrapNoWrap}}>
+		               <box style={{Padding: giode.UniformInset(11), BorderRadius: 12, Background: giode.Mix(string(tint), "theme.surface", 0.15)}}>
+			               <components.Glyph name="server" size={20} color={tint} />
+		               </box>
+		               <stack style={{FlexGrow: 1, Gap: 4}}>
+			               <text style={theme.Ellipsis(theme.Strong)}>{c.acc.Username}</text>
+			               <text style={theme.Ellipsis(theme.CodeDim)}>{c.acc.Host}</text>
+			               <components.Pill icon="" text={c.acc.Kind.Title()} fg={tint} bg={giode.Mix(string(tint), "theme.surface", 0.12)} />
+		               </stack>
+		               {c.remove}
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }

@@ -24,11 +24,11 @@ func consoleLine(l tasks.Line) giode.Element {
 	case l.Stderr:
 		st.Color = theme.Muted
 	}
-	text := l.Text
-	if text == "" {
-		text = " "
+	lineText := l.Text
+	if lineText == "" {
+		lineText = " "
 	}
-	return <box style={giode.Styles{Width: -1, Padding: giode.SymmetricInset(14, 0)}}>
-		       <text props={text} style={st} />
+	return <box style={{Width: -1, Padding: giode.SymmetricInset(14, 0)}}>
+		       <text style={st}>{lineText}</text>
 	       </box>
 }

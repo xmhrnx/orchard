@@ -12,22 +12,22 @@ import (
 func (p *BuildTargetsPanel) status(loaded bool, err error) giode.Element {
 	switch {
 	case !loaded:
-		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+		return <row style={{Gap: 8, Align: giode.AlignCenter}}>
 			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
-			       <text props={"Asking giode doctor what this computer can build…"} style={theme.Caption} />
+			       <text style={theme.Caption}>{"Asking giode doctor what this computer can build…"}</text>
 		       </row>
 	case err != nil:
 		msg := err.Error()
 		if hint := project.InstallHint("giode"); strings.Contains(msg, "not found") {
 			msg = hint
 		}
-		return <text props={msg} style={giode.Styles{FontSize: 12, Color: theme.Warning, MaxWidth: 420}} />
+		return <text style={{FontSize: 12, Color: theme.Warning, MaxWidth: 420}}>{msg}</text>
 	}
 	if p.settingUp() != "" {
-		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+		return <row style={{Gap: 8, Align: giode.AlignCenter}}>
 			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
-			       <text props={"Setting up " + p.settingUp() + "; progress is in the console below."} style={theme.Caption} />
+			       <text style={theme.Caption}>{"Setting up " + p.settingUp() + "; progress is in the console below."}</text>
 		       </row>
 	}
-	return <text props={"Checked with giode doctor. Your choice is saved for this repository."} style={theme.Caption} />
+	return <text style={theme.Caption}>{"Checked with giode doctor. Your choice is saved for this repository."}</text>
 }

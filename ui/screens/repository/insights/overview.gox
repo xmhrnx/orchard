@@ -14,9 +14,9 @@ func OverviewFacts(o forge.Overview) giode.Element {
 	var facts []giode.Element
 	fact := func(icon, text string) {
 		if text != "" {
-			facts = append(facts, <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
-				                      <components.Glyph props={icon, 13, theme.Muted} />
-				                      <text props={text} style={theme.Caption} />
+			facts = append(facts, <row style={{Gap: 6, Align: giode.AlignCenter}}>
+				                      <components.Glyph name={icon} size={13} color={theme.Muted} />
+				                      <text style={theme.Caption}>{text}</text>
 			                      </row>)
 		}
 	}
@@ -50,21 +50,21 @@ func OverviewFacts(o forge.Overview) giode.Element {
 	fact("globe", o.Homepage)
 	kids := []giode.Element{}
 	if o.Description != "" {
-		kids = append(kids, <text props={o.Description} style={giode.Styles{FontSize: 14, Color: theme.Text, MaxWidth: 900}} />)
+		kids = append(kids, <text style={{FontSize: 14, Color: theme.Text, MaxWidth: 900}}>{o.Description}</text>)
 	}
 	if len(o.Topics) > 0 {
 		pills := make([]giode.Element, len(o.Topics))
 		for i, t := range o.Topics {
-			pills[i] = <components.Pill props={"", t, theme.Primary, theme.PrimarySoft} />
+			pills[i] = <components.Pill icon="" text={t} fg={theme.Primary} bg={theme.PrimarySoft} />
 		}
-		kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 6}}>
+		kids = append(kids, <row style={{Width: -1, Gap: 6}}>
 			                    {...pills}
 		                    </row>)
 	}
-	kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 18, Align: giode.AlignCenter}}>
+	kids = append(kids, <row style={{Width: -1, Gap: 18, Align: giode.AlignCenter}}>
 		                    {...facts}
 	                    </row>)
-	return <stack style={giode.Styles{Width: -1, Gap: 10, Padding: giode.Inset{Left: 4, Right: 4}}}>
+	return <stack style={{Width: -1, Gap: 10, Padding: giode.Inset{Left: 4, Right: 4}}}>
 		       {...kids}
 	       </stack>
 }

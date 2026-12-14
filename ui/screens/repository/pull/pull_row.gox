@@ -11,26 +11,23 @@ import (
 )
 
 func (v *View) row(p forge.PullRequest) giode.Element {
-	return components.SelectRow("pr-row", prKey(p.Number), v.sel, func() giode.Element {
-		title := []giode.Element{
-			<text props={fmt.Sprintf("#%d", p.Number)} style={giode.Styles{FontSize: 12.5, FontFamily: theme.Mono, Color: theme.Muted}} />,
-			<text props={p.Title} style={theme.Ellipsis(theme.Strong)} />,
-		}
-		if p.Draft {
-			title = append(title, <components.Pill props={"", "draft", theme.Muted, theme.Hover} />)
-		}
-		return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <components.Glyph props={"pull-request", 16, theme.Primary} />
-			       <stack style={giode.Styles{FlexGrow: 1, Gap: 3}}>
-				       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-					       {...title}
-				       </row>
-				       <text props={fmt.Sprintf("%s → %s · by %s · %s", p.Source, p.Target, p.Author, components.Ago(p.Updated))} style={theme.Ellipsis(theme.Caption)} />
-			       </stack>
-			       {components.RowMenu("pr", prKey(p.Number),
-				       components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() { v.env.OpenURL(p.WebURL) }},
-				       components.MenuItem{Icon: "copy", Label: "Copy link", Run: func() { v.env.Copy("Link", p.WebURL) }},
-			       )}
-		       </row>
-	})
+	return <components.SelectRow scope="pr-row" key={prKey(p.Number)} sel={v.sel} content={func() giode.Element {
+		       title := []giode.Element{
+			       <text style={{FontSize: 12.5, FontFamily: theme.Mono, Color: theme.Muted}}>{fmt.Sprintf("#%d", p.Number)}</text>,
+			       <text style={theme.Ellipsis(theme.Strong)}>{p.Title}</text>,
+		       }
+		       if p.Draft {
+			       title = append(title, <components.Pill icon="" text="draft" fg={theme.Muted} bg={theme.Hover} />)
+		       }
+		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			              <components.Glyph name="pull-request" size={16} color={theme.Primary} />
+			              <stack style={{FlexGrow: 1, Gap: 3}}>
+				              <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					              {...title}
+				              </row>
+				              <text style={theme.Ellipsis(theme.Caption)}>{fmt.Sprintf("%s → %s · by %s · %s", p.Source, p.Target, p.Author, components.Ago(p.Updated))}</text>
+			              </stack>
+			              <components.RowMenu scope="pr" key={prKey(p.Number)} items={[]components.MenuItem{components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() { v.env.OpenURL(p.WebURL) }}, components.MenuItem{Icon: "copy", Label: "Copy link", Run: func() { v.env.Copy("Link", p.WebURL) }}}} />
+		              </row>
+	       }} />
 }

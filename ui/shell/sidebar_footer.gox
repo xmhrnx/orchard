@@ -10,22 +10,22 @@ import (
 
 func (s *Sidebar) footer() giode.Element {
 	busy := s.env.WS.Busy()
-	status := <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
-		          <box style={giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: theme.Primary}} />
-		          <text props={"All quiet"} style={giode.Styles{FontSize: 12, Color: theme.Muted}} />
+	status := <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		          <box style={{Width: 8, Height: 8, BorderRadius: 4, Background: theme.Primary}} />
+		          <text style={{FontSize: 12, Color: theme.Muted}}>{"All quiet"}</text>
 	          </row>
 	if busy > 0 {
-		status = <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
+		status = <row style={{Gap: 8, Align: giode.AlignCenter}}>
 			         <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
-			         <text props={fmt.Sprintf("Working on %d…", busy)} style={giode.Styles{FontSize: 12, Color: theme.Primary}} />
+			         <text style={{FontSize: 12, Color: theme.Primary}}>{fmt.Sprintf("Working on %d…", busy)}</text>
 		         </row>
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.Inset{Top: 6, Bottom: 6, Left: 12, Right: 4}, BorderRadius: 12,
 		       Background: theme.Sunken, BorderWidth: 1, BorderColor: theme.Hairline,
 	       }}>
-		       <box style={giode.Styles{FlexGrow: 1}}>
+		       <box style={{FlexGrow: 1}}>
 			       {status}
 		       </box>
 		       {s.themeMode}

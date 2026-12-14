@@ -17,13 +17,13 @@ func BranchLabel(st gitx.Status) giode.Element {
 	if name == "" {
 		name = "—"
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(9, 4), BorderRadius: theme.RadiusSmall,
 		       Background: theme.Sunken, BorderWidth: 1, BorderColor: theme.Hairline, MaxWidth: 200,
 	       }}>
-		       {Glyph(icon, 13, theme.Primary)}
-		       <text props={name} style={theme.Ellipsis(giode.Styles{FontSize: 12, FontFamily: theme.Mono, Color: theme.Text})} />
+		       <Glyph name={icon} size={13} color={theme.Primary} />
+		       <text style={theme.Ellipsis(giode.Styles{FontSize: 12, FontFamily: theme.Mono, Color: theme.Text})}>{name}</text>
 	       </row>
 }
 

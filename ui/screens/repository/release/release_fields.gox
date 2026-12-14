@@ -21,10 +21,10 @@ func (d *CreateDialog) fields() giode.Element {
 		       <stack style={{Width: -1, Gap: 6}}>
 			       <row style={{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
 				       <box style={{FlexGrow: 1}}>
-					       {components.Field("Tag", "An existing tag, or a new one", d.tag)}
+					       <components.Field label="Tag" hint="An existing tag, or a new one" control={d.tag} />
 				       </box>
 				       <box style={{FlexGrow: 1}}>
-					       {components.Field("From", "Branch or commit for a new tag", d.target)}
+					       <components.Field label="From" hint="Branch or commit for a new tag" control={d.target} />
 				       </box>
 			       </row>
 			       <visible if={len(d.suggestions) > 0}>
@@ -33,9 +33,9 @@ func (d *CreateDialog) fields() giode.Element {
 				       </row>
 			       </visible>
 		       </stack>
-		       {components.Field("Title", "", d.name)}
-		       {components.Field("Notes", "", d.notes)}
-		       <row style={giode.Styles{Width: -1, Gap: 20, Wrap: giode.WrapWrap}}>
+		       <components.Field label="Title" hint="" control={d.name} />
+		       <components.Field label="Notes" hint="" control={d.notes} />
+		       <row style={{Width: -1, Gap: 20, Wrap: giode.WrapWrap}}>
 			       {...options}
 		       </row>
 	       </stack>

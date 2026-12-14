@@ -25,9 +25,9 @@ type View struct {
 
 // New creates the view. Create it once.
 func New(e *env.Env) *View {
-	v := &View{env: e, prompt: components.NewPromptDialog(), confirm: components.NewConfirmDialog()}
-	v.list = <giode.Scroll props={v.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
-	v.add = components.Button("Add remote", "plus", components.Primary, v.addRemote)
+	v := &View{env: e, prompt: <components.NewPromptDialog />, confirm: <components.NewConfirmDialog />}
+	v.list = <giode.Scroll content={v.rows} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	v.add = <components.Button label="Add remote" icon="plus" kind={components.Primary} onClick={v.addRemote} />
 	return v
 }
 
@@ -36,18 +36,19 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	if v.fresh.Stale(v.repo, 0) {
 		v.load()
 	}
-	body := giode.Element(<box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(12)}}>
+	body := giode.Element(<box style={{Width: -1, Height: -1, Padding: giode.UniformInset(12)}}>
 		                      {v.list}
 	                      </box>)
 	if len(v.remotes) == 0 {
-		body = <components.EmptyState props={"globe", "No remotes", "This repository only lives here. Add a remote to back it up or share it.", nil} />
+		body = <components.EmptyState icon="globe" title="No remotes" body="This repository only lives here. Add a remote to back it up or share it." action={nil} />
 	}
-	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-		       <row style={giode.Styles{Width: -1, Justify: giode.JustifyEnd}}>
-			       {v.add}
-		       </row>
-		       <components.ListFrame props={body} />
-		       {v.prompt}
-		       {v.confirm}
-	       </stack>.Layout(gtx)
+	contentView := <stack style={{Width: -1, Height: -1, Gap: 12}}>
+		               <row style={{Width: -1, Justify: giode.JustifyEnd}}>
+			               {v.add}
+		               </row>
+		               <components.ListFrame body={body} />
+		               {v.prompt}
+		               {v.confirm}
+	               </stack>
+	return contentView.Layout(gtx)
 }

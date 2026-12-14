@@ -13,10 +13,10 @@ const pillMaxText = 220
 func Pill(icon, text string, fg, bg giode.Color) giode.Element {
 	kids := make([]giode.Element, 0, 2)
 	if icon != "" {
-		kids = append(kids, Glyph(icon, 12, fg))
+		kids = append(kids, <Glyph name={icon} size={12} color={fg} />)
 	}
-	kids = append(kids, <text props={text} style={giode.Styles{FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg, MaxWidth: pillMaxText, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} />)
-	return <row style={giode.Styles{
+	kids = append(kids, <text style={{FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg, MaxWidth: pillMaxText, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{text}</text>)
+	return <row style={{
 		       Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(8, 3), BorderRadius: theme.RadiusPill, Background: bg,
 	       }}>

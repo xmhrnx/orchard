@@ -53,29 +53,29 @@ func (v *View) pagesCard(p *forge.PagesSite) giode.Element {
 	if len(details) == 0 && status == "" && p.URL == "" {
 		details = append(details, "Site details unavailable. Check Pages and Deployments read access.")
 	}
-	return components.Frame(giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 8},
-		<row style={{Width: -1, Align: giode.AlignCenter, Gap: 14, Wrap: giode.WrapNoWrap}}>
-			<box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-				<components.Glyph props={"globe", 18, theme.Primary} />
-			</box>
-			<stack style={{FlexGrow: 1, Gap: 5}}>
-				<row style={{Align: giode.AlignCenter, Gap: 10}}>
-					<text props={"GitHub Pages"} style={theme.Strong} />
-					<visible if={status != ""}>
-						<text props={status} style={theme.Tinted(theme.Caption, color)} />
-					</visible>
-				</row>
-				<visible if={p.URL != ""}>
-					<text props={p.URL} style={theme.Ellipsis(theme.Code)} />
-				</visible>
-				<visible if={len(details) > 0}>
-					<text props={strings.Join(details, " · ")} style={theme.Caption} />
-				</visible>
-			</stack>
-			<visible if={p.URL != ""}>{v.openSite}</visible>
-		</row>,
-		<visible if={color == theme.Danger && p.Message != ""}>
-			<text props={p.Message} style={theme.Tinted(theme.Caption, theme.Danger).With(giode.Styles{MaxLines: 3})} />
-		</visible>,
-	)
+	return <components.Frame st={giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 8}}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Gap: 14, Wrap: giode.WrapNoWrap}}>
+			       <box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+				       <components.Glyph name="globe" size={18} color={theme.Primary} />
+			       </box>
+			       <stack style={{FlexGrow: 1, Gap: 5}}>
+				       <row style={{Align: giode.AlignCenter, Gap: 10}}>
+					       <text style={theme.Strong}>{"GitHub Pages"}</text>
+					       <visible if={status != ""}>
+						       <text style={theme.Tinted(theme.Caption, color)}>{status}</text>
+					       </visible>
+				       </row>
+				       <visible if={p.URL != ""}>
+					       <text style={theme.Ellipsis(theme.Code)}>{p.URL}</text>
+				       </visible>
+				       <visible if={len(details) > 0}>
+					       <text style={theme.Caption}>{strings.Join(details, " · ")}</text>
+				       </visible>
+			       </stack>
+			       <visible if={p.URL != ""}>{v.openSite}</visible>
+		       </row>
+		       <visible if={color == theme.Danger && p.Message != ""}>
+			       <text style={theme.Tinted(theme.Caption, theme.Danger).With(giode.Styles{MaxLines: 3})}>{p.Message}</text>
+		       </visible>
+	       </components.Frame>
 }

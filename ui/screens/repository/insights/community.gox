@@ -14,26 +14,26 @@ import (
 // recommended project files exist.
 func CommunityCard(c *forge.Community) giode.Element {
 	rows := []giode.Element{
-		<row style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<text props={"Community standards"} style={theme.Overline} />
+		<row style={{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 1}}>
+				<text style={theme.Overline}>{"Community standards"}</text>
 			</box>
-			<text props={fmt.Sprintf("%d%%", c.Health)} style={giode.Styles{FontSize: 15, FontWeight: giode.FontWeightBold, Color: theme.Primary}} />
+			<text style={{FontSize: 15, FontWeight: giode.FontWeightBold, Color: theme.Primary}}>{fmt.Sprintf("%d%%", c.Health)}</text>
 		</row>,
-		<components.ShareBar props={"Health", "", float64(c.Health)/100, theme.Primary} />,
+		<components.ShareBar label="Health" value="" share={float64(c.Health) / 100} color={theme.Primary} />,
 	}
 	for _, f := range c.Files {
 		icon, color, state := "check", theme.Primary, "present"
 		if !f.Present {
 			icon, color, state = "minus", theme.Faint, "missing"
 		}
-		rows = append(rows, <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			                    <components.Glyph props={icon, 14, color} />
-			                    <box style={giode.Styles{FlexGrow: 1}}>
-				                    <text props={f.Name} style={theme.Body} />
+		rows = append(rows, <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			                    <components.Glyph name={icon} size={14} color={color} />
+			                    <box style={{FlexGrow: 1}}>
+				                    <text style={theme.Body}>{f.Name}</text>
 			                    </box>
-			                    <text props={state} style={theme.Caption} />
+			                    <text style={theme.Caption}>{state}</text>
 		                    </row>)
 	}
-	return components.Frame(giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(18), Gap: 10}, rows...)
+	return <components.Frame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(18), Gap: 10}}>{...rows}</components.Frame>
 }

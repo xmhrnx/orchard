@@ -21,7 +21,7 @@ type NavItem struct {
 // NewNavItem creates a sidebar entry. Create it once.
 func NewNavItem(icon, label string, active func() bool, count func() int, onClick func()) *NavItem {
 	n := &NavItem{icon: icon, label: label, active: active, count: count}
-	n.press = giode.Pressable(n.content).Label(label).OnClick(func(giode.ClickEvent) { onClick() })
+	n.press = <giode.Pressable content={n.content} label={label} onClick={func(giode.ClickEvent) { onClick() }} />
 	return n
 }
 
@@ -39,18 +39,18 @@ func (n *NavItem) content(s giode.PressState) giode.Element {
 		iconColor = theme.Primary
 	}
 	kids := []giode.Element{
-		<box style={giode.Styles{Width: 3, Height: 18, BorderRadius: 3, Background: marker}} />,
-		Glyph(n.icon, 17, iconColor),
-		<box style={giode.Styles{FlexGrow: 1}}>
-			<text props={n.label} style={giode.Styles{FontSize: 13.5, FontWeight: giode.FontWeightMedium, Color: fg}} />
+		<box style={{Width: 3, Height: 18, BorderRadius: 3, Background: marker}} />,
+		<Glyph name={n.icon} size={17} color={iconColor} />,
+		<box style={{FlexGrow: 1}}>
+			<text style={{FontSize: 13.5, FontWeight: giode.FontWeightMedium, Color: fg}}>{n.label}</text>
 		</box>,
 	}
 	if n.count != nil {
 		if c := n.count(); c > 0 {
-			kids = append(kids, <text props={strconv.Itoa(c)} style={giode.Styles{FontSize: 11.5, Color: theme.Muted, FontFamily: theme.Mono}} />)
+			kids = append(kids, <text style={{FontSize: 11.5, Color: theme.Muted, FontFamily: theme.Mono}}>{strconv.Itoa(c)}</text>)
 		}
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.Inset{Top: 8, Bottom: 8, Right: 12}, BorderRadius: theme.Radius,
 		       Background: bg, Transition: theme.HoverFade,

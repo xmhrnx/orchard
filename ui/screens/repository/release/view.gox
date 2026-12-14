@@ -44,36 +44,30 @@ type View struct {
 
 // New creates the view. Create it once.
 func New(e *env.Env) *View {
-	v := &View{env: e, sel: components.NewSelection(), confirm: components.NewConfirmDialog()}
-	v.search = components.NewSearchBox("Filter by tag or title")
-	v.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
-		OnChange(func(on bool) { v.sel.SetAll(v.shownIDs(), on) })
-	v.reload = components.NewIconAction("fetch", "Reload", v.load)
-	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
-	v.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
+	v := &View{env: e, sel: components.NewSelection(), confirm: <components.NewConfirmDialog />}
+	v.search = <components.NewSearchBox placeholder="Filter by tag or title" />
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { v.sel.SetAll(v.shownIDs(), on) }} />
+	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
+	v.retry = <components.Button label="Try again" icon="fetch" kind={components.Secondary} onClick={v.load} />
+	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
 	v.dialog = NewCreateDialog(e, v.created)
-	v.create = components.Button("New release", "plus", components.Primary, func() {
-		names := make([]string, 0, len(v.data.releases))
-		for _, release := range v.data.releases {
-			names = append(names, release.Tag)
-		}
-		v.dialog.Open(v.account, v.slug, v.repo.Status.Branch, v.repo.Path, v.repo.Origin != "", v.data.caps, names)
-	})
+	v.create = <components.Button label="New release" icon="plus" kind={components.Primary} onClick={func() {
+		           names := make([]string, 0, len(v.data.releases))
+		           for _, release := range v.data.releases {
+			           names = append(names, release.Tag)
+		           }
+		           v.dialog.Open(v.account, v.slug, v.repo.Status.Branch, v.repo.Path, v.repo.Origin != "", v.data.caps, names)
+	           }} />
 	v.panel = NewReleasePanel(e, ReleaseActions{
 		Publish: v.publish,
 		Delete:  func(r forge.Release) { v.confirmDelete([]forge.Release{r}, false) },
 		Close:   func() { v.opened = "" },
 	})
-	v.list = giode.LazyList(
-		func() int { return len(v.shown) },
-		func(i int) any { return v.shown[i].ID },
-		func(i int) giode.Element { return v.row(v.shown[i]) },
-		giode.Styles{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}},
-	)
-	v.bulk = components.NewBulkBar(v.sel, "release", "releases",
-		components.Button("Delete", "trash", components.Secondary, func() { v.confirmDelete(v.selected(), false) }),
-		components.Button("Delete with tags", "trash", components.Destructive, func() { v.confirmDelete(v.selected(), true) }),
-	)
+	v.list = <giode.LazyList count={func() int { return len(v.shown) }} key={func(i int) any { return v.shown[i].ID }} item={func(i int) giode.Element { return v.row(v.shown[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	v.bulk = <components.NewBulkBar sel={v.sel} one="release" many="releases">
+		         <components.Button label="Delete" icon="trash" kind={components.Secondary} onClick={func() { v.confirmDelete(v.selected(), false) }} />
+		         <components.Button label="Delete with tags" icon="trash" kind={components.Destructive} onClick={func() { v.confirmDelete(v.selected(), true) }} />
+	         </components.NewBulkBar>
 	return v
 }
 
@@ -86,33 +80,34 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	var head []giode.Element
 	if v.linked && v.supported {
 		v.create.Disabled(v.loading && len(v.data.releases) == 0)
-		head = []giode.Element{v.selectAll, <box style={giode.Styles{Width: 320}}>
+		head = []giode.Element{v.selectAll, <box style={{Width: 320}}>
 			                                    {v.search}
 		                                    </box>,
-			<text props={v.summary()} style={theme.Caption} />,
-			<box style={giode.Styles{FlexGrow: 1}} />, v.reload, v.create}
+			<text style={theme.Caption}>{v.summary()}</text>,
+			<box style={{FlexGrow: 1}} />, v.reload, v.create}
 	} else {
-		head = []giode.Element{<box style={giode.Styles{FlexGrow: 1}}>
-			                       <text props={v.slug} style={theme.CodeDim} />
+		head = []giode.Element{<box style={{FlexGrow: 1}}>
+			                       <text style={theme.CodeDim}>{v.slug}</text>
 		                       </box>}
 	}
-	content := []giode.Element{<components.FilledFrame props={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}, v.body()} />}
+	content := []giode.Element{<components.FilledFrame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}}>{v.body()}</components.FilledFrame>}
 	if v.opened != "" {
 		content = append(content, v.panel)
 	}
-	return <box style={giode.Styles{Width: -1, Height: -1}}>
-		       <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
-				       {...head}
-			       </row>
-			       <row style={giode.Styles{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
-				       {...content}
-			       </row>
-		       </stack>
-		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			       {v.bulk}
-		       </box>
-		       {v.confirm}
-		       {v.dialog}
-	       </box>.Layout(gtx)
+	contentView := <box style={{Width: -1, Height: -1}}>
+		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
+				               {...head}
+			               </row>
+			               <row style={{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
+				               {...content}
+			               </row>
+		               </stack>
+		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			               {v.bulk}
+		               </box>
+		               {v.confirm}
+		               {v.dialog}
+	               </box>
+	return contentView.Layout(gtx)
 }

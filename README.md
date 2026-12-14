@@ -134,7 +134,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 ## Building
 
 ```bash
-go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.51-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
 ```
 
 ```bash

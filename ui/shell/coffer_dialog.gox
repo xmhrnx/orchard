@@ -19,10 +19,10 @@ func (c *CofferConnection) content() giode.Element {
 	c.refresh.Loading(c.checking).Disabled(c.checking || c.changing)
 	c.forget.Disabled(c.checking || c.changing || errors.Is(c.err, coffer.ErrUnpaired))
 	return <stack style={{Gap: 14, Width: 480}}>
-		       <text props={"Coffer connection"} style={theme.Heading} />
-		       <text props={label + " · " + detail} style={theme.Body} />
-		       <text props={"In Coffer, open Settings → Connect Orchard → Pair Orchard, then paste the code here."} style={theme.Caption} />
-		       {components.Field("Pairing code", "", c.field)}
+		       <text style={theme.Heading}>{"Coffer connection"}</text>
+		       <text style={theme.Body}>{label + " · " + detail}</text>
+		       <text style={theme.Caption}>{"In Coffer, open Settings → Connect Orchard → Pair Orchard, then paste the code here."}</text>
+		       <components.Field label="Pairing code" hint="" control={c.field} />
 		       <row style={{Gap: 8}}>
 			       {c.pair}
 			       {c.refresh}

@@ -16,17 +16,17 @@ func (p *CommitPanel) meta() giode.Element {
 		parents[i] = h[:min(8, len(h))]
 	}
 	line := func(icon, text string) giode.Element {
-		return <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <components.Glyph props={icon, 13, theme.Muted} />
-			       <text props={text} style={theme.Ellipsis(theme.Caption)} />
+		return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <components.Glyph name={icon} size={13} color={theme.Muted} />
+			       <text style={theme.Ellipsis(theme.Caption)}>{text}</text>
 		       </row>
 	}
-	return <stack style={giode.Styles{Gap: 6}}>
+	return <stack style={{Gap: 6}}>
 		       {line("user", c.Author+" <"+c.Email+">")}
 		       {line("history", c.When.Format("Mon 2 Jan 2006, 15:04")+" · "+components.Ago(c.When))}
-		       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <components.Glyph props={"commit", 13, theme.Muted} />
-			       <text props={c.Hash} style={theme.Ellipsis(theme.CodeDim)} />
+		       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <components.Glyph name="commit" size={13} color={theme.Muted} />
+			       <text style={theme.Ellipsis(theme.CodeDim)}>{c.Hash}</text>
 			       {p.copyHash}
 		       </row>
 		       {line("merge", "parents "+strings.Join(parents, ", "))}

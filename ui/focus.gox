@@ -24,7 +24,7 @@ func (r *Root) pointerFocus(gtx giode.Context) {
 }
 
 func (r *Root) listenForClicks() giode.Element {
-	return <giode.Raw props={func(gtx giode.Context) giode.Dimensions {
+	return <giode.Raw fn={func(gtx giode.Context) giode.Dimensions {
 		       defer pointer.PassOp{}.Push(gtx.Ops).Pop()
 		       defer clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops).Pop()
 		       event.Op(gtx.Ops, r)

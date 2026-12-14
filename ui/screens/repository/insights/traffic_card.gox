@@ -20,8 +20,7 @@ type TrafficCard struct {
 // NewTrafficCard creates the card. Create it once.
 func NewTrafficCard() *TrafficCard {
 	newChart := func() *chart.Chart {
-		return giode.Chart(chart.Area).Height(190).Smooth(true).Legend(chart.LegendTop).
-			X(chart.Axis{Time: true, NoGrid: true}).Y(chart.Axis{Format: func(v float64) string { return components.Count(int(v)) }})
+		return <giode.Chart kind={chart.Area} height={190} smooth={true} legend={chart.LegendTop} x={chart.Axis{Time: true, NoGrid: true}} y={chart.Axis{Format: func(v float64) string { return components.Count(int(v)) }}} />
 	}
 	return &TrafficCard{views: newChart(), clones: newChart()}
 }
@@ -55,7 +54,8 @@ func trafficSeries(total, uniques string, days []forge.DayCount, withUniques boo
 func (c *TrafficCard) Layout(gtx giode.Context) giode.Dimensions {
 	t := c.data
 	if t == nil {
-		return <box style={giode.Styles{}} />.Layout(gtx)
+		contentView := <box />
+		return contentView.Layout(gtx)
 	}
 	period := "last 14 days"
 	if !t.HasViews {
@@ -70,11 +70,12 @@ func (c *TrafficCard) Layout(gtx giode.Context) giode.Dimensions {
 		clonesTitle = "Fetches and clones · " + period
 	}
 	parts = append(parts, c.half(clonesTitle, uniqueSummary(t.ClonesTotal, t.ClonesUnique, t.HasUniques, "cloner", "cloners"), c.clones, len(t.Clones) == 0))
-	return components.Frame(giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 12},
-		<row style={giode.Styles{Width: -1, Gap: 24, Wrap: giode.WrapNoWrap}}>
-			{...parts}
-		</row>,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 12}}>
+		               <row style={{Width: -1, Gap: 24, Wrap: giode.WrapNoWrap}}>
+			               {...parts}
+		               </row>
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }
 
 func uniqueSummary(total, unique int, withUniques bool, one, many string) string {

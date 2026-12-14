@@ -28,10 +28,10 @@ func NewConfirmDialog() *ConfirmDialog {
 			d.onConfirm()
 		}
 	}
-	d.confirm = Button("Confirm", "", Primary, run)
-	d.warn = Button("Confirm", "", Destructive, run)
-	d.cancel = Button("Cancel", "", Secondary, func() { d.open = false })
-	d.dlg = giode.Dialog(&d.open, d.content, DialogPanel())
+	d.confirm = <Button label="Confirm" icon="" kind={Primary} onClick={run} />
+	d.warn = <Button label="Confirm" icon="" kind={Destructive} onClick={run} />
+	d.cancel = <Button label="Cancel" icon="" kind={Secondary} onClick={func() { d.open = false }} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={DialogPanel()} />
 	return d
 }
 
@@ -55,15 +55,15 @@ func (d *ConfirmDialog) content() giode.Element {
 	if d.danger {
 		icon, tint, soft, ok = "trash", theme.Danger, theme.DangerSoft, d.warn
 	}
-	return <stack style={giode.Styles{Gap: 14, Width: 420}}>
-		       <row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 12, Background: soft}}>
-				       {Glyph(icon, 20, tint)}
+	return <stack style={{Gap: 14, Width: 420}}>
+		       <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: soft}}>
+				       <Glyph name={icon} size={20} color={tint} />
 			       </box>
-			       <text props={d.title} style={theme.Heading} />
+			       <text style={theme.Heading}>{d.title}</text>
 		       </row>
-		       <text props={d.body} style={giode.Styles{FontSize: 13, Color: theme.Muted, LineHeight: 19}} />
-		       <row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+		       <text style={{FontSize: 13, Color: theme.Muted, LineHeight: 19}}>{d.body}</text>
+		       <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
 			       {d.cancel}
 			       {ok}
 		       </row>

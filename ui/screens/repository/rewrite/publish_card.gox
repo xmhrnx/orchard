@@ -19,7 +19,7 @@ type PublishCard struct {
 // NewPublishCard creates the card. Create it once.
 func NewPublishCard(c *rewriteContext) *PublishCard {
 	p := &PublishCard{ctx: c}
-	p.run = components.Button("Force-push everything to origin", "push", components.Destructive, p.confirm)
+	p.run = <components.Button label="Force-push everything to origin" icon="push" kind={components.Destructive} onClick={p.confirm} />
 	return p
 }
 
@@ -33,10 +33,10 @@ func (p *PublishCard) confirm() {
 
 // Layout draws the card.
 func (p *PublishCard) Layout(gtx giode.Context) giode.Dimensions {
-	return RewriteCard("push", "Publish the rewrite",
-		"A rewrite only changes this computer until you force-push it. Branch protection on the server may need to be lifted first.", false,
-		<row style={giode.Styles{Width: -1, Justify: giode.JustifyEnd}}>
-			{p.run}
-		</row>,
-	).Layout(gtx)
+	contentView := <RewriteCard icon="push" title="Publish the rewrite" about="A rewrite only changes this computer until you force-push it. Branch protection on the server may need to be lifted first." needsFilterRepo={false}>
+		               <row style={{Width: -1, Justify: giode.JustifyEnd}}>
+			               {p.run}
+		               </row>
+	               </RewriteCard>
+	return contentView.Layout(gtx)
 }

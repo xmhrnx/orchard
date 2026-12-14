@@ -21,7 +21,7 @@ type rowMenu struct {
 // when the row first appears.
 func RowMenu(scope, key string, items ...MenuItem) giode.Element {
 	m := giode.Keyed(scope+"/menu", key, func() *rowMenu {
-		r := &rowMenu{menu: giode.Menu()}
+		r := &rowMenu{menu: <giode.Menu />}
 		for i, it := range items {
 			if it.Label == "" {
 				r.menu.Separator()
@@ -29,11 +29,11 @@ func RowMenu(scope, key string, items ...MenuItem) giode.Element {
 			}
 			r.menu.IconItem(GlyphSource(it.Icon), it.Label, func() { r.items[i].Run() })
 		}
-		r.trigger = r.menu.Trigger(NewIconAction("dots", "Actions", func() {}))
+		r.trigger = r.menu.Trigger(<NewIconAction icon="dots" hint="Actions" onClick={func() {}} />)
 		return r
 	})
 	m.items = items
-	return <box style={giode.Styles{}}>
+	return <box>
 		       {m.trigger}
 		       {m.menu}
 	       </box>

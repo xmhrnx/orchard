@@ -11,35 +11,35 @@ import (
 )
 
 func (v *View) row(b gitx.Branch) giode.Element {
-	return components.SelectRow("branch-row", branchKey(b), v.sel, func() giode.Element {
-		name := []giode.Element{}
-		if b.Current {
-			name = append(name, <components.Pill props={"check", "current", theme.OnPrimary, theme.Primary} />)
-		}
-		icon, tint := "branch", theme.Primary
-		if b.Remote {
-			icon, tint = "globe", theme.Info
-		}
-		nameStyle := theme.Ellipsis(theme.Tinted(theme.Code, theme.Text))
-		nameStyle.MaxWidth = 300
-		name = append(name, <components.Glyph props={icon, 14, tint} />, <text props={b.Name} style={nameStyle} />)
-		if b.Upstream != "" {
-			name = append(name, <components.Pill props={"link", upstreamLabel(b), theme.Muted, theme.Hover} />)
-		}
-		if b.Track != "" {
-			name = append(name, <components.Pill props={"", strings.Trim(b.Track, "[]"), theme.Accent, theme.AccentSoft} />)
-		}
-		return <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: 480}}>
-				       {...name}
-			       </row>
-			       <box style={giode.Styles{FlexGrow: 1}}>
-				       <text props={b.Subject} style={theme.Ellipsis(theme.Caption)} />
-			       </box>
-			       <text props={b.Hash} style={theme.CodeDim} />
-			       {v.menu(b)}
-		       </row>
-	})
+	return <components.SelectRow scope="branch-row" key={branchKey(b)} sel={v.sel} content={func() giode.Element {
+		       name := []giode.Element{}
+		       if b.Current {
+			       name = append(name, <components.Pill icon="check" text="current" fg={theme.OnPrimary} bg={theme.Primary} />)
+		       }
+		       icon, tint := "branch", theme.Primary
+		       if b.Remote {
+			       icon, tint = "globe", theme.Info
+		       }
+		       nameStyle := theme.Ellipsis(theme.Tinted(theme.Code, theme.Text))
+		       nameStyle.MaxWidth = 300
+		       name = append(name, <components.Glyph name={icon} size={14} color={tint} />, <text style={nameStyle}>{b.Name}</text>)
+		       if b.Upstream != "" {
+			       name = append(name, <components.Pill icon="link" text={upstreamLabel(b)} fg={theme.Muted} bg={theme.Hover} />)
+		       }
+		       if b.Track != "" {
+			       name = append(name, <components.Pill icon="" text={strings.Trim(b.Track, "[]")} fg={theme.Accent} bg={theme.AccentSoft} />)
+		       }
+		       return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			              <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: 480}}>
+				              {...name}
+			              </row>
+			              <box style={{FlexGrow: 1}}>
+				              <text style={theme.Ellipsis(theme.Caption)}>{b.Subject}</text>
+			              </box>
+			              <text style={theme.CodeDim}>{b.Hash}</text>
+			              {v.menu(b)}
+		              </row>
+	       }} />
 }
 
 // upstreamLabel names a branch's upstream briefly: just the remote when

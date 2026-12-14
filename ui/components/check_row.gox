@@ -27,27 +27,26 @@ func SelectRow(scope, key string, sel *Selection, content func() giode.Element) 
 
 func newCheckRow(key string, sel *Selection) *CheckRow {
 	r := &CheckRow{key: key, sel: sel}
-	r.box = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
-		OnChange(func(on bool) { r.sel.Set(r.key, on) })
-	r.press = giode.Pressable(func(s giode.PressState) giode.Element {
-		bg := giode.Color("transparent")
-		switch {
-		case r.sel.Has(r.key):
-			bg = theme.Selected
-		case s.Hovered:
-			bg = theme.Hover
-		}
-		return <row style={giode.Styles{
-			       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-			       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg,
-			       Transition: theme.HoverFade,
-		       }}>
-			       {r.box}
-			       <box style={giode.Styles{FlexGrow: 1}}>
-				       {r.content()}
-			       </box>
-		       </row>
-	}).Label(key).OnClick(func(giode.ClickEvent) { r.sel.Toggle(r.key) })
+	r.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { r.sel.Set(r.key, on) }} />
+	r.press = <giode.Pressable content={func(s giode.PressState) giode.Element {
+		          bg := giode.Color("transparent")
+		          switch {
+		          case r.sel.Has(r.key):
+			          bg = theme.Selected
+		          case s.Hovered:
+			          bg = theme.Hover
+		          }
+		          return <row style={{
+			                 Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+			                 Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg,
+			                 Transition: theme.HoverFade,
+		                 }}>
+			                 {r.box}
+			                 <box style={{FlexGrow: 1}}>
+				                 {r.content()}
+			                 </box>
+		                 </row>
+	          }} label={key} onClick={func(giode.ClickEvent) { r.sel.Toggle(r.key) }} />
 	return r
 }
 

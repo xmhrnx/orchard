@@ -15,22 +15,21 @@ func (v *View) body() giode.Element {
 		if loc, ok := forge.ParseRemote(v.repo.Origin); ok {
 			host = loc.Host
 		}
-		return components.EmptyState("release", "Connect "+host,
-			"Releases live on the hosting service. Connect an account for "+host+" to publish and tidy them here.", v.connect)
+		return <components.EmptyState icon="release" title={"Connect " + host} body={"Releases live on the hosting service. Connect an account for " + host + " to publish and tidy them here."} action={v.connect} />
 	case !v.supported:
-		return <components.EmptyState props={"release", "No releases here", v.account.Kind.Title()+" doesn't have releases. Tags still work from the Tags tab.", nil} />
+		return <components.EmptyState icon="release" title="No releases here" body={v.account.Kind.Title() + " doesn't have releases. Tags still work from the Tags tab."} action={nil} />
 	case v.loadErr != nil:
-		return <components.EmptyState props={"alert", "Couldn't load releases", v.loadErr.Error(), v.retry} />
+		return <components.EmptyState icon="alert" title="Couldn't load releases" body={v.loadErr.Error()} action={v.retry} />
 	case v.loading && len(v.data.releases) == 0:
-		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+		return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
 			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	case len(v.data.releases) == 0:
-		return <components.EmptyState props={"release", "No releases yet", "Publish the first one to give people something to download.", v.create} />
+		return <components.EmptyState icon="release" title="No releases yet" body="Publish the first one to give people something to download." action={v.create} />
 	case len(v.shown) == 0:
-		return <components.EmptyState props={"filter", "Nothing matches", "Try another filter.", nil} />
+		return <components.EmptyState icon="filter" title="Nothing matches" body="Try another filter." action={nil} />
 	}
-	return <box style={giode.Styles{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
+	return <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {v.list}
 	       </box>
 }

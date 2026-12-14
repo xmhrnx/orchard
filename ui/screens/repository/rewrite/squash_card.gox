@@ -26,12 +26,12 @@ type SquashCard struct {
 
 // NewSquashCard creates the card. Create it once.
 func NewSquashCard(c *rewriteContext) *SquashCard {
-	s := &SquashCard{ctx: c, prompt: components.NewPromptDialog()}
-	s.count = <giode.Input.Number props={2} />.Range(2, 200).Step(1).Decimals(0)
+	s := &SquashCard{ctx: c, prompt: <components.NewPromptDialog />}
+	s.count = <giode.Input.Number value={2} range={2, 200} step={1} decimals={0} />
 	s.message = <giode.Input.Text placeholder="Message for the combined commit" style={components.FieldStyle()} />
-	s.squash = components.Button("Squash", "merge", components.Destructive, s.confirmSquash)
-	s.reword = components.Button("Reword last commit", "settings", components.Secondary, s.rewordHead)
-	s.undo = components.Button("Undo last commit", "undo", components.Secondary, s.confirmUndo)
+	s.squash = <components.Button label="Squash" icon="merge" kind={components.Destructive} onClick={s.confirmSquash} />
+	s.reword = <components.Button label="Reword last commit" icon="settings" kind={components.Secondary} onClick={s.rewordHead} />
+	s.undo = <components.Button label="Undo last commit" icon="undo" kind={components.Secondary} onClick={s.confirmUndo} />
 	return s
 }
 
@@ -73,19 +73,19 @@ func (s *SquashCard) confirmUndo() {
 
 // Layout draws the card.
 func (s *SquashCard) Layout(gtx giode.Context) giode.Dimensions {
-	return RewriteCard("merge", "Tidy recent commits",
-		"Combine the last commits into one, change the latest message, or step back one commit keeping its changes.", false,
-		<row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignEnd, Wrap: giode.WrapNoWrap}}>
-			{components.Field("Commits", "", s.count)}
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("Message", "", s.message)}
-			</box>
-			{s.squash}
-		</row>,
-		<row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
-			{s.undo}
-			{s.reword}
-		</row>,
-		s.prompt,
-	).Layout(gtx)
+	contentView := <RewriteCard icon="merge" title="Tidy recent commits" about="Combine the last commits into one, change the latest message, or step back one commit keeping its changes." needsFilterRepo={false}>
+		               <row style={{Width: -1, Gap: 12, Align: giode.AlignEnd, Wrap: giode.WrapNoWrap}}>
+			               <components.Field label="Commits" hint="" control={s.count} />
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="Message" hint="" control={s.message} />
+			               </box>
+			               {s.squash}
+		               </row>
+		               <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+			               {s.undo}
+			               {s.reword}
+		               </row>
+		               {s.prompt}
+	               </RewriteCard>
+	return contentView.Layout(gtx)
 }

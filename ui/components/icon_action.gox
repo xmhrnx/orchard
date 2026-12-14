@@ -19,7 +19,7 @@ func NewIconAction(icon, hint string, onClick func()) *IconAction {
 		       BorderRadius: theme.RadiusSmall,
 		       Padding:      giode.UniformInset(6),
 	       }} variant={giode.IconButtonGhost} label={hint} onClick={onClick}>
-		       {Glyph(icon, 16, theme.Muted)}
+		       <Glyph name={icon} size={16} color={theme.Muted} />
 	       </iconButton>
 	return &IconAction{tip: <tooltip content={hint}>{btn}</tooltip>}
 }

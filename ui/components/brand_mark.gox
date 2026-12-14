@@ -8,11 +8,11 @@ import (
 
 // BrandMark is the app's logo with its name and tagline.
 func BrandMark() giode.Element {
-	return <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       {LogoMark(34)}
-		       <stack style={giode.Styles{Gap: 1}}>
-			       <text props={"Orchard"} style={giode.Styles{FontSize: 17, FontWeight: giode.FontWeightBold, Color: theme.Text}} />
-			       <text props={"tend every repo"} style={giode.Styles{FontSize: 11, Color: theme.Muted}} />
+	return <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <LogoMark size={34} />
+		       <stack style={{Gap: 1}}>
+			       <text style={{FontSize: 17, FontWeight: giode.FontWeightBold, Color: theme.Text}}>{"Orchard"}</text>
+			       <text style={{FontSize: 11, Color: theme.Muted}}>{"tend every repo"}</text>
 		       </stack>
 	       </row>
 }

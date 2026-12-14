@@ -24,10 +24,10 @@ type PromptDialog struct {
 // NewPromptDialog creates the dialog. Create it once.
 func NewPromptDialog() *PromptDialog {
 	d := &PromptDialog{}
-	d.field = <giode.Input.Text placeholder="" style={FieldStyle()} />.Submit(func(string) { d.submit() })
-	d.ok = Button("Save", "check", Primary, d.submit)
-	d.cancel = Button("Cancel", "", Secondary, func() { d.open = false })
-	d.dlg = giode.Dialog(&d.open, d.content, DialogPanel())
+	d.field = <giode.Input.Text placeholder="" style={FieldStyle()} submit={func(string) { d.submit() }} />
+	d.ok = <Button label="Save" icon="check" kind={Primary} onClick={d.submit} />
+	d.cancel = <Button label="Cancel" icon="" kind={Secondary} onClick={func() { d.open = false }} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={DialogPanel()} />
 	return d
 }
 
@@ -61,10 +61,10 @@ func (d *PromptDialog) submit() {
 }
 
 func (d *PromptDialog) content() giode.Element {
-	return <stack style={giode.Styles{Gap: 16, Width: 440}}>
-		       <text props={d.title} style={theme.Heading} />
-		       {Field(d.label, "", d.field)}
-		       <row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+	return <stack style={{Gap: 16, Width: 440}}>
+		       <text style={theme.Heading}>{d.title}</text>
+		       <Field label={d.label} hint="" control={d.field} />
+		       <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
 			       {d.cancel}
 			       {d.ok}
 		       </row>

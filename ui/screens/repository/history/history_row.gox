@@ -10,27 +10,27 @@ import (
 func (v *View) row(i int) giode.Element {
 	hash := v.data.commits[i].Hash
 	return giode.Keyed("history-row", hash, func() *giode.PressableElement {
-		return giode.Pressable(func(s giode.PressState) giode.Element {
-			idx := v.indexOf(hash)
-			if idx < 0 {
-				return <box style={giode.Styles{}} />
-			}
-			c := v.data.commits[idx]
-			row, lanes := v.data.layout.Rows[idx], v.data.layout.Lanes
-			if v.search.Query() != "" {
-				row, lanes = graph.Row{Color: row.Color}, 1
-			}
-			return components.CommitRow(c, row, lanes, components.CommitRowState{
-				Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
-				New: v.arrived[hash],
-			})
-		}).Label(v.data.commits[i].Subject).OnClick(func(giode.ClickEvent) {
-			idx := v.indexOf(hash)
-			if idx < 0 {
-				return
-			}
-			v.selected = hash
-			v.panel.Show(v.repo, v.data.commits[idx])
-		})
+		return <giode.Pressable content={func(s giode.PressState) giode.Element {
+			       idx := v.indexOf(hash)
+			       if idx < 0 {
+				       return <box />
+			       }
+			       c := v.data.commits[idx]
+			       row, lanes := v.data.layout.Rows[idx], v.data.layout.Lanes
+			       if v.search.Query() != "" {
+				       row, lanes = graph.Row{Color: row.Color}, 1
+			       }
+			       return <components.CommitRow c={c} row={row} lanes={lanes} st={components.CommitRowState{
+				              Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
+				              New: v.arrived[hash],
+			              }} />
+		       }} label={v.data.commits[i].Subject} onClick={func(giode.ClickEvent) {
+			       idx := v.indexOf(hash)
+			       if idx < 0 {
+				       return
+			       }
+			       v.selected = hash
+			       v.panel.Show(v.repo, v.data.commits[idx])
+		       }} />
 	})
 }

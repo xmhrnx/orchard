@@ -30,11 +30,11 @@ type TabStrip struct {
 // NewTabStrip creates the tabs. Create it once.
 func NewTabStrip(onChange func(int), tabs ...Tab) *TabStrip {
 	t := &TabStrip{tabs: tabs, onChange: onChange}
-	t.track = <giode.Scroll props={t.row, giode.Styles{ScrollBar: giode.ScrollBar{Hidden: true}}} />.Axis(giode.Horizontal)
+	t.track = <giode.Scroll content={t.row} style={{ScrollBar: giode.ScrollBar{Hidden: true}}} axis={giode.Horizontal} />
 	for i := range tabs {
-		t.items = append(t.items, giode.Pressable(func(s giode.PressState) giode.Element {
-			return t.tab(i, s)
-		}).Label(tabs[i].Label).OnClick(func(giode.ClickEvent) { t.Select(i) }))
+		t.items = append(t.items, <giode.Pressable content={func(s giode.PressState) giode.Element {
+			                          return t.tab(i, s)
+		                          }} label={tabs[i].Label} onClick={func(giode.ClickEvent) { t.Select(i) }} />)
 	}
 	return t
 }
@@ -69,10 +69,11 @@ func (t *TabStrip) fullWidth() float64 {
 // Layout draws the strip.
 func (t *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
 	t.compact = float64(gtx.Constraints.Max.X) < t.fullWidth()*float64(gtx.Dp(100))/100
-	return <box style={giode.Styles{
-		       BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
-		       BorderWidth: 1, BorderColor: theme.Hairline,
-	       }}>
-		       {t.track}
-	       </box>.Layout(gtx)
+	contentView := <box style={{
+		               BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
+		               BorderWidth: 1, BorderColor: theme.Hairline,
+	               }}>
+		               {t.track}
+	               </box>
+	return contentView.Layout(gtx)
 }

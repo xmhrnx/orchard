@@ -24,9 +24,9 @@ type StripBlobsCard struct {
 // NewStripBlobsCard creates the card. Create it once.
 func NewStripBlobsCard(c *rewriteContext) *StripBlobsCard {
 	s := &StripBlobsCard{ctx: c}
-	s.size = <giode.Input.Select props={components.FieldStyle().With(giode.Styles{Width: 140}), blobSizes...} />
+	s.size = <giode.Input.Select style={components.FieldStyle().With(giode.Styles{Width: 140})} options={blobSizes} />
 	s.size.SetSelected(2)
-	s.run = components.Button("Strip large files", "eraser", components.Destructive, s.confirm)
+	s.run = <components.Button label="Strip large files" icon="eraser" kind={components.Destructive} onClick={s.confirm} />
 	return s
 }
 
@@ -41,12 +41,12 @@ func (s *StripBlobsCard) confirm() {
 // Layout draws the card.
 func (s *StripBlobsCard) Layout(gtx giode.Context) giode.Dimensions {
 	s.run.Disabled(!env.HasFilterRepo())
-	return RewriteCard("layers", "Strip large files",
-		"Remove every file larger than a size from the whole history at once.", true,
-		<row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			{s.size}
-			<box style={giode.Styles{FlexGrow: 1}} />
-			{s.run}
-		</row>,
-	).Layout(gtx)
+	contentView := <RewriteCard icon="layers" title="Strip large files" about="Remove every file larger than a size from the whole history at once." needsFilterRepo={true}>
+		               <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               {s.size}
+			               <box style={{FlexGrow: 1}} />
+			               {s.run}
+		               </row>
+	               </RewriteCard>
+	return contentView.Layout(gtx)
 }

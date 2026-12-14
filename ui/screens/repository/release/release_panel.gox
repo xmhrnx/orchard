@@ -35,11 +35,11 @@ type ReleasePanel struct {
 // NewReleasePanel creates the panel. Create it once.
 func NewReleasePanel(e *env.Env, act ReleaseActions) *ReleasePanel {
 	p := &ReleasePanel{env: e, act: act}
-	p.close = components.NewIconAction("x", "Close", act.Close)
-	p.open = components.NewIconAction("external", "Open in browser", func() { e.OpenURL(p.release.WebURL) })
-	p.publish = components.Button("Publish", "release", components.Primary, func() { act.Publish(p.release) })
-	p.remove = components.Button("Delete", "trash", components.Destructive, func() { act.Delete(p.release) })
-	p.body = <giode.Scroll props={p.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	p.close = <components.NewIconAction icon="x" hint="Close" onClick={act.Close} />
+	p.open = <components.NewIconAction icon="external" hint="Open in browser" onClick={func() { e.OpenURL(p.release.WebURL) }} />
+	p.publish = <components.Button label="Publish" icon="release" kind={components.Primary} onClick={func() { act.Publish(p.release) }} />
+	p.remove = <components.Button label="Delete" icon="trash" kind={components.Destructive} onClick={func() { act.Delete(p.release) }} />
+	p.body = <giode.Scroll content={p.content} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	return p
 }
 
@@ -55,7 +55,7 @@ func (p *ReleasePanel) ID() string { return p.release.ID }
 // Layout draws the panel.
 func (p *ReleasePanel) Layout(gtx giode.Context) giode.Dimensions {
 	r := p.release
-	actions := []giode.Element{<box style={giode.Styles{FlexGrow: 1}} />}
+	actions := []giode.Element{<box style={{FlexGrow: 1}} />}
 	if r.Draft {
 		actions = append(actions, p.publish)
 	}
@@ -68,24 +68,25 @@ func (p *ReleasePanel) Layout(gtx giode.Context) giode.Dimensions {
 	if when.IsZero() {
 		when = r.Created
 	}
-	return components.Frame(giode.Styles{Width: 460, Height: -1, Gap: 12, Padding: giode.UniformInset(18)},
-		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<components.Pill props={"tag", r.Tag, theme.Accent, theme.AccentSoft} />
-			</box>
-			{p.open}
-			{p.close}
-		</row>,
-		<text props={releaseTitle(r)} style={theme.Ellipsis(theme.Heading)} />,
-		<text props={strings.TrimSpace(by + " · " + components.Ago(when))} style={theme.Caption} />,
-		<divider style={giode.Styles{Color: theme.Hairline}} />,
-		<box style={giode.Styles{Width: -1, FlexGrow: 1}}>
-			{p.body}
-		</box>,
-		<row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
-			{...actions}
-		</row>,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{Width: 460, Height: -1, Gap: 12, Padding: giode.UniformInset(18)}}>
+		               <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Pill icon="tag" text={r.Tag} fg={theme.Accent} bg={theme.AccentSoft} />
+			               </box>
+			               {p.open}
+			               {p.close}
+		               </row>
+		               <text style={theme.Ellipsis(theme.Heading)}>{releaseTitle(r)}</text>
+		               <text style={theme.Caption}>{strings.TrimSpace(by + " · " + components.Ago(when))}</text>
+		               <divider style={{Color: theme.Hairline}} />
+		               <box style={{Width: -1, FlexGrow: 1}}>
+			               {p.body}
+		               </box>
+		               <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
+			               {...actions}
+		               </row>
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }
 
 func releaseTitle(r forge.Release) string {

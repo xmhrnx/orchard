@@ -29,9 +29,9 @@ type PurgePathsCard struct {
 // NewPurgePathsCard creates the card. Create it once.
 func NewPurgePathsCard(c *rewriteContext) *PurgePathsCard {
 	p := &PurgePathsCard{ctx: c, sel: components.NewSelection()}
-	p.paths = <giode.Input.Text placeholder="secrets.env\nbuild/\nassets/video.mov" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono, FontSize: 12.5})} />.Lines(3, 8)
-	p.find = components.Button("Find largest files", "search", components.Secondary, p.findLargest)
-	p.run = components.Button("Remove from history", "scissors", components.Destructive, p.confirm)
+	p.paths = <giode.Input.Text placeholder="secrets.env\nbuild/\nassets/video.mov" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono, FontSize: 12.5})} lines={3, 8} />
+	p.find = <components.Button label="Find largest files" icon="search" kind={components.Secondary} onClick={p.findLargest} />
+	p.run = <components.Button label="Remove from history" icon="scissors" kind={components.Destructive} onClick={p.confirm} />
 	return p
 }
 
@@ -85,13 +85,13 @@ func (p *PurgePathsCard) confirm() {
 
 // Layout draws the card.
 func (p *PurgePathsCard) Layout(gtx giode.Context) giode.Dimensions {
-	return RewriteCard("scissors", "Remove files from history",
-		"Erase files or folders from every commit, as if they were never added. One path per line, relative to the repository root.", false,
-		p.paths,
-		p.largestList(),
-		<row style={giode.Styles{Gap: 8, Justify: giode.JustifyEnd, Width: -1}}>
-			{p.find}
-			{p.run}
-		</row>,
-	).Layout(gtx)
+	contentView := <RewriteCard icon="scissors" title="Remove files from history" about="Erase files or folders from every commit, as if they were never added. One path per line, relative to the repository root." needsFilterRepo={false}>
+		               {p.paths}
+		               {p.largestList()}
+		               <row style={{Gap: 8, Justify: giode.JustifyEnd, Width: -1}}>
+			               {p.find}
+			               {p.run}
+		               </row>
+	               </RewriteCard>
+	return contentView.Layout(gtx)
 }

@@ -59,28 +59,26 @@ type View struct {
 
 // New creates the view. Create it once.
 func New(e *env.Env) *View {
-	v := &View{env: e, sel: components.NewSelection(), confirm: components.NewConfirmDialog()}
-	v.search = components.NewSearchBox("Filter by title, workflow, branch or author")
-	v.filter = <giode.Input.Segmented props={"All", "Active", "Failed", "Succeeded"} />
-	v.selectAll = <giode.Input.Checkbox props={"", giode.Styles{Background: theme.Primary, BorderColor: theme.Muted}} />.
-		OnChange(func(on bool) { v.sel.SetAll(v.shownIDs(), on) })
-	v.reload = components.NewIconAction("fetch", "Reload", v.load)
-	v.retry = components.Button("Try again", "fetch", components.Secondary, v.load)
-	v.connect = components.Button("Connect an account", "user", components.Primary, func() { e.Nav.Open(env.PageAccounts) })
+	v := &View{env: e, sel: components.NewSelection(), confirm: <components.NewConfirmDialog />}
+	v.search = <components.NewSearchBox placeholder="Filter by title, workflow, branch or author" />
+	v.filter = <giode.Input.Segmented options={[]string{"All", "Active", "Failed", "Succeeded"}} />
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { v.sel.SetAll(v.shownIDs(), on) }} />
+	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
+	v.retry = <components.Button label="Try again" icon="fetch" kind={components.Secondary} onClick={v.load} />
+	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
 	v.dispatch = NewRunWorkflowDialog(e, func() { v.pollAt = time.Now().Add(3 * time.Second) })
-	v.runBtn = components.Button("Run workflow", "play", components.Primary, func() {
-		v.dispatch.Open(v.account, v.slug, v.repo.Status.Branch)
-	})
-	v.list = giode.LazyList(
-		func() int { return len(v.shown) },
-		func(i int) any { return v.shown[i].ID },
-		func(i int) giode.Element { return v.row(v.shown[i]) },
-		giode.Styles{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}},
-	)
-	v.bulkRerun = components.Button("Re-run", "fetch", components.Secondary, func() { v.confirmBulk(actRerun, v.sel.Keys()) })
-	v.bulkCancel = components.Button("Cancel", "stop", components.Secondary, func() { v.confirmBulk(actCancel, v.sel.Keys()) })
-	v.bulkDelete = components.Button("Delete", "trash", components.Destructive, func() { v.confirmBulk(actDelete, v.sel.Keys()) })
-	v.bulk = components.NewBulkBar(v.sel, "run", "runs", v.bulkRerun, v.bulkCancel, v.bulkDelete)
+	v.runBtn = <components.Button label="Run workflow" icon="play" kind={components.Primary} onClick={func() {
+		           v.dispatch.Open(v.account, v.slug, v.repo.Status.Branch)
+	           }} />
+	v.list = <giode.LazyList count={func() int { return len(v.shown) }} key={func(i int) any { return v.shown[i].ID }} item={func(i int) giode.Element { return v.row(v.shown[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	v.bulkRerun = <components.Button label="Re-run" icon="fetch" kind={components.Secondary} onClick={func() { v.confirmBulk(actRerun, v.sel.Keys()) }} />
+	v.bulkCancel = <components.Button label="Cancel" icon="stop" kind={components.Secondary} onClick={func() { v.confirmBulk(actCancel, v.sel.Keys()) }} />
+	v.bulkDelete = <components.Button label="Delete" icon="trash" kind={components.Destructive} onClick={func() { v.confirmBulk(actDelete, v.sel.Keys()) }} />
+	v.bulk = <components.NewBulkBar sel={v.sel} one="run" many="runs">
+		         {v.bulkRerun}
+		         {v.bulkCancel}
+		         {v.bulkDelete}
+	         </components.NewBulkBar>
 	return v
 }
 
@@ -97,26 +95,27 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	v.runBtn.Disabled(!caps.Dispatch)
 	var head []giode.Element
 	if v.linked && v.supported {
-		head = []giode.Element{v.selectAll, <box style={giode.Styles{Width: 320}}>
+		head = []giode.Element{v.selectAll, <box style={{Width: 320}}>
 			                                    {v.search}
 		                                    </box>, v.filter,
-			<box style={giode.Styles{FlexGrow: 1}} />, v.reload, v.runBtn}
+			<box style={{FlexGrow: 1}} />, v.reload, v.runBtn}
 	} else {
-		head = []giode.Element{<box style={giode.Styles{FlexGrow: 1}}>
-			                       <text props={v.slug} style={theme.CodeDim} />
+		head = []giode.Element{<box style={{FlexGrow: 1}}>
+			                       <text style={theme.CodeDim}>{v.slug}</text>
 		                       </box>}
 	}
-	return <box style={giode.Styles{Width: -1, Height: -1}}>
-		       <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-			       <row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
-				       {...head}
-			       </row>
-			       <components.ListFrame props={v.body()} />
-		       </stack>
-		       <box style={giode.Styles{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			       {v.bulk}
-		       </box>
-		       {v.confirm}
-		       {v.dispatch}
-	       </box>.Layout(gtx)
+	contentView := <box style={{Width: -1, Height: -1}}>
+		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
+				               {...head}
+			               </row>
+			               <components.ListFrame body={v.body()} />
+		               </stack>
+		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			               {v.bulk}
+		               </box>
+		               {v.confirm}
+		               {v.dispatch}
+	               </box>
+	return contentView.Layout(gtx)
 }

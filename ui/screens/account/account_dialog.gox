@@ -36,15 +36,15 @@ func NewAccountDialog(e *env.Env) *AccountDialog {
 	for i, k := range forge.Kinds {
 		labels[i] = k.Title()
 	}
-	d.kind = <giode.Input.Segmented props={labels...} />.OnChange(func(i int) { d.host.SetText(forge.DefaultHost(forge.Kinds[i])) })
+	d.kind = <giode.Input.Segmented options={labels} onChange={func(i int) { d.host.SetText(forge.DefaultHost(forge.Kinds[i])) }} />
 	d.kind.Styles(giode.Styles{Width: -1})
-	d.host = <giode.Input.Text placeholder="github.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardURL)
+	d.host = <giode.Input.Text placeholder="github.com" style={components.FieldStyle()} keyboard={giode.KeyboardURL} />
 	d.username = <giode.Input.Text placeholder="optional for GitHub, GitLab and Gitea" style={components.FieldStyle()} />
-	d.token = <giode.Input.Text placeholder="paste the token" style={components.FieldStyle()} />.Password(true).Submit(func(string) { d.submit() })
-	d.getToken = components.Button("Create a token", "external", components.Quiet, func() { e.OpenURL(tokenURL(d.selected(), d.host.Text())) })
-	d.connect = components.Button("Connect", "check", components.Primary, d.submit)
-	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })
-	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
+	d.token = <giode.Input.Text placeholder="paste the token" style={components.FieldStyle()} password={true} submit={func(string) { d.submit() }} />
+	d.getToken = <components.Button label="Create a token" icon="external" kind={components.Quiet} onClick={func() { e.OpenURL(tokenURL(d.selected(), d.host.Text())) }} />
+	d.connect = <components.Button label="Connect" icon="check" kind={components.Primary} onClick={d.submit} />
+	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={func() { d.open = false }} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
 	return d
 }
 
@@ -94,15 +94,15 @@ func (d *AccountDialog) submit() {
 }
 
 func (d *AccountDialog) content() giode.Element {
-	return <stack style={giode.Styles{Gap: 16, Width: 520}}>
-		       <text props={"Connect an account"} style={theme.Heading} />
+	return <stack style={{Gap: 16, Width: 520}}>
+		       <text style={theme.Heading}>{"Connect an account"}</text>
 		       {d.kind}
-		       {components.Field("Host", "Change it for self-hosted servers, e.g. git.company.com", d.host)}
-		       {components.Field("Username", "", d.username)}
-		       {components.Field("Access token", tokenHint(d.selected()), d.token)}
-		       <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
+		       <components.Field label="Host" hint="Change it for self-hosted servers, e.g. git.company.com" control={d.host} />
+		       <components.Field label="Username" hint="" control={d.username} />
+		       <components.Field label="Access token" hint={tokenHint(d.selected())} control={d.token} />
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
 			       {d.getToken}
-			       <box style={giode.Styles{FlexGrow: 1}} />
+			       <box style={{FlexGrow: 1}} />
 			       {d.cancel}
 			       {d.connect}
 		       </row>

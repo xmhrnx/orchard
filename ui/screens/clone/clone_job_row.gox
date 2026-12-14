@@ -10,29 +10,29 @@ import (
 )
 
 func (c *CloneJobs) row(j *cloneJob) giode.Element {
-	status := giode.Element(<text props={fmt.Sprintf("%s · %d%%", j.progress.Phase, j.progress.Percent)} style={theme.Caption} />)
+	status := giode.Element(<text style={theme.Caption}>{fmt.Sprintf("%s · %d%%", j.progress.Phase, j.progress.Percent)}</text>)
 	icon, tint := "clone", theme.Primary
 	switch {
 	case j.err != nil:
 		icon, tint = "alert", theme.Danger
-		status = <text props={j.err.Error()} style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))} />
+		status = <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{j.err.Error()}</text>
 	case j.done:
 		icon = "check"
-		status = <text props={"Cloned to " + components.ShortPath(j.dest)} style={theme.Ellipsis(theme.Caption)} />
+		status = <text style={theme.Ellipsis(theme.Caption)}>{"Cloned to " + components.ShortPath(j.dest)}</text>
 	}
 	kids := []giode.Element{
-		<row style={giode.Styles{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<components.Glyph props={icon, 16, tint} />
-			<box style={giode.Styles{FlexGrow: 1}}>
-				<text props={j.name} style={theme.Ellipsis(theme.Strong)} />
+		<row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			<components.Glyph name={icon} size={16} color={tint} />
+			<box style={{FlexGrow: 1}}>
+				<text style={theme.Ellipsis(theme.Strong)}>{j.name}</text>
 			</box>
 		</row>,
 		status,
 	}
 	if !j.done {
-		kids = append(kids, giode.Progress(float32(j.progress.Percent)/100, giode.Styles{Color: theme.Primary, Background: theme.Sunken, Height: 4}))
+		kids = append(kids, <giode.Progress value={float32(j.progress.Percent) / 100} style={{Color: theme.Primary, Background: theme.Sunken, Height: 4}} />)
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 6, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.Raised}}>
+	return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.Raised}}>
 		       {...kids}
 	       </stack>
 }

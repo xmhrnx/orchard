@@ -20,7 +20,7 @@ func NewSearchBox(placeholder string) *SearchBox {
 		Background: "transparent", BorderColor: "transparent", Color: theme.Text, FontSize: 13,
 		Padding: giode.SymmetricInset(4, 7),
 	})
-	s.clear = NewIconAction("x", "Clear", s.Clear)
+	s.clear = <NewIconAction icon="x" hint="Clear" onClick={s.Clear} />
 	return s
 }
 
@@ -39,17 +39,18 @@ func (s *SearchBox) Layout(gtx giode.Context) giode.Dimensions {
 	if s.field.Focused() {
 		border = giode.Mix("theme.primary", "theme.border", 0.6)
 	}
-	kids := []giode.Element{Glyph("search", 15, theme.Muted), <box style={giode.Styles{FlexGrow: 1}}>
-		                                                          {s.field}
-	                                                          </box>}
+	kids := []giode.Element{<Glyph name="search" size={15} color={theme.Muted} />, <box style={{FlexGrow: 1}}>
+		                                                                               {s.field}
+	                                                                               </box>}
 	if s.field.Text() != "" {
 		kids = append(kids, s.clear)
 	}
-	return <row style={giode.Styles{
-		       Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Left: 12, Right: 6}, BorderRadius: theme.Radius,
-		       Background: theme.Sunken, BorderWidth: 1, BorderColor: border, MinHeight: 38,
-	       }}>
-		       {...kids}
-	       </row>.Layout(gtx)
+	contentView := <row style={{
+		               Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		               Padding: giode.Inset{Left: 12, Right: 6}, BorderRadius: theme.Radius,
+		               Background: theme.Sunken, BorderWidth: 1, BorderColor: border, MinHeight: 38,
+	               }}>
+		               {...kids}
+	               </row>
+	return contentView.Layout(gtx)
 }

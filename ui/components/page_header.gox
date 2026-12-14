@@ -9,12 +9,12 @@ import (
 // PageHeader is the title block at the top of a page, with actions on
 // the right.
 func PageHeader(title, subtitle string, actions ...giode.Element) giode.Element {
-	return <row style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap}}>
-		       <stack style={giode.Styles{FlexGrow: 1, Gap: 4}}>
-			       <text props={title} style={theme.Display} />
-			       <text props={subtitle} style={theme.Ellipsis(theme.Caption)} />
+	return <row style={{Width: -1, Align: giode.AlignCenter, Gap: 12, Wrap: giode.WrapNoWrap}}>
+		       <stack style={{FlexGrow: 1, Gap: 4}}>
+			       <text style={theme.Display}>{title}</text>
+			       <text style={theme.Ellipsis(theme.Caption)}>{subtitle}</text>
 		       </stack>
-		       <row style={giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       {...actions}
 		       </row>
 	       </row>

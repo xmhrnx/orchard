@@ -24,8 +24,7 @@ type LanguagesCard struct {
 
 // NewLanguagesCard creates the card. Create it once.
 func NewLanguagesCard() *LanguagesCard {
-	return &LanguagesCard{donut: giode.Chart(chart.Donut).Height(170).Legend(chart.LegendNone).
-		Y(chart.Axis{Format: func(v float64) string { return percent(v / 100) }})}
+	return &LanguagesCard{donut: <giode.Chart kind={chart.Donut} height={170} legend={chart.LegendNone} y={chart.Axis{Format: func(v float64) string { return percent(v / 100) }}} />}
 }
 
 // Set shows langs, largest first.
@@ -58,25 +57,26 @@ func (c *LanguagesCard) Layout(gtx giode.Context) giode.Dimensions {
 			break
 		}
 		color := giode.Color(fmt.Sprintf("theme.chart%d", i+1))
-		rows = append(rows, <row style={giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			                    <box style={giode.Styles{Width: 9, Height: 9, BorderRadius: 5, Background: color}} />
-			                    <box style={giode.Styles{FlexGrow: 1}}>
-				                    <text props={l.Name} style={theme.Ellipsis(theme.Body)} />
+		rows = append(rows, <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			                    <box style={{Width: 9, Height: 9, BorderRadius: 5, Background: color}} />
+			                    <box style={{FlexGrow: 1}}>
+				                    <text style={theme.Ellipsis(theme.Body)}>{l.Name}</text>
 			                    </box>
-			                    <text props={percent(l.Share)} style={theme.CodeDim} />
+			                    <text style={theme.CodeDim}>{percent(l.Share)}</text>
 		                    </row>)
 	}
-	return components.Frame(giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(18), Gap: 12},
-		<text props={"Languages"} style={theme.Overline} />,
-		<row style={giode.Styles{Width: -1, Gap: 18, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{Width: 170}}>
-				{c.donut}
-			</box>
-			<stack style={giode.Styles{FlexGrow: 1, Gap: 8}}>
-				{...rows}
-			</stack>
-		</row>,
-	).Layout(gtx)
+	contentView := <components.Frame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(18), Gap: 12}}>
+		               <text style={theme.Overline}>{"Languages"}</text>
+		               <row style={{Width: -1, Gap: 18, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               <box style={{Width: 170}}>
+				               {c.donut}
+			               </box>
+			               <stack style={{FlexGrow: 1, Gap: 8}}>
+				               {...rows}
+			               </stack>
+		               </row>
+	               </components.Frame>
+	return contentView.Layout(gtx)
 }
 
 // percent writes a share as a percentage, keeping a decimal for small

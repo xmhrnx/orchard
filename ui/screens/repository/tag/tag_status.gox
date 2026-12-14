@@ -15,13 +15,13 @@ func (v *View) status() giode.Element {
 	case !v.hasOrigin():
 		text += " · no origin to compare with"
 	case v.checking:
-		return <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
-			       <text props={text} style={theme.Caption} />
+		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
+			       <text style={theme.Caption}>{text}</text>
 			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Muted}} />
-			       <text props={"checking origin…"} style={theme.Caption} />
+			       <text style={theme.Caption}>{"checking origin…"}</text>
 		       </row>
 	case v.remoteErr != nil:
-		return <text props={text + " · couldn't check origin: " + v.remoteErr.Error()} style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Warning))} />
+		return <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Warning))}>{text + " · couldn't check origin: " + v.remoteErr.Error()}</text>
 	}
-	return <text props={text} style={theme.Caption} />
+	return <text style={theme.Caption}>{text}</text>
 }

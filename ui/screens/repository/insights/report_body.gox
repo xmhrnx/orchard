@@ -15,14 +15,13 @@ func (v *View) body() giode.Element {
 		if loc, ok := forge.ParseRemote(v.repo.Origin); ok {
 			host = loc.Host
 		}
-		return components.EmptyState("chart", "Connect "+host,
-			"Stars, views, clones and downloads come from the hosting service. Connect an account for "+host+" to see them here.", v.connect)
+		return <components.EmptyState icon="chart" title={"Connect " + host} body={"Stars, views, clones and downloads come from the hosting service. Connect an account for " + host + " to see them here."} action={v.connect} />
 	case !v.supported:
-		return <components.EmptyState props={"chart", "No insights here", v.account.Kind.Title()+" doesn't report repository statistics.", nil} />
+		return <components.EmptyState icon="chart" title="No insights here" body={v.account.Kind.Title() + " doesn't report repository statistics."} action={nil} />
 	case v.loadErr != nil:
-		return <components.EmptyState props={"alert", "Couldn't load insights", v.loadErr.Error(), v.retry} />
+		return <components.EmptyState icon="alert" title="Couldn't load insights" body={v.loadErr.Error()} action={v.retry} />
 	case !v.loaded:
-		return <box style={giode.Styles{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+		return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
 			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
 		       </box>
 	}

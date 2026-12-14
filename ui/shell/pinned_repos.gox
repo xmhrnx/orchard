@@ -20,11 +20,11 @@ func (s *Sidebar) pinned() giode.Element {
 		}
 	}
 	if len(rows) == 0 {
-		rows = append(rows, <box style={giode.Styles{Padding: giode.SymmetricInset(14, 6)}}>
-			                    <text props={"Pin repositories from their menu to keep them here."} style={giode.Styles{FontSize: 12, Color: theme.Faint}} />
+		rows = append(rows, <box style={{Padding: giode.SymmetricInset(14, 6)}}>
+			                    <text style={{FontSize: 12, Color: theme.Faint}}>{"Pin repositories from their menu to keep them here."}</text>
 		                    </box>)
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 2}}>
+	return <stack style={{Width: -1, Gap: 2}}>
 		       {...rows}
 	       </stack>
 }

@@ -24,16 +24,16 @@ func ChangeRow(c gitx.FileChange, selected, hovered bool) giode.Element {
 	if dir == "." {
 		dir = ""
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
 	       }}>
-		       <box style={giode.Styles{Width: 20, Height: 20, BorderRadius: 5, Background: giode.Mix(string(fg), "theme.surface", 0.16), Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-			       <text props={c.Kind.Letter()} style={giode.Styles{FontSize: 11, FontWeight: giode.FontWeightBold, FontFamily: theme.Mono, Color: fg}} />
+		       <box style={{Width: 20, Height: 20, BorderRadius: 5, Background: giode.Mix(string(fg), "theme.surface", 0.16), Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			       <text style={{FontSize: 11, FontWeight: giode.FontWeightBold, FontFamily: theme.Mono, Color: fg}}>{c.Kind.Letter()}</text>
 		       </box>
-		       <text props={filepath.Base(c.Path)} style={theme.Ellipsis(theme.Body)} />
-		       <box style={giode.Styles{FlexGrow: 1}}>
-			       <text props={dir} style={theme.Ellipsis(theme.Caption)} />
+		       <text style={theme.Ellipsis(theme.Body)}>{filepath.Base(c.Path)}</text>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Caption)}>{dir}</text>
 		       </box>
 	       </row>
 }

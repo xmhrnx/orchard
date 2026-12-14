@@ -24,10 +24,10 @@ type AuthorCard struct {
 // NewAuthorCard creates the card. Create it once.
 func NewAuthorCard(c *rewriteContext) *AuthorCard {
 	a := &AuthorCard{ctx: c}
-	a.oldEmail = <giode.Input.Text placeholder="old@company.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardEmail)
+	a.oldEmail = <giode.Input.Text placeholder="old@company.com" style={components.FieldStyle()} keyboard={giode.KeyboardEmail} />
 	a.newName = <giode.Input.Text placeholder="Your Name" style={components.FieldStyle()} />
-	a.newEmail = <giode.Input.Text placeholder="you@example.com" style={components.FieldStyle()} />.Keyboard(giode.KeyboardEmail)
-	a.run = components.Button("Rewrite identity", "user", components.Destructive, a.confirm)
+	a.newEmail = <giode.Input.Text placeholder="you@example.com" style={components.FieldStyle()} keyboard={giode.KeyboardEmail} />
+	a.run = <components.Button label="Rewrite identity" icon="user" kind={components.Destructive} onClick={a.confirm} />
 	return a
 }
 
@@ -52,21 +52,21 @@ func (a *AuthorCard) confirm() {
 
 // Layout draws the card.
 func (a *AuthorCard) Layout(gtx giode.Context) giode.Dimensions {
-	return RewriteCard("user", "Fix author identity",
-		"Change the name and email on every commit made with a given email address.", false,
-		<row style={giode.Styles{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("Old email", "", a.oldEmail)}
-			</box>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("New name", "", a.newName)}
-			</box>
-			<box style={giode.Styles{FlexGrow: 1}}>
-				{components.Field("New email", "", a.newEmail)}
-			</box>
-		</row>,
-		<row style={giode.Styles{Width: -1, Justify: giode.JustifyEnd}}>
-			{a.run}
-		</row>,
-	).Layout(gtx)
+	contentView := <RewriteCard icon="user" title="Fix author identity" about="Change the name and email on every commit made with a given email address." needsFilterRepo={false}>
+		               <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="Old email" hint="" control={a.oldEmail} />
+			               </box>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="New name" hint="" control={a.newName} />
+			               </box>
+			               <box style={{FlexGrow: 1}}>
+				               <components.Field label="New email" hint="" control={a.newEmail} />
+			               </box>
+		               </row>
+		               <row style={{Width: -1, Justify: giode.JustifyEnd}}>
+			               {a.run}
+		               </row>
+	               </RewriteCard>
+	return contentView.Layout(gtx)
 }

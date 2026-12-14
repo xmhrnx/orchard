@@ -10,8 +10,8 @@ import (
 func (s *Screen) item(i int) giode.Element {
 	it := s.items[i]
 	if it.section == nil {
-		return <box style={giode.Styles{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
-			       {components.RepoCardFor(it.repo, s.sel, s.actions)}
+		return <box style={{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
+			       <components.RepoCardFor r={it.repo} sel={s.sel} act={s.actions} />
 		       </box>
 	}
 	sec := it.section
@@ -25,9 +25,7 @@ func (s *Screen) item(i int) giode.Element {
 	}
 	key := sec.Key
 	info := components.SectionInfo{Icon: sectionIcon(sec.Kind), Title: sec.Title, Count: len(sec.Repos), Behind: behind, Collapsed: s.collapsed[key]}
-	return components.SectionHeaderFor(key, info,
-		func() { s.collapsed[key] = !s.collapsed[key] },
-		func() { s.runOn(core.OpPull, ids) })
+	return <components.SectionHeaderFor key={key} info={info} onToggle={func() { s.collapsed[key] = !s.collapsed[key] }} onUpdate={func() { s.runOn(core.OpPull, ids) }} />
 }
 
 func sectionIcon(kind string) string {

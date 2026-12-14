@@ -29,10 +29,10 @@ type RemoveReposDialog struct {
 // that left the list. Create it once.
 func NewRemoveReposDialog(e *env.Env, removed func(ids []string)) *RemoveReposDialog {
 	d := &RemoveReposDialog{env: e, removed: removed}
-	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })
-	d.untrack = components.Button("Remove from list", "minus", components.Secondary, d.removeFromList)
-	d.trash = components.Button("Move to trash", "trash", components.Destructive, d.moveToTrash)
-	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
+	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={func() { d.open = false }} />
+	d.untrack = <components.Button label="Remove from list" icon="minus" kind={components.Secondary} onClick={d.removeFromList} />
+	d.trash = <components.Button label="Move to trash" icon="trash" kind={components.Destructive} onClick={d.moveToTrash} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
 	return d
 }
 
@@ -51,32 +51,32 @@ func (d *RemoveReposDialog) content() giode.Element {
 		title = "Remove " + repos[0].Name + "?"
 	}
 	kids := []giode.Element{
-		<row style={giode.Styles{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={giode.Styles{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
-				<components.Glyph props={"trash", 20, theme.Danger} />
+		<row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			<box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
+				<components.Glyph name="trash" size={20} color={theme.Danger} />
 			</box>
-			<text props={title} style={theme.Heading} />
+			<text style={theme.Heading}>{title}</text>
 		</row>,
-		<text props={"Remove from list keeps the files where they are. Move to trash deletes the folder too; you can restore it from the Trash or Recycle Bin."} style={giode.Styles{FontSize: 13, Color: theme.Muted, LineHeight: 19}} />,
+		<text style={{FontSize: 13, Color: theme.Muted, LineHeight: 19}}>{"Remove from list keeps the files where they are. Move to trash deletes the folder too; you can restore it from the Trash or Recycle Bin."}</text>,
 	}
 	if risk := atRisk(repos); len(risk) > 0 {
-		lines := []giode.Element{<row style={giode.Styles{Gap: 8, Align: giode.AlignCenter}}>
-			                         <components.Glyph props={"alert", 14, theme.Warning} />
-			                         <text props={"Work that exists only on this computer"} style={giode.Styles{FontSize: 12.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}} />
+		lines := []giode.Element{<row style={{Gap: 8, Align: giode.AlignCenter}}>
+			                         <components.Glyph name="alert" size={14} color={theme.Warning} />
+			                         <text style={{FontSize: 12.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}}>{"Work that exists only on this computer"}</text>
 		                         </row>}
 		for _, l := range risk {
-			lines = append(lines, <text props={l} style={giode.Styles{FontSize: 12.5, Color: theme.Text}} />)
+			lines = append(lines, <text style={{FontSize: 12.5, Color: theme.Text}}>{l}</text>)
 		}
-		kids = append(kids, <stack style={giode.Styles{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.AccentSoft}}>
+		kids = append(kids, <stack style={{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.AccentSoft}}>
 			                    {...lines}
 		                    </stack>)
 	}
-	kids = append(kids, <row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+	kids = append(kids, <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
 		                    {d.cancel}
 		                    {d.untrack}
 		                    {d.trash}
 	                    </row>)
-	return <stack style={giode.Styles{Gap: 14, Width: 500}}>
+	return <stack style={{Gap: 14, Width: 500}}>
 		       {...kids}
 	       </stack>
 }

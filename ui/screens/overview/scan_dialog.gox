@@ -30,10 +30,10 @@ type ScanDialog struct {
 // NewScanDialog creates the dialog. Create it once.
 func NewScanDialog(e *env.Env) *ScanDialog {
 	d := &ScanDialog{env: e, sel: components.NewSelection()}
-	d.list = <giode.Scroll props={d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, TrackColor: "transparent"}}} />.FitContent(true)
-	d.add = components.Button("Add selected", "plus", components.Primary, d.addSelected)
-	d.cancel = components.Button("Cancel", "", components.Secondary, func() { d.open = false })
-	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
+	d.list = <giode.Scroll content={d.rows} style={{ScrollBar: giode.ScrollBar{Width: 6, TrackColor: "transparent"}}} fitContent={true} />
+	d.add = <components.Button label="Add selected" icon="plus" kind={components.Primary} onClick={d.addSelected} />
+	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={func() { d.open = false }} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
 	return d
 }
 
@@ -60,23 +60,23 @@ func (d *ScanDialog) content() giode.Element {
 	var body giode.Element
 	switch {
 	case d.scanning:
-		body = <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 24)}}>
+		body = <row style={{Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(0, 24)}}>
 			       <giode.Spinner style={{Width: 18, Height: 18, Color: theme.Primary}} />
-			       <text props={"Looking for repositories…"} style={theme.Caption} />
+			       <text style={theme.Caption}>{"Looking for repositories…"}</text>
 		       </row>
 	case len(d.found) == 0:
-		body = <text props={"No new repositories here."} style={theme.Caption} />
+		body = <text style={theme.Caption}>{"No new repositories here."}</text>
 	default:
-		body = <box style={giode.Styles{Width: -1, MaxHeight: 380}}>
+		body = <box style={{Width: -1, MaxHeight: 380}}>
 			       {d.list}
 		       </box>
 	}
 	d.add.Disabled(d.sel.Count() == 0)
-	return <stack style={giode.Styles{Gap: 14, Width: 560}}>
-		       <text props={"Repositories found"} style={theme.Heading} />
-		       <text props={d.root} style={theme.Ellipsis(theme.CodeDim)} />
+	return <stack style={{Gap: 14, Width: 560}}>
+		       <text style={theme.Heading}>{"Repositories found"}</text>
+		       <text style={theme.Ellipsis(theme.CodeDim)}>{d.root}</text>
 		       {body}
-		       <row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+		       <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
 			       {d.cancel}
 			       {d.add}
 		       </row>

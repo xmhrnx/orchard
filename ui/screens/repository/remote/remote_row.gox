@@ -23,45 +23,39 @@ func webURL(remote string) string {
 }
 
 func (v *View) row(r gitx.Remote) giode.Element {
-	urls := []giode.Element{<text props={"fetch  " + r.FetchURL} style={theme.Ellipsis(theme.CodeDim)} />}
+	urls := []giode.Element{<text style={theme.Ellipsis(theme.CodeDim)}>{"fetch  " + r.FetchURL}</text>}
 	if r.PushURL != "" && r.PushURL != r.FetchURL {
-		urls = append(urls, <text props={"push   " + r.PushURL} style={theme.Ellipsis(theme.CodeDim)} />)
+		urls = append(urls, <text style={theme.Ellipsis(theme.CodeDim)}>{"push   " + r.PushURL}</text>)
 	}
-	return <row style={giode.Styles{
+	return <row style={{
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(14, 12), BorderRadius: theme.Radius, Background: theme.Raised,
 	       }}>
-		       <box style={giode.Styles{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.InfoSoft}}>
-			       <components.Glyph props={"globe", 16, theme.Info} />
+		       <box style={{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.InfoSoft}}>
+			       <components.Glyph name="globe" size={16} color={theme.Info} />
 		       </box>
-		       <stack style={giode.Styles{FlexGrow: 1, Gap: 4}}>
-			       <text props={r.Name} style={theme.Strong} />
-			       <stack style={giode.Styles{Gap: 2}}>
+		       <stack style={{FlexGrow: 1, Gap: 4}}>
+			       <text style={theme.Strong}>{r.Name}</text>
+			       <stack style={{Gap: 2}}>
 				       {...urls}
 			       </stack>
 		       </stack>
-		       {components.RowMenu("remote", r.Name,
-			       components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() {
-				       if u := webURL(r.FetchURL); u != "" {
-					       v.env.OpenURL(u)
-				       }
-			       }},
-			       components.MenuItem{Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }},
-			       components.MenuItem{Icon: "link", Label: "Change URL…", Run: func() {
-				       id := v.repo.ID
-				       v.prompt.Ask("Change "+r.Name+" URL", "URL", "", r.FetchURL, "Save", func(url string) {
-					       v.act(id, "Updating remote", "Remote updated", func(ctx context.Context, path string) error {
-						       return gitx.SetRemoteURL(ctx, path, r.Name, strings.TrimSpace(url))
-					       })
+		       <components.RowMenu scope="remote" key={r.Name} items={[]components.MenuItem{components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() {
+			       if u := webURL(r.FetchURL); u != "" {
+				       v.env.OpenURL(u)
+			       }
+		       }}, components.MenuItem{Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }}, components.MenuItem{Icon: "link", Label: "Change URL…", Run: func() {
+			       id := v.repo.ID
+			       v.prompt.Ask("Change "+r.Name+" URL", "URL", "", r.FetchURL, "Save", func(url string) {
+				       v.act(id, "Updating remote", "Remote updated", func(ctx context.Context, path string) error {
+					       return gitx.SetRemoteURL(ctx, path, r.Name, strings.TrimSpace(url))
 				       })
-			       }},
-			       components.MenuSeparator,
-			       components.MenuItem{Icon: "trash", Label: "Remove", Run: func() {
-				       id := v.repo.ID
-				       v.confirm.Ask("Remove "+r.Name+"?", "The remote and its tracking branches are removed from this repository. Nothing changes on the server.", "Remove", true, func() {
-					       v.act(id, "Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })
-				       })
-			       }},
-		       )}
+			       })
+		       }}, components.MenuSeparator, components.MenuItem{Icon: "trash", Label: "Remove", Run: func() {
+			       id := v.repo.ID
+			       v.confirm.Ask("Remove "+r.Name+"?", "The remote and its tracking branches are removed from this repository. Nothing changes on the server.", "Remove", true, func() {
+				       v.act(id, "Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })
+			       })
+		       }}}} />
 	       </row>
 }

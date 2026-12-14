@@ -44,15 +44,15 @@ func NewCreateDialog(e *env.Env, created func(forge.Account, string, forge.Relea
 	d.tag = <giode.Input.Text placeholder="v1.2.0" style={mono} />
 	d.target = <giode.Input.Text placeholder="main" style={mono} />
 	d.name = <giode.Input.Text placeholder="same as the tag" style={components.FieldStyle()} />
-	d.notes = <giode.Input.Text placeholder="What's new, in Markdown" style={components.FieldStyle()} />.Lines(5, 12)
+	d.notes = <giode.Input.Text placeholder="What's new, in Markdown" style={components.FieldStyle()} lines={5, 12} />
 	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
-	d.draft = <giode.Input.Checkbox props={"Save as draft", box} />
-	d.prerelease = <giode.Input.Checkbox props={"Pre-release", box} />
-	d.generate = <giode.Input.Checkbox props={"Generate notes from merged pull requests", box} />
-	d.create = components.Button("Publish release", "release", components.Primary, d.submit)
-	d.cancel = components.Button("Cancel", "", components.Secondary, d.Close)
-	d.form = <giode.Scroll props={d.fields} />.FitContent(true)
-	d.dlg = giode.Dialog(&d.open, d.content, components.DialogPanel())
+	d.draft = <giode.Input.Checkbox label="Save as draft" style={box} />
+	d.prerelease = <giode.Input.Checkbox label="Pre-release" style={box} />
+	d.generate = <giode.Input.Checkbox label="Generate notes from merged pull requests" style={box} />
+	d.create = <components.Button label="Publish release" icon="release" kind={components.Primary} onClick={d.submit} />
+	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={d.Close} />
+	d.form = <giode.Scroll content={d.fields} fitContent={true} />
+	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
 	return d
 }
 
@@ -62,15 +62,15 @@ func (d *CreateDialog) content() giode.Element {
 	} else {
 		d.create.Label("Publish release")
 	}
-	return <stack style={giode.Styles{Gap: 16, Width: 560}}>
-		       <row style={giode.Styles{Gap: 10, Align: giode.AlignCenter}}>
-			       <components.Glyph props={"release", 20, theme.Primary} />
-			       <text props={"New release"} style={theme.Heading} />
+	return <stack style={{Gap: 16, Width: 560}}>
+		       <row style={{Gap: 10, Align: giode.AlignCenter}}>
+			       <components.Glyph name="release" size={20} color={theme.Primary} />
+			       <text style={theme.Heading}>{"New release"}</text>
 		       </row>
-		       <box style={giode.Styles{Width: -1, MaxHeight: 520}}>
+		       <box style={{Width: -1, MaxHeight: 520}}>
 			       {d.form}
 		       </box>
-		       <row style={giode.Styles{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+		       <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
 			       {d.cancel}
 			       {d.create}
 		       </row>

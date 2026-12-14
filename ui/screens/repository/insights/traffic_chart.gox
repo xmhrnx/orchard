@@ -10,13 +10,13 @@ import (
 func (c *TrafficCard) half(title, summary string, ch *chart.Chart, empty bool) giode.Element {
 	body := giode.Element(ch)
 	if empty {
-		body = <box style={giode.Styles{Width: -1, Height: 190, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
-			       <text props={"Nothing in this period"} style={theme.Caption} />
+		body = <box style={{Width: -1, Height: 190, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
+			       <text style={theme.Caption}>{"Nothing in this period"}</text>
 		       </box>
 	}
-	return <stack style={giode.Styles{FlexGrow: 1, Gap: 6}}>
-		       <text props={title} style={theme.Overline} />
-		       <text props={summary} style={theme.Caption} />
+	return <stack style={{FlexGrow: 1, Gap: 6}}>
+		       <text style={theme.Overline}>{title}</text>
+		       <text style={theme.Caption}>{summary}</text>
 		       {body}
 	       </stack>
 }

@@ -9,28 +9,28 @@ import (
 
 func (c *CommandPalette) row(i int) giode.Element {
 	return giode.Keyed("palette-row", i, func() *giode.PressableElement {
-		return giode.Pressable(func(s giode.PressState) giode.Element {
-			if i >= len(c.shown) {
-				return <box style={giode.Styles{}} />
-			}
-			cur := c.shown[i]
-			if s.Hovered && c.cursor != i {
-				c.cursor = i
-			}
-			bg, fg := giode.Color("transparent"), theme.Muted
-			if c.cursor == i {
-				bg, fg = theme.Selected, theme.Primary
-			}
-			return <row style={giode.Styles{
-				       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				       Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
-			       }}>
-				       <components.Glyph props={cur.Icon, 16, fg} />
-				       <box style={giode.Styles{FlexGrow: 1}}>
-					       <text props={cur.Title} style={theme.Ellipsis(theme.Body)} />
-				       </box>
-				       <text props={cur.Hint} style={theme.Ellipsis(theme.Caption)} />
-			       </row>
-		}).OnClick(func(giode.ClickEvent) { c.run(i) })
+		return <giode.Pressable content={func(s giode.PressState) giode.Element {
+			       if i >= len(c.shown) {
+				       return <box />
+			       }
+			       cur := c.shown[i]
+			       if s.Hovered && c.cursor != i {
+				       c.cursor = i
+			       }
+			       bg, fg := giode.Color("transparent"), theme.Muted
+			       if c.cursor == i {
+				       bg, fg = theme.Selected, theme.Primary
+			       }
+			       return <row style={{
+				              Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				              Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
+			              }}>
+				              <components.Glyph name={cur.Icon} size={16} color={fg} />
+				              <box style={{FlexGrow: 1}}>
+					              <text style={theme.Ellipsis(theme.Body)}>{cur.Title}</text>
+				              </box>
+				              <text style={theme.Ellipsis(theme.Caption)}>{cur.Hint}</text>
+			              </row>
+		       }} onClick={func(giode.ClickEvent) { c.run(i) }} />
 	})
 }

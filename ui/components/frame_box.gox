@@ -27,7 +27,7 @@ func frameBox(st giode.Styles, fillInner bool, kids []giode.Element) giode.Eleme
 		inner.Width, inner.Height = -1, -1
 	}
 	inner.Margin = giode.Inset{}
-	return <box style={giode.Styles{
+	return <box style={{
 		       Width:              st.Width,
 		       Height:             st.Height,
 		       FlexGrow:           st.FlexGrow,

@@ -27,7 +27,7 @@ func LogoMark(size int) giode.Element {
 		}
 	})
 	if logoImg == nil {
-		return Glyph("branch", size, theme.Primary)
+		return <Glyph name="branch" size={size} color={theme.Primary} />
 	}
-	return <image props={logoImg} style={{Width: properties.Width(size), Height: properties.Height(size)}} />
+	return <image image={logoImg} style={{Width: properties.Width(size), Height: properties.Height(size)}} />
 }

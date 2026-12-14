@@ -17,7 +17,7 @@ func (v *View) fileLists() giode.Element {
 			unstaged = append(unstaged, v.fileRow(c, false))
 		}
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 16}}>
+	return <stack style={{Width: -1, Gap: 16}}>
 		       {v.group("Staged", len(staged), []giode.Element{v.unstageAll}, staged)}
 		       {v.group("Changes", len(unstaged), []giode.Element{v.discardAll, v.stageAll}, unstaged)}
 	       </stack>

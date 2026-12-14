@@ -10,21 +10,21 @@ import (
 // action that fills it; action may be nil.
 func EmptyState(icon, title, body string, action giode.Element) giode.Element {
 	kids := []giode.Element{
-		<box style={giode.Styles{
+		<box style={{
 			Padding: giode.UniformInset(18), BorderRadius: theme.RadiusPill,
 			Background: theme.PrimarySoft, BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.surface", 0.3),
 		}}>
-			{Glyph(icon, 30, theme.Primary)}
+			<Glyph name={icon} size={30} color={theme.Primary} />
 		</box>,
-		<text props={title} style={theme.Heading} />,
-		<text props={body} style={giode.Styles{FontSize: 13, Color: theme.Muted, TextAlign: giode.TextAlignCenter, MaxWidth: 380}} />,
+		<text style={theme.Heading}>{title}</text>,
+		<text style={{FontSize: 13, Color: theme.Muted, TextAlign: giode.TextAlignCenter, MaxWidth: 380}}>{body}</text>,
 	}
 	if action != nil {
-		kids = append(kids, <box style={giode.Styles{Margin: giode.Inset{Top: 6}}}>
+		kids = append(kids, <box style={{Margin: giode.Inset{Top: 6}}}>
 			                    {action}
 		                    </box>)
 	}
-	return <stack style={giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.SymmetricInset(24, 48)}}>
+	return <stack style={{Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.SymmetricInset(24, 48)}}>
 		       {...kids}
 	       </stack>
 }

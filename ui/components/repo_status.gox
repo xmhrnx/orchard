@@ -16,38 +16,38 @@ func RepoStatus(r *core.RepoState) giode.Element {
 	var pills []giode.Element
 	switch {
 	case r.Busy != "":
-		pills = append(pills, <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter}}>
+		pills = append(pills, <row style={{Gap: 6, Align: giode.AlignCenter}}>
 			                      <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
-			                      <text props={r.Busy + "…"} style={giode.Styles{FontSize: 12, Color: theme.Primary}} />
+			                      <text style={{FontSize: 12, Color: theme.Primary}}>{r.Busy + "…"}</text>
 		                      </row>)
 	case !r.Loaded:
-		pills = append(pills, <text props={"Reading…"} style={theme.Caption} />)
+		pills = append(pills, <text style={theme.Caption}>{"Reading…"}</text>)
 	case r.AuthFailed:
-		pills = append(pills, <Pill props={"lock", "Needs sign-in", theme.Warning, theme.AccentSoft} />)
+		pills = append(pills, <Pill icon="lock" text="Needs sign-in" fg={theme.Warning} bg={theme.AccentSoft} />)
 	case r.Err != nil:
-		pills = append(pills, <Pill props={"alert", "Needs attention", theme.Danger, theme.DangerSoft} />)
+		pills = append(pills, <Pill icon="alert" text="Needs attention" fg={theme.Danger} bg={theme.DangerSoft} />)
 	}
 	if r.Loaded && r.Busy == "" {
 		if st.Behind > 0 {
-			pills = append(pills, <Pill props={"arrow-down", fmt.Sprint(st.Behind), theme.Info, theme.InfoSoft} />)
+			pills = append(pills, <Pill icon="arrow-down" text={fmt.Sprint(st.Behind)} fg={theme.Info} bg={theme.InfoSoft} />)
 		}
 		if st.Ahead > 0 {
-			pills = append(pills, <Pill props={"arrow-up", fmt.Sprint(st.Ahead), theme.Accent, theme.AccentSoft} />)
+			pills = append(pills, <Pill icon="arrow-up" text={fmt.Sprint(st.Ahead)} fg={theme.Accent} bg={theme.AccentSoft} />)
 		}
 		if n := st.ChangeCount(); n > 0 {
-			pills = append(pills, <Pill props={"file", fmt.Sprintf("%d changed", n), theme.Warning, theme.AccentSoft} />)
+			pills = append(pills, <Pill icon="file" text={fmt.Sprintf("%d changed", n)} fg={theme.Warning} bg={theme.AccentSoft} />)
 		}
 		if st.Stashes > 0 {
-			pills = append(pills, <Pill props={"stash", fmt.Sprint(st.Stashes), theme.Muted, theme.Hover} />)
+			pills = append(pills, <Pill icon="stash" text={fmt.Sprint(st.Stashes)} fg={theme.Muted} bg={theme.Hover} />)
 		}
 		if st.Upstream == "" && !st.Detached && r.Err == nil {
-			pills = append(pills, <Pill props={"link", "no upstream", theme.Muted, theme.Hover} />)
+			pills = append(pills, <Pill icon="link" text="no upstream" fg={theme.Muted} bg={theme.Hover} />)
 		}
 		if len(pills) == 0 {
-			pills = append(pills, <Pill props={"check", "Up to date", theme.Primary, theme.PrimarySoft} />)
+			pills = append(pills, <Pill icon="check" text="Up to date" fg={theme.Primary} bg={theme.PrimarySoft} />)
 		}
 	}
-	return <row style={giode.Styles{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       {...pills}
 	       </row>
 }

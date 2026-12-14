@@ -55,13 +55,15 @@ func (c *CloneJobs) Active() int {
 // Layout draws the list; it is empty until a clone starts.
 func (c *CloneJobs) Layout(gtx giode.Context) giode.Dimensions {
 	if len(c.jobs) == 0 {
-		return <box style={giode.Styles{}} />.Layout(gtx)
+		contentView := <box />
+		return contentView.Layout(gtx)
 	}
-	rows := []giode.Element{<text props={"Clones"} style={theme.Overline} />}
+	rows := []giode.Element{<text style={theme.Overline}>{"Clones"}</text>}
 	for _, j := range c.jobs {
 		rows = append(rows, c.row(j))
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 8}}>
-		       {...rows}
-	       </stack>.Layout(gtx)
+	contentView := <stack style={{Width: -1, Gap: 8}}>
+		               {...rows}
+	               </stack>
+	return contentView.Layout(gtx)
 }

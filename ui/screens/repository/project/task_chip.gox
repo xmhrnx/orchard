@@ -9,23 +9,23 @@ import (
 
 func (c *ConsolePanel) chip(t *tasks.Task) giode.Element {
 	return giode.Keyed("console-chip", t.ID, func() *giode.PressableElement {
-		return giode.Pressable(func(s giode.PressState) giode.Element {
-			bg, fg := giode.Color("transparent"), theme.Muted
-			if t == c.task() {
-				bg, fg = theme.Surface, theme.Text
-			} else if s.Hovered {
-				bg = theme.Hover
-			}
-			return <row style={giode.Styles{
-				       Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				       Padding: giode.SymmetricInset(10, 5), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
-			       }}>
-				       {stateDot(t.State())}
-				       <text props={t.Title} style={theme.Ellipsis(giode.Styles{FontSize: 12.5, Color: fg, MaxWidth: 220})} />
-			       </row>
-		}).Label(t.Title).OnClick(func(giode.ClickEvent) {
-			c.selected[c.repoID()] = t.ID
-			c.list.ScrollToBottom()
-		})
+		return <giode.Pressable content={func(s giode.PressState) giode.Element {
+			       bg, fg := giode.Color("transparent"), theme.Muted
+			       if t == c.task() {
+				       bg, fg = theme.Surface, theme.Text
+			       } else if s.Hovered {
+				       bg = theme.Hover
+			       }
+			       return <row style={{
+				              Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+				              Padding: giode.SymmetricInset(10, 5), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+			              }}>
+				              {stateDot(t.State())}
+				              <text style={theme.Ellipsis(giode.Styles{FontSize: 12.5, Color: fg, MaxWidth: 220})}>{t.Title}</text>
+			              </row>
+		       }} label={t.Title} onClick={func(giode.ClickEvent) {
+			       c.selected[c.repoID()] = t.ID
+			       c.list.ScrollToBottom()
+		       }} />
 	})
 }

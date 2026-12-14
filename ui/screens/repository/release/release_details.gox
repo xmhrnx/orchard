@@ -16,23 +16,23 @@ func (p *ReleasePanel) content() giode.Element {
 		notes = "_No release notes._"
 	}
 	kids := []giode.Element{
-		giode.Markdown(notes, giode.MarkdownOptions{
+		<giode.Markdown source={notes} options={[]giode.MarkdownOptions{{
 			Styles:         giode.Styles{FontSize: 13.5, LineHeight: 20, Color: theme.Text},
 			CodeFont:       theme.Mono,
 			CodeBackground: theme.Sunken,
 			OnLink:         p.env.OpenURL,
 			Selectable:     "release-notes",
-		}),
+		}}} />,
 	}
 	if len(r.Assets) > 0 {
-		kids = append(kids, <box style={giode.Styles{Padding: giode.Inset{Top: 8}}}>
-			                    <text props={fmt.Sprintf("Assets · %d", len(r.Assets))} style={theme.Overline} />
+		kids = append(kids, <box style={{Padding: giode.Inset{Top: 8}}}>
+			                    <text style={theme.Overline}>{fmt.Sprintf("Assets · %d", len(r.Assets))}</text>
 		                    </box>)
 		for _, a := range r.Assets {
 			kids = append(kids, p.asset(a))
 		}
 	}
-	return <stack style={giode.Styles{Width: -1, Gap: 8, Padding: giode.Inset{Right: 8}}}>
+	return <stack style={{Width: -1, Gap: 8, Padding: giode.Inset{Right: 8}}}>
 		       {...kids}
 	       </stack>
 }

@@ -6,5 +6,5 @@ import "github.com/xmhrnx/giode/v2"
 // of the page's height and its surface fills it, however short the
 // list is.
 func ListFrame(body giode.Element) giode.Element {
-	return <FilledFrame props={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(0)}, body} />
+	return <FilledFrame st={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(0)}}>{body}</FilledFrame>
 }

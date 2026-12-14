@@ -37,17 +37,12 @@ type View struct {
 // New creates the view. Create it once.
 func New(e *env.Env) *View {
 	v := &View{env: e}
-	v.search = components.NewSearchBox("Search subject, author or hash")
-	v.all = <giode.Input.Switch props={"All branches", giode.Styles{FontSize: 12.5, Color: theme.Muted}} />.OnChange(func(bool) { v.load() })
+	v.search = <components.NewSearchBox placeholder="Search subject, author or hash" />
+	v.all = <giode.Input.Switch label="All branches" style={{FontSize: 12.5, Color: theme.Muted}} onChange={func(bool) { v.load() }} />
 	v.all.SetChecked(true)
-	v.reload = components.NewIconAction("fetch", "Reload", func() { v.load() })
+	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={func() { v.load() }} />
 	v.panel = NewCommitPanel(e, func() { v.load() }, func() { v.selected = "" })
-	v.list = giode.LazyList(
-		func() int { return len(v.visible) },
-		func(i int) any { return v.data.commits[v.visible[i]].Hash },
-		func(i int) giode.Element { return v.row(v.visible[i]) },
-		giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}},
-	)
+	v.list = <giode.LazyList count={func() int { return len(v.visible) }} key={func(i int) any { return v.data.commits[v.visible[i]].Hash }} item={func(i int) giode.Element { return v.row(v.visible[i]) }} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	return v
 }
 
@@ -61,26 +56,27 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 	if len(v.data.commits) == historyLimit {
 		count = fmt.Sprintf("latest %d commits", historyLimit)
 	}
-	list := <components.FilledFrame props={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}, v.listPane()} />
+	list := <components.FilledFrame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}}>{v.listPane()}</components.FilledFrame>
 	body := []giode.Element{list}
 	if v.selected != "" {
 		body = append(body, v.panel)
 	}
-	return <stack style={giode.Styles{Width: -1, Height: -1, Gap: 12}}>
-		       <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <box style={giode.Styles{Width: 340}}>
-				       {v.search}
-			       </box>
-			       <box style={giode.Styles{Width: 150}}>
-				       {v.all}
-			       </box>
-			       <box style={giode.Styles{FlexGrow: 1}}>
-				       <text props={count} style={theme.Caption} />
-			       </box>
-			       {v.reload}
-		       </row>
-		       <row style={giode.Styles{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
-			       {...body}
-		       </row>
-	       </stack>.Layout(gtx)
+	contentView := <stack style={{Width: -1, Height: -1, Gap: 12}}>
+		               <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			               <box style={{Width: 340}}>
+				               {v.search}
+			               </box>
+			               <box style={{Width: 150}}>
+				               {v.all}
+			               </box>
+			               <box style={{FlexGrow: 1}}>
+				               <text style={theme.Caption}>{count}</text>
+			               </box>
+			               {v.reload}
+		               </row>
+		               <row style={{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
+			               {...body}
+		               </row>
+	               </stack>
+	return contentView.Layout(gtx)
 }

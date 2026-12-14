@@ -5,10 +5,10 @@ import (
 )
 
 func (s *Screen) toolbar() giode.Element {
-	kids := []giode.Element{s.selectAll, <box style={giode.Styles{FlexGrow: 1, MinWidth: 220}}>
+	kids := []giode.Element{s.selectAll, <box style={{FlexGrow: 1, MinWidth: 220}}>
 		                                     {s.search}
 	                                     </box>, s.filter, s.groupBy}
-	return <row style={giode.Styles{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
 		       {...kids}
 	       </row>
 }
