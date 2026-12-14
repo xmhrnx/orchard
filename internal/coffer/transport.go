@@ -92,7 +92,7 @@ func exchange(ctx context.Context, origin, cert, path, token string, input, outp
 		// Only typed application errors prove that an authenticated lookup
 		// reached the vault. A generic HTTP 404 is not a status success.
 		msg, _ := io.ReadAll(io.LimitReader(res.Body, 256))
-		write := path == prepareKeystorePath || path == storeKeystorePath
+		write := path == addSecretPath || path == prepareKeystorePath || path == storeKeystorePath
 		switch {
 		case write && res.StatusCode == http.StatusForbidden && string(msg) == "pair Orchard again to allow importing secrets\n":
 			return ErrWriteDenied

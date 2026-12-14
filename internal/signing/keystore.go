@@ -1,14 +1,12 @@
 package signing
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"time"
 
 	"orchard/internal/coffer"
 )
@@ -16,6 +14,7 @@ import (
 type keystoreSource interface {
 	Source
 	PrepareKeystore(context.Context, coffer.Project) (coffer.KeystorePreparation, error)
+	AddKeystorePassword(context.Context, coffer.Project, string) error
 	StoreKeystore(context.Context, string, []byte) (string, error)
 }
 
@@ -54,8 +53,25 @@ func CreateKeystore(ctx context.Context, x Executor, src keystoreSource, dir str
 	if err != nil {
 		return err
 	}
+	if importedAndroidKey(input.asset) && mapping(m, AndroidPassword) == "" {
+		// A previous import may have finished before the second write.
+		b, err := src.Fetch(ctx, selected, nil, []string{input.asset.ID})
+		if err != nil {
+			return err
+		}
+		defer b.Clear()
+		key := b.Assets[input.asset.ID]
+		if key.Kind != "file" || len(key.Data) == 0 || key.Password == "" {
+			return errors.New("the imported Coffer keystore is incomplete")
+		}
+		x.Log("Reusing the existing Coffer keystore and completing its Giode secrets")
+		return ensureGiodeSecrets(ctx, src, selected, key.Data, key.Password)
+	}
 	if input.name != "" || input.asset.ID != "" {
 		return errors.New("Coffer already supplies a release keystore for this project; use that key instead")
+	}
+	if mapping(m, AndroidPassword) != "" {
+		return errors.New("Coffer already has GIODE_KEYSTORE_PASS; resolve that conflict before creating a release key")
 	}
 	prepared, err := src.PrepareKeystore(ctx, selected)
 	if err != nil {
@@ -100,38 +116,15 @@ func CreateKeystore(ctx context.Context, x Executor, src keystoreSource, dir str
 		return errors.New("generated keystore does not meet Coffer's file size limit")
 	}
 	x.Log("Saving keystore and password in Coffer")
-	if _, err := src.StoreKeystore(ctx, prepared.ImportID, data); err != nil {
-		// A lost receipt does not tell us whether Coffer committed the write.
-		// Never prepare another key automatically. Read back the exact file
-		// and password before reporting success.
-		if errors.Is(err, coffer.ErrImportConflict) || errors.Is(err, coffer.ErrImportExpired) ||
-			errors.Is(err, coffer.ErrWriteDenied) || errors.Is(err, coffer.ErrWriteUnsupported) || ctx.Err() != nil {
-			return err
-		}
-		if !keystoreStored(ctx, src, selected, data, pass) {
-			return fmt.Errorf("Coffer keystore save could not be confirmed; check the app in Coffer before retrying: %w", err)
-		}
+	_, storeErr := src.StoreKeystore(ctx, prepared.ImportID, data)
+	if errors.Is(storeErr, coffer.ErrImportConflict) || errors.Is(storeErr, coffer.ErrImportExpired) || errors.Is(storeErr, coffer.ErrWriteDenied) || errors.Is(storeErr, coffer.ErrWriteUnsupported) {
+		return storeErr
 	}
-	x.Log("Saved keystore.release to the matched app in Coffer. Signed Android builds will use it.")
+	// A lost receipt can mean the import committed. Never generate another
+	// key to recover. Only complete the password mapping after checking the file.
+	if err := ensureGiodeSecrets(ctx, src, selected, data, pass); err != nil {
+		return fmt.Errorf("could not confirm both Giode secrets in Coffer; retry Create keystore.release to complete an existing import: %w", errors.Join(storeErr, err))
+	}
+	x.Log("Verified ANDROID_KEYSTORE_BASE64 and GIODE_KEYSTORE_PASS in Coffer Secrets.")
 	return nil
-}
-
-func keystoreStored(ctx context.Context, src Source, project coffer.Project, data []byte, password string) bool {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	m, err := src.Lookup(ctx, project)
-	if err != nil {
-		return false
-	}
-	a, err := pick(m, "imported Android keystores", importedAndroidKey)
-	if err != nil || a.ID == "" {
-		return false
-	}
-	b, err := src.Fetch(ctx, project, nil, []string{a.ID})
-	if err != nil {
-		return false
-	}
-	defer b.Clear()
-	saved := b.Assets[a.ID]
-	return saved.Kind == "file" && bytes.Equal(saved.Data, data) && saved.Password == password
 }

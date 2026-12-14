@@ -75,7 +75,7 @@ func (b *ProjectBar) createKeystore() {
 			return
 		}
 		b.signingConfirm.Ask("Create keystore.release?",
-			"Create an Android release key with a Coffer-generated password and save both to the matched app in Coffer. No existing key will be replaced.",
+			"Create an Android release key with a Coffer-generated password and save both to the matched app in Coffer. Coffer Secrets will include ANDROID_KEYSTORE_BASE64 and GIODE_KEYSTORE_PASS. An earlier Orchard import can be completed without replacing the key.",
 			"Create keystore", false, func() {
 				if b.env.Tasks.Running(id, taskKeystore) != nil {
 					return

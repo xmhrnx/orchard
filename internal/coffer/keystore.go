@@ -7,6 +7,8 @@ import (
 )
 
 const (
+	addSecretPath       = "/v2/secrets"
+	GiodeKeystorePass   = "GIODE_KEYSTORE_PASS"
 	prepareKeystorePath = "/v2/keystores/prepare"
 	storeKeystorePath   = "/v2/keystores/store"
 	MaxKeystoreBytes    = 8 << 20
@@ -73,4 +75,31 @@ func (s *Service) StoreKeystore(ctx context.Context, importID string, data []byt
 		return "", errors.New("Coffer returned an invalid keystore import receipt")
 	}
 	return reply.AssetID, nil
+}
+
+// AddKeystorePassword adds the exact password used by keytool. Coffer v2
+// already maps the file to Giode's CI name during the atomic import, but
+// maps the password under its own Android name. This endpoint is create-only.
+func (s *Service) AddKeystorePassword(ctx context.Context, project Project, password string) error {
+	if password == "" {
+		return errors.New("missing keystore password")
+	}
+	p, err := s.load()
+	if err != nil {
+		return err
+	}
+	var reply struct {
+		Name string `json:"name"`
+	}
+	if err := s.post(ctx, p.Certificate, addSecretPath, p.Token, struct {
+		Project
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}{project, GiodeKeystorePass, password}, &reply); err != nil {
+		return err
+	}
+	if reply.Name != GiodeKeystorePass {
+		return errors.New("Coffer did not confirm the Giode password secret")
+	}
+	return nil
 }

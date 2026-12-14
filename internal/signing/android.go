@@ -97,7 +97,7 @@ func buildAndroid(ctx context.Context, x Executor, src Source, project, selected
 		input.add(&names, &assets)
 		var pw, kpw, an string
 		if !importedAndroidKey(input.asset) {
-			pw = mapping(m, coffer.KeystorePassMapping, AndroidPassword, "KEYSTORE_PASSWORD")
+			pw = mapping(m, AndroidPassword, coffer.KeystorePassMapping, "KEYSTORE_PASSWORD")
 			kpw = mapping(m, "ANDROID_KEY_PASSWORD")
 			an = mapping(m, AndroidAlias)
 		}

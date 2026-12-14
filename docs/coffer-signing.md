@@ -31,7 +31,22 @@ only one private key. Existing mappings such as `ANDROID_KEYSTORE_BASE64`,
 For a new release key, choose **Giode tools → Create keystore.release**.
 Coffer must be unlocked and have a matching app. Coffer generates the
 password, Orchard creates and opens the keystore with it, and Coffer saves
-the keystore and password together. The next signed Android build retrieves
+the keystore and password together. Orchard verifies these two entries in the
+matched app’s **Secrets** before reporting success.
+
+| Giode CI secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | The complete `keystore.release` file in standard base64 |
+| `GIODE_KEYSTORE_PASS` | The password used to create and unlock that file |
+
+Select these two entries in Coffer to publish them to GitHub. Current Coffer
+versions also keep their native `ANDROID_KEYSTORE_PASSWORD` mapping. Giode’s
+default workflow needs only the two names above. If the password write was
+interrupted or the key was imported by an older Orchard version, run
+**Create keystore.release** again. Orchard verifies the existing file and
+adds the missing Giode password without rotating the key.
+
+The next signed Android build retrieves
 that same key from Coffer. Orchard does not overwrite a keystore or leave a
 new local copy. If Coffer says the pairing is read-only, pair Orchard again
 once using the updated Coffer app.

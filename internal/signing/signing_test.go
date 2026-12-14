@@ -3,6 +3,7 @@ package signing
 import (
 	"archive/zip"
 	"context"
+	"encoding/base64"
 	"errors"
 	"io"
 	"os"
@@ -41,6 +42,11 @@ type fixtureKeystoreSource struct {
 	fakeSource
 	prepare func(coffer.Project) (coffer.KeystorePreparation, error)
 	store   func(string, []byte) (string, error)
+	add     func(coffer.Project, string) error
+}
+
+func (s *fixtureKeystoreSource) AddKeystorePassword(_ context.Context, p coffer.Project, pass string) error {
+	return s.add(p, pass)
 }
 
 func (s *fixtureKeystoreSource) PrepareKeystore(_ context.Context, p coffer.Project) (coffer.KeystorePreparation, error) {
@@ -116,12 +122,30 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 			t.Fatal("stored an unverified keystore")
 		}
 		saved = slices.Clone(data)
-		source.meta.Names = []string{coffer.KeystoreFileMapping, coffer.KeystorePassMapping, AndroidPassword, AndroidAlias}
+		source.meta.Names = []string{coffer.KeystoreFileMapping, coffer.KeystorePassMapping, AndroidAlias}
 		source.meta.Assets = []coffer.AssetSummary{{ID: assetID, Kind: "file", Filename: "keystore.release", Detail: "Android release keystore"}}
 		// The write committed, but the transport lost its response.
 		return "", coffer.ErrOffline
 	}
+	var added bool
+	source.add = func(p coffer.Project, pass string) error {
+		if added || p != project || pass != password || len(saved) == 0 {
+			t.Fatal("unexpected password write")
+		}
+		added = true
+		source.meta.Names = append(source.meta.Names, AndroidPassword)
+		return nil
+	}
 	source.fetch = func(p coffer.Project, names, assets []string) (coffer.Bundle, error) {
+		if p == project && len(assets) == 0 && len(names) == 1 {
+			if names[0] == AndroidFile {
+				return coffer.Bundle{Values: map[string]string{AndroidFile: base64.StdEncoding.EncodeToString(saved)}}, nil
+			}
+			if names[0] == AndroidPassword && added {
+				return coffer.Bundle{Values: map[string]string{AndroidPassword: password}}, nil
+			}
+		}
+
 		if p != project || len(names) != 0 || !slices.Equal(assets, []string{assetID}) || len(saved) == 0 {
 			t.Fatal("did not use the imported asset and its own password")
 		}
@@ -172,7 +196,7 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 	if err := CreateKeystore(t.Context(), executor, source, dir, project); err != nil {
 		t.Fatal(err)
 	}
-	if prepared != 1 || stored != 1 {
+	if !added || prepared != 1 || stored != 1 {
 		t.Fatal("the lost receipt must not cause another write")
 	}
 	key, err := KeystorePath(project)

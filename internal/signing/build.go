@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	AndroidPassword = "GIODE_KEYSTORE_PASS"
+	AndroidPassword = coffer.GiodeKeystorePass
 	AndroidFile     = coffer.KeystoreFileMapping
 	AndroidAlias    = "ANDROID_KEY_ALIAS"
 	IOSProfile      = "BUILD_PROVISION_PROFILE_BASE64"

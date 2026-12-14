@@ -42,6 +42,18 @@ func TestKeystoreImportUsesPinnedV2Writes(t *testing.T) {
 				t.Error("wrong project or filename")
 			}
 			_ = json.NewEncoder(w).Encode(KeystorePreparation{ImportID: importID, Password: "fixture-pass"})
+		case addSecretPath:
+			var req struct {
+				Project
+				Name  string
+				Value string
+			}
+			dec := json.NewDecoder(r.Body)
+			dec.DisallowUnknownFields()
+			if err := dec.Decode(&req); err != nil || req.Project != project || req.Name != "GIODE_KEYSTORE_PASS" || req.Value != "fixture-pass" {
+				t.Error("invalid Giode password mapping")
+			}
+			fmt.Fprint(w, `{"name":"GIODE_KEYSTORE_PASS"}`)
 		case storeKeystorePath:
 			var req struct {
 				ImportID string `json:"import_id"`
@@ -79,6 +91,9 @@ func TestKeystoreImportUsesPinnedV2Writes(t *testing.T) {
 	}
 	if id, err := s.StoreKeystore(t.Context(), prepare.ImportID, data); err != nil || id != "release-id" {
 		t.Fatal("store did not confirm the imported asset", err)
+	}
+	if err := s.AddKeystorePassword(t.Context(), project, prepare.Password); err != nil {
+		t.Fatal(err)
 	}
 	for n, want := range map[int32]error{1: ErrWriteDenied, 2: ErrWriteUnsupported, 3: ErrImportConflict, 4: ErrImportExpired} {
 		mode.Store(n)
