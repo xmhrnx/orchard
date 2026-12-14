@@ -3,40 +3,21 @@ package components
 import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/input"
-
-	"orchard/ui/env"
 )
 
-// FolderField is a path field with a button that opens the system's
-// folder picker.
-type FolderField struct {
-	field  *input.Input
-	browse *giode.ButtonElement
+func folderFieldNewField() *input.Input {
+	return <giode.Input.Text placeholder="Choose a folder" style={FieldStyle()} />
 }
 
-// NewFolderField creates the field. Create it once.
-func NewFolderField(e *env.Env, title string) *FolderField {
-	f := &FolderField{}
-	f.field = <giode.Input.Text placeholder="Choose a folder" style={FieldStyle()} />
-	f.browse = <Button label="Browse" icon="folder" kind={Secondary} onClick={func() {
-		           e.PickFolder(title, f.field.Text(), f.field.SetText)
-	           }} />
-	return f
+func folderFieldBrowse(onClick func()) *giode.ButtonElement {
+	return <Button label="Browse" icon="folder" kind={Secondary} onClick={onClick} />
 }
 
-// Path is the folder entered.
-func (f *FolderField) Path() string { return f.field.Text() }
-
-// SetPath fills the field.
-func (f *FolderField) SetPath(p string) { f.field.SetText(p) }
-
-// Layout draws the field.
-func (f *FolderField) Layout(gtx giode.Context) giode.Dimensions {
-	contentView := <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		               <box style={{FlexGrow: 1}}>
-			               {f.field}
-		               </box>
-		               {f.browse}
-	               </row>
-	return contentView.Layout(gtx)
+func (f *FolderField) view() giode.Element {
+	return <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <box style={{FlexGrow: 1}}>
+			       {f.field}
+		       </box>
+		       {f.browse}
+	       </row>
 }

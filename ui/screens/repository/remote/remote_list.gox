@@ -1,14 +1,8 @@
 package remote
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
-func (v *View) rows() giode.Element {
-	rows := make([]giode.Element, len(v.remotes))
-	for i, r := range v.remotes {
-		rows[i] = v.row(r)
-	}
+func remoteListRowsView(rows []giode.Element) giode.Element {
 	return <stack style={{Width: -1, Gap: 8}}>
 		       {...rows}
 	       </stack>

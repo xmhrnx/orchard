@@ -2,112 +2,59 @@ package overview
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
-	"github.com/xmhrnx/giode/v2/ui/components/segmented"
 
-	"orchard/internal/core"
-	"orchard/internal/store"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// groupByOptions pairs the grouping choices with their labels.
-var groupByOptions = []struct {
-	by    core.GroupBy
-	label string
-}{
-	{core.GroupByHost, "Group by host"},
-	{core.GroupByGroup, "Group by my groups"},
-	{core.GroupByNone, "No grouping"},
-}
-
-// Screen is the overview of every tracked repository: headline
-// numbers, filters, and the list with bulk update controls.
-type Screen struct {
-	env        *env.Env
-	sel        *components.Selection
-	search     *components.SearchBox
-	filter     *segmented.Control
-	selectAll  *checkbox.Checkbox
-	list       *giode.LazyListElement
-	rows       []*core.RepoState
-	items      []repoListItem
-	collapsed  map[string]bool
-	groupBy    *dropdown.Select
-	actions    *components.RepoActions
-	bulk       *components.BulkBar
-	scan       *ScanDialog
-	prompt     *components.PromptDialog
-	remove     *RemoveReposDialog
-	add        *giode.ButtonElement
-	scanBtn    *giode.ButtonElement
-	fetchAll   *giode.ButtonElement
-	updateAll  *giode.ButtonElement
-	addFirst   *giode.ButtonElement
-	cloneFirst *giode.ButtonElement
-}
-
-// New creates the overview. Create it once.
-func New(e *env.Env) *Screen {
-	s := &Screen{env: e, sel: components.NewSelection(), collapsed: map[string]bool{}}
-	labels := make([]string, len(groupByOptions))
-	current := 0
-	for i, o := range groupByOptions {
-		labels[i] = o.label
-		if string(o.by) == e.WS.Settings().GroupBy {
-			current = i
-		}
-	}
-	s.groupBy = <giode.Input.Select style={components.FieldStyle().With(giode.Styles{Width: 190})} options={labels} onChange={func(i int) {
-		            e.Fail("Saving settings", e.WS.UpdateSettings(func(st *store.Settings) { st.GroupBy = string(groupByOptions[i].by) }))
-	            }} />
-	s.groupBy.SetSelected(current)
-	s.search = <components.NewSearchBox placeholder="Filter by name, path, branch or group" />
-	s.filter = <giode.Input.Segmented options={repoFilterNames} />
-	s.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { s.sel.SetAll(s.visibleIDs(), on) }} />
-	s.scan = NewScanDialog(e)
-	s.prompt = <components.NewPromptDialog />
-	s.remove = NewRemoveReposDialog(e, func(ids []string) { s.sel.SetAll(ids, false) })
-	s.actions = s.repoActions()
-	s.list = <giode.LazyList count={func() int { return len(s.items) }} key={func(i int) any { return s.itemKey(i) }} item={s.item} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+func (s *Screen) bindListControls() {
+	s.list = <giode.LazyList count={s.listCount} key={s.listKey} item={s.item} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	s.add = <components.Button label="Add folder" icon="folder-plus" kind={components.Secondary} onClick={s.addFolder} />
 	s.scanBtn = <components.Button label="Scan" icon="search" kind={components.Secondary} onClick={s.scanFolder} />
-	s.fetchAll = <components.Button label="Fetch all" icon="fetch" kind={components.Secondary} onClick={func() { s.runOn(core.OpFetch, s.allIDs()) }} />
-	s.updateAll = <components.Button label="Update all" icon="pull" kind={components.Primary} onClick={func() { s.runOn(core.OpPull, s.allIDs()) }} />
+	s.fetchAll = <components.Button label="Fetch all" icon="fetch" kind={components.Secondary} onClick={s.handleFetchAll} />
+	s.updateAll = <components.Button label="Update all" icon="pull" kind={components.Primary} onClick={s.handleUpdateAll} />
 	s.addFirst = <components.Button label="Add a folder" icon="folder-plus" kind={components.Primary} onClick={s.addFolder} />
-	s.cloneFirst = <components.Button label="Clone a repository" icon="clone" kind={components.Secondary} onClick={func() { e.Nav.Open(env.PageClone) }} />
+	s.cloneFirst = <components.Button label="Clone a repository" icon="clone" kind={components.Secondary} onClick={s.handleCloneFirst} />
 	s.bulk = <components.NewBulkBar sel={s.sel} one="repository" many="repositories">
-		         <components.Button label="Update" icon="pull" kind={components.Primary} onClick={func() { s.runOn(core.OpPull, s.sel.Keys()) }} />
-		         <components.Button label="Fetch" icon="fetch" kind={components.Secondary} onClick={func() { s.runOn(core.OpFetch, s.sel.Keys()) }} />
-		         <components.Button label="Push" icon="push" kind={components.Secondary} onClick={func() { s.runOn(core.OpPush, s.sel.Keys()) }} />
+		         <components.Button label="Update" icon="pull" kind={components.Primary} onClick={s.handleUpdate} />
+		         <components.Button label="Fetch" icon="fetch" kind={components.Secondary} onClick={s.handleFetch} />
+		         <components.Button label="Push" icon="push" kind={components.Secondary} onClick={s.handlePush} />
 		         <components.Button label="Group" icon="layers" kind={components.Secondary} onClick={s.groupSelected} />
-		         <components.Button label="Remove" icon="trash" kind={components.Destructive} onClick={func() { s.confirmRemove(s.sel.Keys()) }} />
+		         <components.Button label="Remove" icon="trash" kind={components.Destructive} onClick={s.handleRemove} />
 	         </components.NewBulkBar>
-	return s
 }
 
-// Layout draws the screen.
-func (s *Screen) Layout(gtx giode.Context) giode.Dimensions {
-	s.collectRows()
-	s.buildItems()
-	contentView := <box style={{Width: -1, Height: -1}}>
-		               <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
-			               <components.PageHeader title="Repositories" subtitle={repoSummary(s.env.WS.Repos())}>
-				               {s.add}
-				               {s.scanBtn}
-				               {s.fetchAll}
-				               {s.updateAll}
-			               </components.PageHeader>
-			               {s.body()}
-		               </stack>
-		               <box style={{Position: giode.PositionAbsolute, Bottom: 24, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			               {s.bulk}
-		               </box>
-		               {s.scan}
-		               {s.prompt}
-		               {s.remove}
-	               </box>
-	return contentView.Layout(gtx)
+func (s *Screen) bindSearchControls() {
+	s.search = <components.NewSearchBox placeholder="Filter by name, path, branch or group" />
+	s.filter = <giode.Input.Segmented options={repoFilterNames} />
+	s.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={s.handleSelectAllChange} />
+}
+
+func newGroupBy(labels []string, onChange func(i int)) *dropdown.Select {
+	return <giode.Input.Select style={components.FieldStyle(giode.Styles{Width: 190})} options={labels} onChange={onChange} />
+}
+
+func newPrompt() *components.PromptDialog {
+	return <components.NewPromptDialog />
+}
+
+func (s *Screen) view() giode.Element {
+	return <box style={{Width: -1, Height: -1}}>
+		       <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
+			       <components.PageHeader title="Repositories" subtitle={repoSummary(s.env.WS.Repos())}>
+				       {s.add}
+				       {s.scanBtn}
+				       {s.fetchAll}
+				       {s.updateAll}
+			       </components.PageHeader>
+			       <s.body />
+		       </stack>
+		       <box style={{Position: giode.PositionAbsolute, Bottom: 24, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			       {s.bulk}
+		       </box>
+		       {s.scan}
+		       {s.prompt}
+		       {s.remove}
+	       </box>
 }

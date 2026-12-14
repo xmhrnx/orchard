@@ -1,27 +1,23 @@
 package tag
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/theme"
 )
 
-// status says how the list compares with origin.
-func (v *View) status() giode.Element {
-	text := fmt.Sprintf("%d of %d", len(v.shown), len(v.tags))
-	switch {
-	case !v.hasOrigin():
-		text += " · no origin to compare with"
-	case v.checking:
-		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			       <text style={theme.Caption}>{text}</text>
-			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Muted}} />
-			       <text style={theme.Caption}>{"checking origin…"}</text>
-		       </row>
-	case v.remoteErr != nil:
-		return <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Warning))}>{text + " · couldn't check origin: " + v.remoteErr.Error()}</text>
-	}
+func checkingOrigin(text string) giode.Element {
+	return <row style={{Gap: 6, Align: giode.AlignCenter}}>
+		       <text style={theme.Caption}>{text}</text>
+		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Muted}} />
+		       <text style={theme.Caption}>checking origin…</text>
+	       </row>
+}
+
+func (v *View) statusText(text string) giode.Element {
+	return <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Warning))}>{text + " · couldn't check origin: " + v.remoteErr.Error()}</text>
+}
+
+func tagCounts(text string) giode.Element {
 	return <text style={theme.Caption}>{text}</text>
 }

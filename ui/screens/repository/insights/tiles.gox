@@ -3,50 +3,55 @@ package insights
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/forge"
 	"orchard/ui/components"
 )
 
-// tiles are the headline numbers the service reports.
-func (v *View) tiles() giode.Element {
-	o, d := v.data.Overview, v.data
-	tiles := []giode.Element{
-		<components.StatTile icon="star" label="Stars" value={components.Count(o.Stars)} hint="" />,
-		<components.StatTile icon="fork" label="Forks" value={components.Count(o.Forks)} hint="" />,
-	}
-	if o.HasWatchers {
-		tiles = append(tiles, <components.StatTile icon="eye" label="Watching" value={components.Count(o.Watchers)} hint="" />)
-	}
-	tiles = append(tiles, <components.StatTile icon="issue" label="Open issues" value={components.Count(o.OpenIssues)} hint="" />)
-	if o.HasPulls {
-		tiles = append(tiles, <components.StatTile icon="pull-request" label="Open PRs" value={components.Count(o.OpenPulls)} hint="" />)
-	}
-	if d.Downloads.Counted {
-		tiles = append(tiles, <components.StatTile icon="download" label="Downloads" value={components.Count(d.Downloads.Total)} hint="" />)
-	}
-	if t := d.Traffic; t != nil && t.HasViews {
-		tiles = append(tiles, <components.StatTile icon="globe" label="Repo views" value={components.Count(t.ViewsTotal)} hint="14 days" />)
-	}
-	if t := d.Traffic; t != nil {
-		hint := "14 days"
-		if !t.HasViews {
-			hint = "30 days"
-		}
-		tiles = append(tiles, <components.StatTile icon="clone" label="Clones" value={components.Count(t.ClonesTotal)} hint={hint} />)
-	}
-	return <giode.Raw fn={func(gtx giode.Context) giode.Dimensions {
-		       row := func(items []giode.Element) giode.Element {
-			       return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
-				              {...items}
-			              </row>
-		       }
-		       if gtx.Constraints.Max.X < len(tiles)*gtx.Dp(120) {
-			       mid := (len(tiles) + 1) / 2
-			       contentView := <stack style={{Width: -1, Gap: 12}}>
-				                      {row(tiles[:mid])}
-				                      {row(tiles[mid:])}
-			                      </stack>
-			       return contentView.Layout(gtx)
-		       }
-		       return row(tiles).Layout(gtx)
-	       }} />
+func tilesStars(o forge.Overview) giode.Element {
+	return <components.StatTile icon="star" label="Stars" value={components.Count(o.Stars)} hint="" />
+}
+
+func tilesForks(o forge.Overview) giode.Element {
+	return <components.StatTile icon="fork" label="Forks" value={components.Count(o.Forks)} hint="" />
+}
+
+func tilesWatching(o forge.Overview) giode.Element {
+	return <components.StatTile icon="eye" label="Watching" value={components.Count(o.Watchers)} hint="" />
+}
+
+func tilesOpenIssues(o forge.Overview) giode.Element {
+	return <components.StatTile icon="issue" label="Open issues" value={components.Count(o.OpenIssues)} hint="" />
+}
+
+func tilesOpenPRs(o forge.Overview) giode.Element {
+	return <components.StatTile icon="pull-request" label="Open PRs" value={components.Count(o.OpenPulls)} hint="" />
+}
+
+func tilesDownloads(d forge.Insights) giode.Element {
+	return <components.StatTile icon="download" label="Downloads" value={components.Count(d.Downloads.Total)} hint="" />
+}
+
+func tilesRepoViews(t *forge.Traffic) giode.Element {
+	return <components.StatTile icon="globe" label="Repo views" value={components.Count(t.ViewsTotal)} hint="14 days" />
+}
+
+func tilesClones(t *forge.Traffic, hint string) giode.Element {
+	return <components.StatTile icon="clone" label="Clones" value={components.Count(t.ClonesTotal)} hint={hint} />
+}
+
+func tilesRow(items []giode.Element) giode.Element {
+	return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+		       {...items}
+	       </row>
+}
+
+func twoTileRows(tiles []giode.Element, mid int) giode.Element {
+	return <stack style={{Width: -1, Gap: 12}}>
+		       <tilesRow items={tiles[:mid]} />
+		       <tilesRow items={tiles[mid:]} />
+	       </stack>
+}
+
+func responsiveTiles(fn func(gtx giode.Context) giode.Dimensions) giode.Element {
+	return <giode.Raw fn={fn} />
 }

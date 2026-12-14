@@ -5,22 +5,19 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/gitx"
 	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
-func (p *CommitPanel) meta() giode.Element {
-	c := p.commit
-	parents := make([]string, len(c.Parents))
-	for i, h := range c.Parents {
-		parents[i] = h[:min(8, len(h))]
-	}
-	line := func(icon, text string) giode.Element {
-		return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <components.Glyph name={icon} size={13} color={theme.Muted} />
-			       <text style={theme.Ellipsis(theme.Caption)}>{text}</text>
-		       </row>
-	}
+func metadataRow(icon string, text string) giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <components.Glyph name={icon} size={13} color={theme.Muted} />
+		       <text style={theme.Ellipsis(theme.Caption)}>{text}</text>
+	       </row>
+}
+
+func (p *CommitPanel) metaView(line func(icon string, text string) giode.Element, c gitx.Commit, parents []string) giode.Element {
 	return <stack style={{Gap: 6}}>
 		       {line("user", c.Author+" <"+c.Email+">")}
 		       {line("history", c.When.Format("Mon 2 Jan 2006, 15:04")+" · "+components.Ago(c.When))}

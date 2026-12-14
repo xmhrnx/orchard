@@ -8,36 +8,16 @@ import (
 	"orchard/ui/theme"
 )
 
-func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
-	tab := t.tabs[i]
-	on := i == t.active
-	fg, bg := theme.Muted, giode.Color("transparent")
-	switch {
-	case on:
-		fg, bg = theme.Text, theme.Surface
-	case s.Hovered:
-		fg = theme.Text
-	}
-	kids := []giode.Element{<text style={{FontSize: 13, FontWeight: giode.FontWeightMedium, Color: fg}}>{tab.Label}</text>}
-	if on || !t.compact {
-		kids = append([]giode.Element{<Glyph name={tab.Icon} size={15} color={fg} />}, kids...)
-	}
-	if tab.Count != nil {
-		if n := tab.Count(); n > 0 {
-			kids = append(kids, <Pill icon="" text={strconv.Itoa(n)} fg={theme.Primary} bg={theme.PrimarySoft} />)
-		}
-	}
-	underline := giode.Color("transparent")
-	if on {
-		underline = theme.Primary
-	}
-	st := giode.Styles{Padding: giode.SymmetricInset(10, 7), BorderRadius: 8, Background: bg, Transition: theme.HoverFade}
-	if on {
-		st.BoxShadow = giode.BoxShadow{Y: 2, Blur: 8, Color: "#00000040"}
-	}
+func tabView(st giode.Styles, tab Tab, fg giode.Color, showIcon bool, count int, underline giode.Color) giode.Element {
 	return <stack style={{Gap: 3, Align: giode.AlignCenter}}>
-		       <row style={giode.Styles{Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}.With(st)}>
-			       {...kids}
+		       <row style={st}>
+			       <visible if={showIcon}>
+				       <Glyph name={tab.Icon} size={15} color={fg} />
+			       </visible>
+			       <text style={{FontSize: 13, FontWeight: giode.FontWeightMedium, Color: fg}}>{tab.Label}</text>
+			       <visible if={count > 0}>
+				       <Pill icon="" text={strconv.Itoa(count)} fg={theme.Primary} bg={theme.PrimarySoft} />
+			       </visible>
 		       </row>
 		       <box style={{Width: 22, Height: 2, BorderRadius: 2, Background: underline}} />
 	       </stack>

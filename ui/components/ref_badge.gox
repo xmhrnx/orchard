@@ -7,15 +7,18 @@ import (
 	"orchard/ui/theme"
 )
 
-// RefBadge labels a commit with a branch, remote branch, tag or HEAD.
-func RefBadge(ref gitx.Ref) giode.Element {
-	switch ref.Kind {
-	case gitx.RefTag:
-		return <Pill icon="tag" text={ref.Name} fg={theme.Accent} bg={theme.AccentSoft} />
-	case gitx.RefHead:
-		return <Pill icon="" text="HEAD" fg={theme.OnPrimary} bg={theme.Primary} />
-	case gitx.RefRemote:
-		return <Pill icon="globe" text={ref.Name} fg={theme.Info} bg={theme.InfoSoft} />
-	}
+func tagBadge(ref gitx.Ref) giode.Element {
+	return <Pill icon="tag" text={ref.Name} fg={theme.Accent} bg={theme.AccentSoft} />
+}
+
+func headBadge() giode.Element {
+	return <Pill icon="" text="HEAD" fg={theme.OnPrimary} bg={theme.Primary} />
+}
+
+func remoteBadge(ref gitx.Ref) giode.Element {
+	return <Pill icon="globe" text={ref.Name} fg={theme.Info} bg={theme.InfoSoft} />
+}
+
+func branchBadge(ref gitx.Ref) giode.Element {
 	return <Pill icon="branch" text={ref.Name} fg={theme.Primary} bg={theme.PrimarySoft} />
 }

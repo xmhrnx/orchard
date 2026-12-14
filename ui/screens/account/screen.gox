@@ -5,56 +5,37 @@ import (
 
 	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/env"
 )
 
-// Screen lists the connected hosting accounts.
-type Screen struct {
-	env     *env.Env
-	dialog  *AccountDialog
-	confirm *components.ConfirmDialog
-	add     *giode.ButtonElement
-	first   *giode.ButtonElement
-}
-
-// New creates the page. Create it once.
-func New(e *env.Env) *Screen {
-	s := &Screen{env: e, dialog: NewAccountDialog(e), confirm: <components.NewConfirmDialog />}
+func (s *Screen) bindControls() {
 	s.add = <components.Button label="Connect account" icon="plus" kind={components.Primary} onClick={s.dialog.Open} />
 	s.first = <components.Button label="Connect your first account" icon="plus" kind={components.Primary} onClick={s.dialog.Open} />
-	return s
 }
 
-// ConnectFor opens the connect dialog for a host that refused git.
-func (s *Screen) ConnectFor(host string) { s.dialog.OpenFor(host) }
-
-func (s *Screen) remove(acc forge.Account) {
-	s.confirm.Ask("Disconnect "+acc.Username+"?", "The token is deleted from this computer. Repositories you cloned stay where they are.", "Disconnect", true, func() {
-		giode.AfterLayout(func() { s.env.Fail("Disconnecting", s.env.WS.RemoveAccount(acc.ID)) })
-	})
+func confirm() *components.ConfirmDialog {
+	return <components.NewConfirmDialog />
 }
 
-// Layout draws the page.
-func (s *Screen) Layout(gtx giode.Context) giode.Dimensions {
-	var body giode.Element
-	accounts := s.env.WS.Accounts()
-	if len(accounts) == 0 {
-		body = <components.EmptyState icon="user" title="No accounts connected" body="Connect GitHub, GitLab, Gitea / Forgejo or Bitbucket, on the public site or your own server." action={s.first} />
-	} else {
-		cards := make([]giode.Element, len(accounts))
-		for i, a := range accounts {
-			cards[i] = <AccountCardFor acc={a} onRemove={s.remove} />
-		}
-		body = <row style={{Width: -1, Gap: 14, Wrap: giode.WrapWrap}}>
-			       {...cards}
-		       </row>
-	}
-	contentView := <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
-		               <components.PageHeader title="Accounts" subtitle="Hosting services you're signed in to.">{s.add}</components.PageHeader>
-		               {s.note()}
-		               {body}
-		               {s.dialog}
-		               {s.confirm}
-	               </stack>
-	return contentView.Layout(gtx)
+func (s *Screen) noAccountsConnected() giode.Element {
+	return <components.EmptyState icon="user" title="No accounts connected" body="Connect GitHub, GitLab, Gitea / Forgejo or Bitbucket, on the public site or your own server." action={s.first} />
+}
+
+func (s *Screen) cards(a forge.Account) giode.Element {
+	return <AccountCardFor acc={a} onRemove={s.remove} />
+}
+
+func accountList(cards []giode.Element) giode.Element {
+	return <row style={{Width: -1, Gap: 14, Wrap: giode.WrapWrap}}>
+		       {...cards}
+	       </row>
+}
+
+func (s *Screen) view(body giode.Element) giode.Element {
+	return <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
+		       <components.PageHeader title="Accounts" subtitle="Hosting services you're signed in to.">{s.add}</components.PageHeader>
+		       <s.note />
+		       {body}
+		       {s.dialog}
+		       {s.confirm}
+	       </stack>
 }

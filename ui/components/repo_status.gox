@@ -6,48 +6,46 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/internal/core"
+	"orchard/internal/gitx"
 	"orchard/ui/theme"
 )
 
-// RepoStatus is the row of pills summarising a repository: incoming and
-// outgoing commits, local changes, stashes, or that all is well.
-func RepoStatus(r *core.RepoState) giode.Element {
-	st := r.Status
-	var pills []giode.Element
-	switch {
-	case r.Busy != "":
-		pills = append(pills, <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			                      <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
-			                      <text style={{FontSize: 12, Color: theme.Primary}}>{r.Busy + "…"}</text>
-		                      </row>)
-	case !r.Loaded:
-		pills = append(pills, <text style={theme.Caption}>{"Reading…"}</text>)
-	case r.AuthFailed:
-		pills = append(pills, <Pill icon="lock" text="Needs sign-in" fg={theme.Warning} bg={theme.AccentSoft} />)
-	case r.Err != nil:
-		pills = append(pills, <Pill icon="alert" text="Needs attention" fg={theme.Danger} bg={theme.DangerSoft} />)
-	}
-	if r.Loaded && r.Busy == "" {
-		if st.Behind > 0 {
-			pills = append(pills, <Pill icon="arrow-down" text={fmt.Sprint(st.Behind)} fg={theme.Info} bg={theme.InfoSoft} />)
-		}
-		if st.Ahead > 0 {
-			pills = append(pills, <Pill icon="arrow-up" text={fmt.Sprint(st.Ahead)} fg={theme.Accent} bg={theme.AccentSoft} />)
-		}
-		if n := st.ChangeCount(); n > 0 {
-			pills = append(pills, <Pill icon="file" text={fmt.Sprintf("%d changed", n)} fg={theme.Warning} bg={theme.AccentSoft} />)
-		}
-		if st.Stashes > 0 {
-			pills = append(pills, <Pill icon="stash" text={fmt.Sprint(st.Stashes)} fg={theme.Muted} bg={theme.Hover} />)
-		}
-		if st.Upstream == "" && !st.Detached && r.Err == nil {
-			pills = append(pills, <Pill icon="link" text="no upstream" fg={theme.Muted} bg={theme.Hover} />)
-		}
-		if len(pills) == 0 {
-			pills = append(pills, <Pill icon="check" text="Up to date" fg={theme.Primary} bg={theme.PrimarySoft} />)
-		}
-	}
+func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) giode.Element {
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       {...pills}
+		       <visible if={r.Busy != ""}>
+			       <row style={{Gap: 6, Align: giode.AlignCenter}}>
+				       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+				       <text style={{FontSize: 12, Color: theme.Primary}}>{r.Busy + "…"}</text>
+			       </row>
+		       </visible>
+		       <visible if={r.Busy == "" && !r.Loaded}>
+			       <text style={theme.Caption}>Reading…</text>
+		       </visible>
+		       <visible if={r.Loaded && r.Busy == ""}>
+			       <visible if={r.AuthFailed}>
+				       <Pill icon="lock" text="Needs sign-in" fg={theme.Warning} bg={theme.AccentSoft} />
+			       </visible>
+			       <visible if={!r.AuthFailed && r.Err != nil}>
+				       <Pill icon="alert" text="Needs attention" fg={theme.Danger} bg={theme.DangerSoft} />
+			       </visible>
+			       <visible if={st.Behind > 0}>
+				       <Pill icon="arrow-down" text={fmt.Sprint(st.Behind)} fg={theme.Info} bg={theme.InfoSoft} />
+			       </visible>
+			       <visible if={st.Ahead > 0}>
+				       <Pill icon="arrow-up" text={fmt.Sprint(st.Ahead)} fg={theme.Accent} bg={theme.AccentSoft} />
+			       </visible>
+			       <visible if={changes > 0}>
+				       <Pill icon="file" text={fmt.Sprintf("%d changed", changes)} fg={theme.Warning} bg={theme.AccentSoft} />
+			       </visible>
+			       <visible if={st.Stashes > 0}>
+				       <Pill icon="stash" text={fmt.Sprint(st.Stashes)} fg={theme.Muted} bg={theme.Hover} />
+			       </visible>
+			       <visible if={st.Upstream == "" && !st.Detached && r.Err == nil}>
+				       <Pill icon="link" text="no upstream" fg={theme.Muted} bg={theme.Hover} />
+			       </visible>
+			       <visible if={clean}>
+				       <Pill icon="check" text="Up to date" fg={theme.Primary} bg={theme.PrimarySoft} />
+			       </visible>
+		       </visible>
 	       </row>
 }

@@ -1,14 +1,14 @@
 package overview
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 func (s *Screen) toolbar() giode.Element {
-	kids := []giode.Element{s.selectAll, <box style={{FlexGrow: 1, MinWidth: 220}}>
-		                                     {s.search}
-	                                     </box>, s.filter, s.groupBy}
 	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
-		       {...kids}
+		       {s.selectAll}
+		       <box style={{FlexGrow: 1, MinWidth: 220}}>
+			       {s.search}
+		       </box>
+		       {s.filter}
+		       {s.groupBy}
 	       </row>
 }

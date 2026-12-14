@@ -1,23 +1,15 @@
 package project
 
 import (
-	"strings"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
 )
 
-// runButton shows Run, or Stop while the task runs.
-func (b *ProjectBar) runButton(btn *giode.ButtonElement, kind, label string) giode.Element {
-	if b.running(kind) {
-		stop := "Stop"
-		if label != "Run" {
-			stop = "Stop " + strings.ToLower(label)
-		}
-		btn.Label(stop).Icon(<components.Glyph name="stop" size={15} color="" />)
-	} else {
-		btn.Label(label).Icon(<components.Glyph name="play" size={15} color="" />)
-	}
-	return btn
+func stopIcon() giode.Element {
+	return <components.Glyph name="stop" size={15} color="" />
+}
+
+func playIcon() giode.Element {
+	return <components.Glyph name="play" size={15} color="" />
 }

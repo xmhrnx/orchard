@@ -4,15 +4,9 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
-	"orchard/ui/theme"
 )
 
-func (s *Screen) sections() giode.Element {
-	if theme.IsDark() {
-		s.themeMode.SetSelected(0)
-	} else {
-		s.themeMode.SetSelected(1)
-	}
+func (s *Screen) sectionsView() giode.Element {
 	return <stack style={{Width: -1, Gap: 16, MaxWidth: 880, Padding: giode.Inset{Right: 10, Bottom: 24}}}>
 		       <components.Section title="Appearance" trailing={nil}>
 			       <SettingRow title="Theme" about="Night orchard or morning orchard." control={s.themeMode} />
@@ -33,6 +27,6 @@ func (s *Screen) sections() giode.Element {
 			       <SettingRow title="Prefer SSH" about="Clone account repositories over SSH with your keys instead of HTTPS with the account token." control={s.preferSSH} />
 			       <SettingRow title="Scan depth" about="How many folders deep Scan looks for repositories." control={s.scanDepth} />
 		       </components.Section>
-		       {s.about()}
+		       <s.about />
 	       </stack>
 }

@@ -3,34 +3,22 @@ package history
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/gitx"
 	"orchard/internal/graph"
 	"orchard/ui/components"
 )
 
-func (v *View) row(i int) giode.Element {
-	hash := v.data.commits[i].Hash
-	return giode.Keyed("history-row", hash, func() *giode.PressableElement {
-		return <giode.Pressable content={func(s giode.PressState) giode.Element {
-			       idx := v.indexOf(hash)
-			       if idx < 0 {
-				       return <box />
-			       }
-			       c := v.data.commits[idx]
-			       row, lanes := v.data.layout.Rows[idx], v.data.layout.Lanes
-			       if v.search.Query() != "" {
-				       row, lanes = graph.Row{Color: row.Color}, 1
-			       }
-			       return <components.CommitRow c={c} row={row} lanes={lanes} st={components.CommitRowState{
-				              Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
-				              New: v.arrived[hash],
-			              }} />
-		       }} label={v.data.commits[i].Subject} onClick={func(giode.ClickEvent) {
-			       idx := v.indexOf(hash)
-			       if idx < 0 {
-				       return
-			       }
-			       v.selected = hash
-			       v.panel.Show(v.repo, v.data.commits[idx])
-		       }} />
-	})
+func historyRowBox() giode.Element {
+	return <box />
+}
+
+func (v *View) commitRow(c gitx.Commit, row graph.Row, lanes int, hash string, s giode.PressState) giode.Element {
+	return <components.CommitRow c={c} row={row} lanes={lanes} st={components.CommitRowState{
+		       Head: c.Hash == v.data.head, Selected: v.selected == hash, Hovered: s.Hovered, Compact: v.selected != "",
+		       New: v.arrived[hash],
+	       }} />
+}
+
+func (v *View) rowPressable(i int, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={v.data.commits[i].Subject} onClick={onClick} />
 }

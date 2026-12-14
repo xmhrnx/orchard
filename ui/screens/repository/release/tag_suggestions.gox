@@ -1,16 +1,11 @@
 package release
 
 import (
-	"orchard/internal/gitx"
+	"github.com/xmhrnx/giode/v2"
+
 	"orchard/ui/components"
 )
 
-func (d *CreateDialog) suggest(names []string) {
-	d.suggestions = nil
-	for _, tag := range gitx.SuggestTags(names) {
-		d.suggestions = append(d.suggestions, <components.Button label={"Use " + tag} icon="" kind={components.Secondary} onClick={func() {
-			                                      d.tag.SetText(tag)
-			                                      d.tag.Focus()
-		                                      }} />)
-	}
+func suggestButton(tag string, onClick func()) *giode.ButtonElement {
+	return <components.Button label={"Use " + tag} icon="" kind={components.Secondary} onClick={onClick} />
 }

@@ -13,6 +13,6 @@ func (s *Screen) note() giode.Element {
 		       Background: theme.InfoSoft, Wrap: giode.WrapNoWrap,
 	       }}>
 		       <components.Glyph name="lock" size={16} color={theme.Info} />
-		       <text style={{FontSize: 12.5, Color: theme.Text, LineHeight: 18}}>{"Tokens live in your system's credential store (Keychain, Credential Manager or Secret Service), never in Orchard's settings file. Plain git over SSH or HTTPS works without any account; accounts add repository browsing and pull requests."}</text>
+		       <text style={{FontSize: 12.5, Color: theme.Text, LineHeight: 18}}>Tokens live in your system's credential store (Keychain, Credential Manager or Secret Service), never in Orchard's settings file. Plain git over SSH or HTTPS works without any account; accounts add repository browsing and pull requests.</text>
 	       </row>
 }

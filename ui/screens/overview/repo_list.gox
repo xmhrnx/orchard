@@ -6,22 +6,26 @@ import (
 	"orchard/ui/components"
 )
 
-func (s *Screen) body() giode.Element {
-	all := s.env.WS.Repos()
-	if len(all) == 0 {
-		return <components.EmptyState icon="branch" title="Plant your first tree" body="Add repositories already on this computer, scan a folder for all of them at once, or clone new ones from GitHub, GitLab and friends." action={<row style={{Gap: 10}}>
-			                                                                                                                                                                                                                              {s.addFirst}
-			                                                                                                                                                                                                                              {s.cloneFirst}
-		                                                                                                                                                                                                                              </row>} />
-	}
-	list := giode.Element(<box style={{Width: -1, FlexGrow: 1}}>
-		                      {s.list}
-	                      </box>)
-	if len(s.rows) == 0 {
-		list = <components.EmptyState icon="filter" title="Nothing matches" body="Try another filter or search." action={nil} />
-	}
+func (s *Screen) plantYourFirstTree() giode.Element {
+	return <components.EmptyState icon="branch" title="Plant your first tree" body="Add repositories already on this computer, scan a folder for all of them at once, or clone new ones from GitHub, GitLab and friends." action={<row style={{Gap: 10}}>
+		                                                                                                                                                                                                                              {s.addFirst}
+		                                                                                                                                                                                                                              {s.cloneFirst}
+	                                                                                                                                                                                                                              </row>} />
+}
+
+func (s *Screen) bodyBox() giode.Element {
+	return <box style={{Width: -1, FlexGrow: 1}}>
+		       {s.list}
+	       </box>
+}
+
+func repoListNothingMatches() giode.Element {
+	return <components.EmptyState icon="filter" title="Nothing matches" body="Try another filter or search." action={nil} />
+}
+
+func (s *Screen) bodyView(list giode.Element) giode.Element {
 	return <stack style={{Width: -1, Height: -1, Gap: 18}}>
-		       {s.toolbar()}
+		       <s.toolbar />
 		       {list}
 	       </stack>
 }

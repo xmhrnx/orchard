@@ -1,8 +1,6 @@
 package components
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 // Frame is Orchard's signature panel: a surface inside a one-dp rim
 // that catches light at the top and fades towards the bottom, with a

@@ -9,30 +9,29 @@ import (
 	"orchard/ui/theme"
 )
 
-func (c *CloneJobs) row(j *cloneJob) giode.Element {
-	status := giode.Element(<text style={theme.Caption}>{fmt.Sprintf("%s · %d%%", j.progress.Phase, j.progress.Percent)}</text>)
-	icon, tint := "clone", theme.Primary
-	switch {
-	case j.err != nil:
-		icon, tint = "alert", theme.Danger
-		status = <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{j.err.Error()}</text>
-	case j.done:
-		icon = "check"
-		status = <text style={theme.Ellipsis(theme.Caption)}>{"Cloned to " + components.ShortPath(j.dest)}</text>
-	}
-	kids := []giode.Element{
-		<row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<components.Glyph name={icon} size={16} color={tint} />
-			<box style={{FlexGrow: 1}}>
-				<text style={theme.Ellipsis(theme.Strong)}>{j.name}</text>
-			</box>
-		</row>,
-		status,
-	}
-	if !j.done {
-		kids = append(kids, <giode.Progress value={float32(j.progress.Percent) / 100} style={{Color: theme.Primary, Background: theme.Sunken, Height: 4}} />)
-	}
+func cloneJobRowText(j *cloneJob) giode.Element {
+	return <text style={theme.Caption}>{fmt.Sprintf("%s · %d%%", j.progress.Phase, j.progress.Percent)}</text>
+}
+
+func cloneError(j *cloneJob) giode.Element {
+	return <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{j.err.Error()}</text>
+}
+
+func cloneSuccess(j *cloneJob) giode.Element {
+	return <text style={theme.Ellipsis(theme.Caption)}>{"Cloned to " + components.ShortPath(j.dest)}</text>
+}
+
+func cloneJobRowView(icon string, tint giode.Color, j *cloneJob, status giode.Element) giode.Element {
 	return <stack style={{Width: -1, Gap: 6, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.Raised}}>
-		       {...kids}
+		       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <components.Glyph name={icon} size={16} color={tint} />
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.Ellipsis(theme.Strong)}>{j.name}</text>
+			       </box>
+		       </row>
+		       {status}
+		       <visible if={!j.done}>
+			       <giode.Progress value={float32(j.progress.Percent) / 100} style={{Color: theme.Primary, Background: theme.Sunken, Height: 4}} />
+		       </visible>
 	       </stack>
 }

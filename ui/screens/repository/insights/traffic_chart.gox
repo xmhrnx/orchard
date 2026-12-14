@@ -2,18 +2,17 @@ package insights
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/chart"
 
 	"orchard/ui/theme"
 )
 
-func (c *TrafficCard) half(title, summary string, ch *chart.Chart, empty bool) giode.Element {
-	body := giode.Element(ch)
-	if empty {
-		body = <box style={{Width: -1, Height: 190, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
-			       <text style={theme.Caption}>{"Nothing in this period"}</text>
-		       </box>
-	}
+func trafficChartBody() giode.Element {
+	return <box style={{Width: -1, Height: 190, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
+		       <text style={theme.Caption}>Nothing in this period</text>
+	       </box>
+}
+
+func trafficChartHalfView(title string, summary string, body giode.Element) giode.Element {
 	return <stack style={{FlexGrow: 1, Gap: 6}}>
 		       <text style={theme.Overline}>{title}</text>
 		       <text style={theme.Caption}>{summary}</text>

@@ -1,14 +1,8 @@
 package components
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
-func (t *TabStrip) row() giode.Element {
-	els := make([]giode.Element, len(t.items))
-	for i, it := range t.items {
-		els[i] = it
-	}
+func tabRowView(els []giode.Element) giode.Element {
 	return <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Left: 4, Right: 4}}}>
 		       {...els}
 	       </row>

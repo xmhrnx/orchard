@@ -3,19 +3,22 @@ package project
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/tasks"
 	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
-func stateDot(s tasks.State) giode.Element {
-	switch s {
-	case tasks.Running:
-		return <giode.Spinner style={{Width: 11, Height: 11, Color: theme.Info}} />
-	case tasks.Succeeded:
-		return <components.Glyph name="check" size={12} color={theme.Success} />
-	case tasks.Failed:
-		return <components.Glyph name="x" size={12} color={theme.Danger} />
-	}
+func stateDotSpinner() giode.Element {
+	return <giode.Spinner style={{Width: 11, Height: 11, Color: theme.Info}} />
+}
+
+func successIcon() giode.Element {
+	return <components.Glyph name="check" size={12} color={theme.Success} />
+}
+
+func failureIcon() giode.Element {
+	return <components.Glyph name="x" size={12} color={theme.Danger} />
+}
+
+func stoppedIcon() giode.Element {
 	return <components.Glyph name="stop" size={12} color={theme.Muted} />
 }

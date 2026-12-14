@@ -1,33 +1,16 @@
 package components
 
 import (
-	"bytes"
-	"image"
-	"image/png"
-	"sync"
-
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
-	"orchard/assets"
 	"orchard/ui/theme"
 )
 
-var (
-	logoOnce sync.Once
-	logoImg  image.Image
-)
+func logoMarkGlyph(size int) giode.Element {
+	return <Glyph name="branch" size={size} color={theme.Primary} />
+}
 
-// LogoMark is the app icon at size dp: the git-branch tree bearing
-// commit fruit.
-func LogoMark(size int) giode.Element {
-	logoOnce.Do(func() {
-		if img, err := png.Decode(bytes.NewReader(assets.Logo)); err == nil {
-			logoImg = img
-		}
-	})
-	if logoImg == nil {
-		return <Glyph name="branch" size={size} color={theme.Primary} />
-	}
+func logoMarkView(size int) giode.Element {
 	return <image image={logoImg} style={{Width: properties.Width(size), Height: properties.Height(size)}} />
 }

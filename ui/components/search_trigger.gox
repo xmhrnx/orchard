@@ -6,24 +6,20 @@ import (
 	"orchard/ui/theme"
 )
 
-// SearchTrigger is the field-like button that opens the command
-// palette, with its shortcut. Create it once.
-func SearchTrigger(onClick func()) *giode.PressableElement {
-	return <giode.Pressable content={func(s giode.PressState) giode.Element {
-		       border := theme.Hairline
-		       if s.Hovered {
-			       border = giode.Mix("theme.primary", "theme.border", 0.4)
-		       }
-		       return <row style={{
-			              Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-			              Padding: giode.SymmetricInset(10, 6), BorderRadius: 9, Background: theme.Sunken,
-			              BorderWidth: 1, BorderColor: border, Transition: theme.HoverFade,
-		              }}>
-			              <Glyph name="search" size={13} color={theme.Muted} />
-			              <box style={{FlexGrow: 1}}>
-				              <text style={{FontSize: 12.5, Color: theme.Muted}}>{"Jump to…"}</text>
-			              </box>
-			              <Kbd spec="Mod+K" />
-		              </row>
-	       }} label="Command palette" onClick={func(giode.ClickEvent) { onClick() }} />
+func searchTriggerRow(border giode.Color) giode.Element {
+	return <row style={{
+		       Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 9, Background: theme.Sunken,
+		       BorderWidth: 1, BorderColor: border, Transition: theme.HoverFade,
+	       }}>
+		       <Glyph name="search" size={13} color={theme.Muted} />
+		       <box style={{FlexGrow: 1}}>
+			       <text style={{FontSize: 12.5, Color: theme.Muted}}>Jump to…</text>
+		       </box>
+		       <Kbd spec="Mod+K" />
+	       </row>
+}
+
+func searchTriggerView(content func(s giode.PressState) giode.Element, onClick2 func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label="Command palette" onClick={onClick2} />
 }

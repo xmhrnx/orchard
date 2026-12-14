@@ -1,85 +1,59 @@
 package overview
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/dialog"
 
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// RemoveReposDialog removes repositories: from Orchard's list only, or
-// with their folders, which go to the system trash. Before deleting it
-// names any work that exists nowhere else.
-type RemoveReposDialog struct {
-	env     *env.Env
-	open    bool
-	ids     []string
-	removed func(ids []string)
-	cancel  *giode.ButtonElement
-	untrack *giode.ButtonElement
-	trash   *giode.ButtonElement
-	dlg     *dialog.Dialog
-}
-
-// NewRemoveReposDialog creates the dialog; removed runs with the IDs
-// that left the list. Create it once.
-func NewRemoveReposDialog(e *env.Env, removed func(ids []string)) *RemoveReposDialog {
-	d := &RemoveReposDialog{env: e, removed: removed}
-	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={func() { d.open = false }} />
+func (d *RemoveReposDialog) bindControls() {
+	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={d.handleCancel} />
 	d.untrack = <components.Button label="Remove from list" icon="minus" kind={components.Secondary} onClick={d.removeFromList} />
 	d.trash = <components.Button label="Move to trash" icon="trash" kind={components.Destructive} onClick={d.moveToTrash} />
 	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
-	return d
 }
 
-// Ask opens the dialog for repositories.
-func (d *RemoveReposDialog) Ask(ids []string) {
-	if len(ids) == 0 {
-		return
-	}
-	d.ids, d.open = append([]string(nil), ids...), true
+func removalHeading(title string) giode.Element {
+	return <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
+			       <components.Glyph name="trash" size={20} color={theme.Danger} />
+		       </box>
+		       <text style={theme.Heading}>{title}</text>
+	       </row>
 }
 
-func (d *RemoveReposDialog) content() giode.Element {
-	repos := d.repos()
-	title := fmt.Sprintf("Remove %s?", components.Plural(len(repos), "repository", "repositories"))
-	if len(repos) == 1 {
-		title = "Remove " + repos[0].Name + "?"
-	}
-	kids := []giode.Element{
-		<row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
-				<components.Glyph name="trash" size={20} color={theme.Danger} />
-			</box>
-			<text style={theme.Heading}>{title}</text>
-		</row>,
-		<text style={{FontSize: 13, Color: theme.Muted, LineHeight: 19}}>{"Remove from list keeps the files where they are. Move to trash deletes the folder too; you can restore it from the Trash or Recycle Bin."}</text>,
-	}
-	if risk := atRisk(repos); len(risk) > 0 {
-		lines := []giode.Element{<row style={{Gap: 8, Align: giode.AlignCenter}}>
-			                         <components.Glyph name="alert" size={14} color={theme.Warning} />
-			                         <text style={{FontSize: 12.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}}>{"Work that exists only on this computer"}</text>
-		                         </row>}
-		for _, l := range risk {
-			lines = append(lines, <text style={{FontSize: 12.5, Color: theme.Text}}>{l}</text>)
-		}
-		kids = append(kids, <stack style={{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.AccentSoft}}>
-			                    {...lines}
-		                    </stack>)
-	}
-	kids = append(kids, <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
-		                    {d.cancel}
-		                    {d.untrack}
-		                    {d.trash}
-	                    </row>)
+func removalNote() giode.Element {
+	return <text style={{FontSize: 13, Color: theme.Muted, LineHeight: 19}}>Remove from list keeps the files where they are. Move to trash deletes the folder too; you can restore it from the Trash or Recycle Bin.</text>
+}
+
+func warningHeading() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		       <components.Glyph name="alert" size={14} color={theme.Warning} />
+		       <text style={{FontSize: 12.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}}>Work that exists only on this computer</text>
+	       </row>
+}
+
+func warningLine(l string) giode.Element {
+	return <text style={{FontSize: 12.5, Color: theme.Text}}>{l}</text>
+}
+
+func removeReposDialogContentStack(lines []giode.Element) giode.Element {
+	return <stack style={{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.AccentSoft}}>
+		       {...lines}
+	       </stack>
+}
+
+func (d *RemoveReposDialog) contentRow() giode.Element {
+	return <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
+		       {d.cancel}
+		       {d.untrack}
+		       {d.trash}
+	       </row>
+}
+
+func removeReposDialogContentView(kids []giode.Element) giode.Element {
 	return <stack style={{Gap: 14, Width: 500}}>
 		       {...kids}
 	       </stack>
 }
-
-// Layout draws the dialog.
-func (d *RemoveReposDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

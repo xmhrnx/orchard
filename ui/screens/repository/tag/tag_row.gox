@@ -7,27 +7,23 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) row(t tagEntry) giode.Element {
-	return <components.SelectRow scope="tag-row" key={t.Name} sel={v.sel} content={func() giode.Element {
-		       subject, age := t.Subject, components.Ago(t.When)
-		       if !t.Local {
-			       subject, age = "Fetch tags to bring it to this computer", ""
-		       } else if !t.Annotated && age != "" {
-			       age = "commit " + age
-		       }
-		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			              <box style={{Width: 180}}>
-				              <components.Pill icon="tag" text={t.Name} fg={theme.Accent} bg={theme.AccentSoft} />
-			              </box>
-			              <text style={theme.CodeDim}>{t.Hash[:min(7, len(t.Hash))]}</text>
-			              <box style={{FlexGrow: 1}}>
-				              <text style={theme.Ellipsis(theme.Caption)}>{subject}</text>
-			              </box>
-			              {v.where(t)}
-			              <box style={{Width: 96}}>
-				              <text style={{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}}>{age}</text>
-			              </box>
-			              {v.menu(t)}
-		              </row>
-	       }} />
+func (v *View) tagRowContent(t tagEntry, subject string, age string) giode.Element {
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Width: 180}}>
+			       <components.Pill icon="tag" text={t.Name} fg={theme.Accent} bg={theme.AccentSoft} />
+		       </box>
+		       <text style={theme.CodeDim}>{t.Hash[:min(7, len(t.Hash))]}</text>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Caption)}>{subject}</text>
+		       </box>
+		       <v.where t={t} />
+		       <box style={{Width: 96}}>
+			       <text style={{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}}>{age}</text>
+		       </box>
+		       <v.menu t={t} />
+	       </row>
+}
+
+func (v *View) rowView(t tagEntry, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="tag-row" key={t.Name} sel={v.sel} content={content} />
 }

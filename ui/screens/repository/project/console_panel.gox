@@ -5,91 +5,42 @@ import (
 
 	"orchard/internal/tasks"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// consoleHeight is the console's height while open, in dp.
-const consoleHeight = 280
-
-// ConsolePanel shows the output of a repository's tasks under its
-// page: a chip per task, the chosen task's output following its end,
-// and buttons to stop, run again or dismiss it.
-type ConsolePanel struct {
-	env      *env.Env
-	repoID   func() string
-	selected map[string]int
-	newest   map[string]int
-	hidden   map[string]bool
-	snap     tasks.Snapshot
-	list     *giode.LazyListElement
-	stop     *giode.ButtonElement
-	again    *giode.ButtonElement
-	dismiss  *components.IconAction
-	copy     *components.IconAction
-	hide     *components.IconAction
-}
-
-// NewConsolePanel creates the console. Create it once.
-func NewConsolePanel(e *env.Env, repoID func() string) *ConsolePanel {
-	c := &ConsolePanel{env: e, repoID: repoID, selected: map[string]int{}, newest: map[string]int{}, hidden: map[string]bool{}}
-	c.list = <giode.LazyList count={func() int { return len(c.snap.Lines) }} key={func(i int) any { return c.snap.Dropped + i }} item={func(i int) giode.Element { return consoleLine(c.snap.Lines[i]) }} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} anchor={giode.LazyAnchorBottom} />
-	c.stop = <components.Button label="Stop" icon="stop" kind={components.Destructive} onClick={func() {
-		         if t := c.task(); t != nil {
-			         t.Stop()
-		         }
-	         }} />
+func (c *ConsolePanel) bindControls() {
+	c.list = <giode.LazyList count={c.listCount} key={c.listKey} item={c.listItem} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} anchor={giode.LazyAnchorBottom} />
+	c.stop = <components.Button label="Stop" icon="stop" kind={components.Destructive} onClick={c.handleStop} />
 	c.again = <components.Button label="Run again" icon="fetch" kind={components.Secondary} onClick={c.rerun} />
-	c.dismiss = <components.NewIconAction icon="trash" hint="Remove this output" onClick={func() {
-		            if t := c.task(); t != nil {
-			            e.Tasks.Remove(t)
-		            }
-	            }} />
+	c.dismiss = <components.NewIconAction icon="trash" hint="Remove this output" onClick={c.handleDismiss} />
 	c.copy = <components.NewIconAction icon="copy" hint="Copy output" onClick={c.copyOutput} />
-	c.hide = <components.NewIconAction icon="chevron-down" hint="Hide the console" onClick={func() { c.hidden[c.repoID()] = true }} />
-	return c
+	c.hide = <components.NewIconAction icon="chevron-down" hint="Hide the console" onClick={c.handleHide} />
 }
 
-// Layout draws the console.
-func (c *ConsolePanel) Layout(gtx giode.Context) giode.Dimensions {
-	c.follow()
-	if !c.Visible() {
-		contentView := <box />
-		return contentView.Layout(gtx)
-	}
-	t := c.task()
-	c.snap = t.Snapshot()
-	chips := []giode.Element{}
-	for _, x := range c.env.Tasks.Tasks(c.repoID()) {
-		chips = append(chips, c.chip(x))
-	}
-	actions := []giode.Element{<text style={theme.Caption}>{c.summary(t)}</text>}
-	if c.snap.State == tasks.Running {
-		actions = append(actions, c.stop)
-	} else {
-		// Signing jobs do not retain a restartable command plan.
-		if len(t.Steps) > 0 {
-			actions = append(actions, c.again)
-		}
-		actions = append(actions, c.dismiss)
-	}
-	actions = append(actions, c.copy, c.hide)
-	contentView := <components.Frame st={giode.Styles{Width: -1, Height: consoleHeight, Padding: giode.UniformInset(0), BorderRadius: 14, Background: theme.Sunken}}>
-		               <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 8)}}>
-			               <components.Glyph name="terminal" size={15} color={theme.Primary} />
-			               <box style={{FlexGrow: 1}}>
-				               <row style={{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-					               {...chips}
-				               </row>
-			               </box>
-			               <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				               {...actions}
-			               </row>
-		               </row>
-		               <divider style={{Color: theme.Hairline}} />
-		               <box style={{Width: -1, FlexGrow: 1, Padding: giode.SymmetricInset(0, 6)}}>
-			               <giode.SelectionArea key="console-output" child={c.list} />
-		               </box>
-	               </components.Frame>
-	return contentView.Layout(gtx)
+func consolePanelView() giode.Element {
+	return <box />
+}
+
+func (c *ConsolePanel) text(t *tasks.Task) giode.Element {
+	return <text style={theme.Caption}>{c.summary(t)}</text>
+}
+
+func (c *ConsolePanel) view(chips []giode.Element, actions []giode.Element) giode.Element {
+	return <components.Frame st={giode.Styles{Width: -1, Height: consoleHeight, Padding: giode.UniformInset(0), BorderRadius: 14, Background: theme.Sunken}}>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 8)}}>
+			       <components.Glyph name="terminal" size={15} color={theme.Primary} />
+			       <box style={{FlexGrow: 1}}>
+				       <row style={{Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					       {...chips}
+				       </row>
+			       </box>
+			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       {...actions}
+			       </row>
+		       </row>
+		       <divider style={{Color: theme.Hairline}} />
+		       <box style={{Width: -1, FlexGrow: 1, Padding: giode.SymmetricInset(0, 6)}}>
+			       <giode.SelectionArea key="console-output" child={c.list} />
+		       </box>
+	       </components.Frame>
 }

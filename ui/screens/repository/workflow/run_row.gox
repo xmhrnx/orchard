@@ -1,7 +1,6 @@
 package workflow
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
@@ -11,50 +10,21 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) row(r forge.WorkflowRun) giode.Element {
-	return <components.SelectRow scope="run-row" key={r.ID} sel={v.sel} content={func() giode.Element {
-		       meta := []string{r.Workflow, fmt.Sprintf("#%d", r.Number)}
-		       for _, part := range []string{r.Event, r.Branch, shortHash(r.Commit), r.Actor} {
-			       if part != "" {
-				       meta = append(meta, part)
-			       }
-		       }
-		       title := r.Title
-		       if title == "" {
-			       title = r.Workflow
-		       }
-		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			              <components.RunBadge s={r.State} />
-			              <stack style={{FlexGrow: 1, Gap: 3}}>
-				              <text style={theme.Ellipsis(theme.Strong)}>{title}</text>
-				              <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>
-			              </stack>
-			              <stack style={{Width: 110, Gap: 3, Align: giode.AlignEnd}}>
-				              <text style={{FontSize: 12, FontWeight: giode.FontWeightMedium, Color: runColor(r.State)}}>{r.State.Title()}</text>
-				              <text style={theme.Caption}>{strings.TrimSpace(components.Duration(r.Duration()) + "  " + components.Ago(r.Created))}</text>
-			              </stack>
-			              <components.RowMenu scope="run" key={r.ID} items={[]components.MenuItem{components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() { v.env.OpenURL(r.WebURL) }}, components.MenuItem{Icon: "copy", Label: "Copy link", Run: func() { v.env.Copy("Link", r.WebURL) }}, components.MenuSeparator, components.MenuItem{Icon: "fetch", Label: "Re-run", Run: func() { v.confirmBulk(actRerun, []string{r.ID}) }}, components.MenuItem{Icon: "stop", Label: "Cancel", Run: func() { v.confirmBulk(actCancel, []string{r.ID}) }}, components.MenuItem{Icon: "trash", Label: "Delete", Run: func() { v.confirmBulk(actDelete, []string{r.ID}) }}}} />
-		              </row>
-	       }} />
+func runRowContent(r forge.WorkflowRun, title string, meta []string, items []components.MenuItem) giode.Element {
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <components.RunBadge s={r.State} />
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <text style={theme.Ellipsis(theme.Strong)}>{title}</text>
+			       <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>
+		       </stack>
+		       <stack style={{Width: 110, Gap: 3, Align: giode.AlignEnd}}>
+			       <text style={{FontSize: 12, FontWeight: giode.FontWeightMedium, Color: runColor(r.State)}}>{r.State.Title()}</text>
+			       <text style={theme.Caption}>{strings.TrimSpace(components.Duration(r.Duration()) + "  " + components.Ago(r.Created))}</text>
+		       </stack>
+		       <components.RowMenu scope="run" key={r.ID} items={items} />
+	       </row>
 }
 
-func runColor(s forge.RunState) giode.Color {
-	switch s {
-	case forge.RunSucceeded:
-		return theme.Success
-	case forge.RunFailed:
-		return theme.Danger
-	case forge.RunRunning:
-		return theme.Info
-	case forge.RunWaiting:
-		return theme.Warning
-	}
-	return theme.Muted
-}
-
-func shortHash(h string) string {
-	if len(h) > 7 {
-		return h[:7]
-	}
-	return h
+func (v *View) rowView(r forge.WorkflowRun, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="run-row" key={r.ID} sel={v.sel} content={content} />
 }

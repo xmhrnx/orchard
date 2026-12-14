@@ -1,20 +1,12 @@
 package branch
 
 import (
-	"context"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/internal/gitx"
 	"orchard/ui/components"
 )
 
-func (v *View) menu(b gitx.Branch) giode.Element {
-	return <components.RowMenu scope="branch" key={branchKey(b)} items={[]components.MenuItem{components.MenuItem{Icon: "check", Label: "Check out", Run: func() {
-		       v.act(v.repo.ID, "Switching", "Switched to "+b.Name, func(ctx context.Context, path string) error { return gitx.Checkout(ctx, path, b) })
-	       }}, components.MenuItem{Icon: "merge", Label: "Merge into current branch", Run: func() {
-		       v.act(v.repo.ID, "Merging", "Merged "+b.Name, func(ctx context.Context, path string) error { return gitx.Merge(ctx, path, b.Name, false) })
-	       }}, components.MenuItem{Icon: "branch", Label: "Rebase current branch onto this", Run: func() {
-		       v.act(v.repo.ID, "Rebasing", "Rebased onto "+b.Name, func(ctx context.Context, path string) error { return gitx.Rebase(ctx, path, b.Name) })
-	       }}, components.MenuSeparator, components.MenuItem{Icon: "settings", Label: "Rename…", Run: func() { v.rename(b) }}, components.MenuItem{Icon: "copy", Label: "Copy name", Run: func() { v.env.Copy("Branch name", b.Name) }}}} />
+func menuView(b gitx.Branch, items []components.MenuItem) giode.Element {
+	return <components.RowMenu scope="branch" key={branchKey(b)} items={items} />
 }

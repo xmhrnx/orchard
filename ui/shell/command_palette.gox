@@ -3,90 +3,44 @@ package shell
 import (
 	"gioui.org/io/key"
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/dialog"
-	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
-// Command is an entry of the command palette.
-type Command struct {
-	Icon  string
-	Title string
-	Hint  string
-	Run   func()
-}
-
-// CommandPalette is the Mod+K launcher: type to filter repositories and
-// actions, arrows to move, Enter to run.
-type CommandPalette struct {
-	open     bool
-	field    *input.Input
-	dlg      *dialog.Dialog
-	commands func() []Command
-	all      []Command
-	query    string
-	shown    []Command
-	cursor   int
-}
-
-// maxResults keeps the palette compact.
-const maxResults = 9
-
-// NewCommandPalette creates the palette; commands is read each time it
-// opens. Create it once.
-func NewCommandPalette(commands func() []Command) *CommandPalette {
-	c := &CommandPalette{commands: commands}
-	c.field = giode.Input.Text("Type a repository or an action…", giode.Styles{
-		Background: "transparent", BorderColor: "transparent", FontSize: 15, Color: theme.Text, Padding: giode.SymmetricInset(4, 10),
-	}).Submit(func(string) { c.run(c.cursor) }).
-		OnKeys(c.onKey, key.NameUpArrow, key.NameDownArrow)
+func (c *CommandPalette) bindControls() {
+	c.field = <giode.Input.Text placeholder="Type a repository or an action…" style={{
+		          Background: "transparent", BorderColor: "transparent", FontSize: 15, Color: theme.Text, Padding: giode.SymmetricInset(4, 10),
+	          }} submit={c.handleFieldSubmit} onKeys={c.onKey, key.NameUpArrow, key.NameDownArrow} />
 	c.dlg = <giode.Dialog open={&c.open} content={c.content} style={{
 		        Background: theme.Surface, BorderRadius: 18, BorderWidth: 1,
 		        BorderColor: giode.Mix("theme.primary", "theme.border", 0.3),
 		        BoxShadow:   giode.BoxShadow{Y: 30, Blur: 80, Color: "#000000AA"},
 	        }} padding={giode.UniformInset(10)} />
-	return c
 }
 
-// Open shows the palette with an empty query.
-func (c *CommandPalette) Open() {
-	c.field.SetText("")
-	c.all = c.commands()
-	c.query, c.shown = "", c.filter("")
-	c.cursor = 0
-	c.open = true
-	c.field.Focus()
+func (c *CommandPalette) contentRow() giode.Element {
+	return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 2), Wrap: giode.WrapNoWrap}}>
+		       <components.Glyph name="command" size={18} color={theme.Primary} />
+		       <box style={{FlexGrow: 1}}>
+			       {c.field}
+		       </box>
+		       <components.Kbd spec="Esc" />
+	       </row>
 }
 
-func (c *CommandPalette) content() giode.Element {
-	c.refilter()
-	if c.cursor >= len(c.shown) {
-		c.cursor = 0
-	}
-	rows := []giode.Element{
-		<row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 2), Wrap: giode.WrapNoWrap}}>
-			<components.Glyph name="command" size={18} color={theme.Primary} />
-			<box style={{FlexGrow: 1}}>
-				{c.field}
-			</box>
-			<components.Kbd spec="Esc" />
-		</row>,
-		<divider style={{Color: theme.Hairline}} />,
-	}
-	for i := range c.shown {
-		rows = append(rows, c.row(i))
-	}
-	if len(c.shown) == 0 {
-		rows = append(rows, <box style={{Padding: giode.UniformInset(18)}}>
-			                    <text style={theme.Caption}>{"Nothing matches."}</text>
-		                    </box>)
-	}
+func commandDivider() giode.Element {
+	return <divider style={{Color: theme.Hairline}} />
+}
+
+func noCommands() giode.Element {
+	return <box style={{Padding: giode.UniformInset(18)}}>
+		       <text style={theme.Caption}>Nothing matches.</text>
+	       </box>
+}
+
+func commandResults(rows []giode.Element) giode.Element {
 	return <stack style={{Width: 560, Gap: 4}}>
 		       {...rows}
 	       </stack>
 }
-
-// Layout draws the palette while open.
-func (c *CommandPalette) Layout(gtx giode.Context) giode.Dimensions { return c.dlg.Layout(gtx) }

@@ -1,5 +1,3 @@
-// Package components is Orchard's UI kit: one component per file, built
-// on Giode elements and the theme.
 package components
 
 import (

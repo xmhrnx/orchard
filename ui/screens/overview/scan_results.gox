@@ -9,20 +9,18 @@ import (
 	"orchard/ui/theme"
 )
 
-func (d *ScanDialog) rows() giode.Element {
-	rows := make([]giode.Element, 0, len(d.found))
-	for _, p := range d.found {
-		rel, err := filepath.Rel(d.root, p)
-		if err != nil {
-			rel = p
-		}
-		rows = append(rows, <components.SelectRow scope="scan" key={p} sel={d.sel} content={func() giode.Element {
-			                    return <stack style={{Gap: 2}}>
-				                           <text style={theme.Strong}>{filepath.Base(p)}</text>
-				                           <text style={theme.Ellipsis(theme.CodeDim)}>{rel}</text>
-			                           </stack>
-		                    }} />)
-	}
+func scanResultsRowsStack(p string, rel string) giode.Element {
+	return <stack style={{Gap: 2}}>
+		       <text style={theme.Strong}>{filepath.Base(p)}</text>
+		       <text style={theme.Ellipsis(theme.CodeDim)}>{rel}</text>
+	       </stack>
+}
+
+func (d *ScanDialog) selectRow(p string, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="scan" key={p} sel={d.sel} content={content} />
+}
+
+func scanResultsRowsView(rows []giode.Element) giode.Element {
 	return <stack style={{Width: -1, Gap: 2}}>
 		       {...rows}
 	       </stack>

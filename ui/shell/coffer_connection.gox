@@ -1,74 +1,29 @@
 package shell
 
 import (
-	"bytes"
-	"context"
-	"image"
-	"image/png"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/dialog"
 	"github.com/xmhrnx/giode/v2/ui/components/input"
 
-	"orchard/assets"
 	"orchard/ui/components"
-	"orchard/ui/env"
 )
 
-// CofferConnection is global, independent of the selected repository.
-type CofferConnection struct {
-	env                                *env.Env
-	open, checking, changing, checked  bool
-	err                                error
-	field                              *input.Input
-	dialog                             *dialog.Dialog
-	badge                              *giode.PressableElement
-	icon, mutedIcon                    image.Image
-	pair, refresh, forget, closeButton *giode.ButtonElement
-	stopPoll                           context.CancelFunc
-	stopped                            bool
-	confirm                            *components.ConfirmDialog
-}
-
-func NewCofferConnection(e *env.Env) *CofferConnection {
-	c := &CofferConnection{env: e}
-	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
-	c.mutedIcon, _ = png.Decode(bytes.NewReader(assets.CofferMutedIcon))
-	c.badge = <giode.Pressable content={c.badgeContent} onClick={func(giode.ClickEvent) { c.Open() }} />
+func (c *CofferConnection) bindControls() {
+	c.badge = <giode.Pressable content={c.badgeContent} onClick={c.handleBadge} />
 	c.pair = <components.Button label="Connect" icon="check" kind={components.Primary} onClick={c.submit} />
 	c.refresh = <components.Button label="Check connection" icon="fetch" kind={components.Secondary} onClick={c.check} />
 	c.forget = <components.Button label="Forget pairing" icon="erase" kind={components.Secondary} onClick={c.disconnect} />
 	c.closeButton = <components.Button label="Close" icon="" kind={components.Secondary} onClick={c.close} />
 	c.dialog = <giode.Dialog open={&c.open} content={c.content} style={components.DialogPanel()} />
 	c.confirm = <components.NewConfirmDialog />
-	return c
 }
 
-func (c *CofferConnection) Open() {
-	c.open = true
-	c.newField()
-	c.check()
+func (c *CofferConnection) pairingField() *input.Input {
+	return <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} password={true} submit={c.handleFieldSubmit} />
 }
 
-func (c *CofferConnection) newField() {
-	c.field = <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} password={true} submit={func(string) { c.submit() }} />
-}
-
-func (c *CofferConnection) close() {
-	c.open = false
-	if c.field != nil {
-		c.field.SetText("")
-		c.field = nil
-	}
-}
-
-func (c *CofferConnection) Layout(gtx giode.Context) giode.Dimensions {
-	if !c.open {
-		c.close()
-	}
-	contentView := <stack>
-		               {c.dialog}
-		               {c.confirm}
-	               </stack>
-	return contentView.Layout(gtx)
+func (c *CofferConnection) view() giode.Element {
+	return <stack>
+		       {c.dialog}
+		       {c.confirm}
+	       </stack>
 }

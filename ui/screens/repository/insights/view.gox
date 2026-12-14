@@ -1,89 +1,34 @@
 package insights
 
 import (
-	"time"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
-	"orchard/internal/core"
-	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// View shows what the hosting service knows about a repository:
-// stars, forks and watchers, views and clones, release downloads,
-// commit activity, languages, contributors, referrers and community
-// standards.
-type View struct {
-	loads     env.Generation
-	fresh     env.Freshness
-	env       *env.Env
-	repo      *core.RepoState
-	account   forge.Account
-	slug      string
-	linked    bool
-	supported bool
-	loading   bool
-	retryAt   time.Time
-	loadErr   error
-	data      forge.Insights
-	loaded    bool
-	page      *scroll.Scroll
-	traffic   *TrafficCard
-	activity  *ActivityCard
-	languages *LanguagesCard
-	reload    *components.IconAction
-	openWeb   *components.IconAction
-	openSite  *giode.ButtonElement
-	retry     *giode.ButtonElement
-	connect   *giode.ButtonElement
-}
-
-// New creates the view. Create it once.
-func New(e *env.Env) *View {
-	v := &View{env: e, traffic: NewTrafficCard(), activity: NewActivityCard(), languages: NewLanguagesCard()}
+func (v *View) bindControls() {
 	v.page = <giode.Scroll content={v.content} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
-	v.openWeb = <components.NewIconAction icon="external" hint="Open on the web" onClick={func() {
-		            if u := v.data.Overview.WebURL; u != "" {
-			            e.OpenURL(u)
-		            }
-	            }} />
-	v.openSite = <components.Button label="Open site" icon="external" kind={components.Secondary} onClick={func() {
-		             if p := v.data.Pages; p != nil && p.URL != "" {
-			             e.OpenURL(p.URL)
-		             }
-	             }} />
+	v.openWeb = <components.NewIconAction icon="external" hint="Open on the web" onClick={v.handleOpenWeb} />
+	v.openSite = <components.Button label="Open site" icon="external" kind={components.Secondary} onClick={v.handleOpenSite} />
 	v.retry = <components.Button label="Try again" icon="fetch" kind={components.Secondary} onClick={v.load} />
-	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
-	return v
+	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={v.handleConnect} />
 }
 
-// Layout draws the view.
-func (v *View) Layout(gtx giode.Context) giode.Dimensions {
-	// Only the visible tab retries pending activity. Active repositories
-	// already get a frame on each work-tree check.
-	retry := !v.retryAt.IsZero() && !gtx.Now.Before(v.retryAt)
-	if v.linked && !v.loading && (retry || v.fresh.Stale(v.repo, env.HostedEvery)) {
-		v.retryAt = time.Time{}
-		v.load()
-	}
-	head := []giode.Element{<box style={{FlexGrow: 1}}>
-		                        <text style={theme.CodeDim}>{v.slug}</text>
-	                        </box>}
-	if v.linked && v.supported {
-		head = append(head, v.openWeb, v.reload)
-	}
-	contentView := <stack style={{Width: -1, Height: -1, Gap: 12}}>
-		               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 4}}}>
-			               {...head}
-		               </row>
-		               <box style={{Width: -1, FlexGrow: 1}}>
-			               {v.body()}
-		               </box>
-	               </stack>
-	return contentView.Layout(gtx)
+func (v *View) view() giode.Element {
+	return <stack style={{Width: -1, Height: -1, Gap: 12}}>
+		       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 4}}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.CodeDim}>{v.slug}</text>
+			       </box>
+			       <visible if={v.linked && v.supported}>
+				       {v.openWeb}
+				       {v.reload}
+			       </visible>
+		       </row>
+		       <box style={{Width: -1, FlexGrow: 1}}>
+			       <v.body />
+		       </box>
+	       </stack>
 }

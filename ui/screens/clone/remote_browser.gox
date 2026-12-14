@@ -2,74 +2,46 @@ package clone
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
 
-	"orchard/internal/forge"
 	"orchard/ui/components"
 	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// RemoteBrowser lists an account's repositories and clones any number
-// of them in one go, marking the ones already on this computer.
-type RemoteBrowser struct {
-	gen       env.Generation
-	env       *env.Env
-	jobs      *CloneJobs
-	account   *dropdown.Select
-	seen      string
-	repos     []forge.RemoteRepo
-	shown     []forge.RemoteRepo
-	loading   bool
-	sel       *components.Selection
-	search    *components.SearchBox
-	list      *giode.LazyListElement
-	bulk      *components.BulkBar
-	dest      *components.FolderField
-	load      *giode.ButtonElement
-	connect   *giode.ButtonElement
-	loadedFor string
-}
-
-// NewRemoteBrowser creates the browser. Create it once.
-func NewRemoteBrowser(e *env.Env, jobs *CloneJobs) *RemoteBrowser {
-	b := &RemoteBrowser{env: e, jobs: jobs, sel: components.NewSelection()}
-	b.account = <giode.Input.Select style={components.FieldStyle().With(giode.Styles{Width: 280})} options={[]string{"No accounts"}} onChange={func(int) { b.fetch() }} />
+func (b *RemoteBrowser) bindControls(e *env.Env) {
+	b.account = <giode.Input.Select style={components.FieldStyle(giode.Styles{Width: 280})} options={[]string{"No accounts"}} onChange={b.handleAccountChange} />
 	b.search = <components.NewSearchBox placeholder="Filter repositories" />
 	b.dest = <components.NewFolderField e={e} title="Clone into…" />
 	b.load = <components.Button label="Refresh" icon="fetch" kind={components.Secondary} onClick={b.fetch} />
-	b.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
-	b.list = <giode.LazyList count={func() int { return len(b.shown) }} key={func(i int) any { return b.shown[i].FullName }} item={func(i int) giode.Element { return b.row(b.shown[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	b.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={b.handleConnect} />
+	b.list = <giode.LazyList count={b.listCount} key={b.listKey} item={b.listItem} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	b.bulk = <components.NewBulkBar sel={b.sel} one="repository" many="repositories">
 		         <components.Button label="Clone selected" icon="clone" kind={components.Primary} onClick={b.cloneSelected} />
 	         </components.NewBulkBar>
-	return b
 }
 
-// Layout draws the browser.
-func (b *RemoteBrowser) Layout(gtx giode.Context) giode.Dimensions {
-	b.syncAccounts()
-	b.filter()
-	contentView := <box style={{Width: -1, Height: -1}}>
-		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
-			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				               {b.account}
-				               <box style={{FlexGrow: 1}}>
-					               {b.search}
-				               </box>
-				               {b.load}
-			               </row>
-			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				               <text style={theme.Caption}>{"Clone into"}</text>
-				               <box style={{FlexGrow: 1}}>
-					               {b.dest}
-				               </box>
-			               </row>
-			               <components.ListFrame body={b.body()} />
-		               </stack>
-		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			               {b.bulk}
-		               </box>
-	               </box>
-	return contentView.Layout(gtx)
+func (b *RemoteBrowser) view() giode.Element {
+	return <box style={{Width: -1, Height: -1}}>
+		       <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       {b.account}
+				       <box style={{FlexGrow: 1}}>
+					       {b.search}
+				       </box>
+				       {b.load}
+			       </row>
+			       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       <text style={theme.Caption}>Clone into</text>
+				       <box style={{FlexGrow: 1}}>
+					       {b.dest}
+				       </box>
+			       </row>
+			       <components.ListFrame>
+				       <b.body />
+			       </components.ListFrame>
+		       </stack>
+		       <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			       {b.bulk}
+		       </box>
+	       </box>
 }

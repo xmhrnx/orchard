@@ -8,21 +8,19 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) group(title string, count int, actions []giode.Element, rows []giode.Element) giode.Element {
-	head := append([]giode.Element{
-		<box style={{FlexGrow: 1}}>
-			<text style={theme.Overline}>{fmt.Sprintf("%s · %d", title, count)}</text>
-		</box>,
-	}, actions...)
-	kids := []giode.Element{<row style={{Width: -1, Align: giode.AlignCenter, Padding: giode.Inset{Left: 10, Right: 4}, Wrap: giode.WrapNoWrap}}>
-		                        {...head}
-	                        </row>}
-	if len(rows) == 0 {
-		kids = append(kids, <box style={{Padding: giode.SymmetricInset(10, 6)}}>
-			                    <text style={{FontSize: 12, Color: theme.Faint}}>{"Nothing here"}</text>
-		                    </box>)
-	}
+func (v *View) group(title string, count int, actions, rows []giode.Element) giode.Element {
 	return <stack style={{Width: -1, Gap: 2}}>
-		       {...append(kids, rows...)}
+		       <row style={{Width: -1, Align: giode.AlignCenter, Padding: giode.Inset{Left: 10, Right: 4}, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.Overline}>{fmt.Sprintf("%s · %d", title, count)}</text>
+			       </box>
+			       {...actions}
+		       </row>
+		       <visible if={len(rows) == 0}>
+			       <box style={{Padding: giode.SymmetricInset(10, 6)}}>
+				       <text style={{FontSize: 12, Color: theme.Faint}}>Nothing here</text>
+			       </box>
+		       </visible>
+		       {...rows}
 	       </stack>
 }

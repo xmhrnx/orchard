@@ -7,15 +7,17 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) listPane() giode.Element {
-	if len(v.data.commits) == 0 {
-		if v.loading {
-			return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-				       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
-			       </box>
-		}
-		return <components.EmptyState icon="history" title="No commits yet" body="Make the first commit from the Changes tab." action={nil} />
-	}
+func loadingCommits() giode.Element {
+	return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+		       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
+	       </box>
+}
+
+func commitListNoCommitsYet() giode.Element {
+	return <components.EmptyState icon="history" title="No commits yet" body="Make the first commit from the Changes tab." action={nil} />
+}
+
+func (v *View) listPaneView() giode.Element {
 	return <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(6)}}>
 		       {v.list}
 	       </box>

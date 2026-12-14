@@ -1,33 +1,29 @@
 package project
 
 import (
-	"strings"
-
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/project"
 	"orchard/ui/theme"
 )
 
-func (p *BuildTargetsPanel) status(loaded bool, err error) giode.Element {
-	switch {
-	case !loaded:
-		return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
-			       <text style={theme.Caption}>{"Asking giode doctor what this computer can build…"}</text>
-		       </row>
-	case err != nil:
-		msg := err.Error()
-		if hint := project.InstallHint("giode"); strings.Contains(msg, "not found") {
-			msg = hint
-		}
-		return <text style={{FontSize: 12, Color: theme.Warning, MaxWidth: 420}}>{msg}</text>
-	}
-	if p.settingUp() != "" {
-		return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-			       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
-			       <text style={theme.Caption}>{"Setting up " + p.settingUp() + "; progress is in the console below."}</text>
-		       </row>
-	}
-	return <text style={theme.Caption}>{"Checked with giode doctor. Your choice is saved for this repository."}</text>
+func checkingTargets() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+		       <text style={theme.Caption}>Asking giode doctor what this computer can build…</text>
+	       </row>
+}
+
+func doctorError(msg string) giode.Element {
+	return <text style={{FontSize: 12, Color: theme.Warning, MaxWidth: 420}}>{msg}</text>
+}
+
+func (p *BuildTargetsPanel) statusRow() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+		       <text style={theme.Caption}>{"Setting up " + p.settingUp() + "; progress is in the console below."}</text>
+	       </row>
+}
+
+func targetsReady() giode.Element {
+	return <text style={theme.Caption}>Checked with giode doctor. Your choice is saved for this repository.</text>
 }

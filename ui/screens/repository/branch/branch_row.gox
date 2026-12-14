@@ -10,43 +10,29 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) row(b gitx.Branch) giode.Element {
-	return <components.SelectRow scope="branch-row" key={branchKey(b)} sel={v.sel} content={func() giode.Element {
-		       name := []giode.Element{}
-		       if b.Current {
-			       name = append(name, <components.Pill icon="check" text="current" fg={theme.OnPrimary} bg={theme.Primary} />)
-		       }
-		       icon, tint := "branch", theme.Primary
-		       if b.Remote {
-			       icon, tint = "globe", theme.Info
-		       }
-		       nameStyle := theme.Ellipsis(theme.Tinted(theme.Code, theme.Text))
-		       nameStyle.MaxWidth = 300
-		       name = append(name, <components.Glyph name={icon} size={14} color={tint} />, <text style={nameStyle}>{b.Name}</text>)
-		       if b.Upstream != "" {
-			       name = append(name, <components.Pill icon="link" text={upstreamLabel(b)} fg={theme.Muted} bg={theme.Hover} />)
-		       }
-		       if b.Track != "" {
-			       name = append(name, <components.Pill icon="" text={strings.Trim(b.Track, "[]")} fg={theme.Accent} bg={theme.AccentSoft} />)
-		       }
-		       return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			              <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: 480}}>
-				              {...name}
-			              </row>
-			              <box style={{FlexGrow: 1}}>
-				              <text style={theme.Ellipsis(theme.Caption)}>{b.Subject}</text>
-			              </box>
-			              <text style={theme.CodeDim}>{b.Hash}</text>
-			              {v.menu(b)}
-		              </row>
-	       }} />
+func (v *View) branchRowContent(b gitx.Branch, icon string, tint giode.Color, nameStyle giode.Styles) giode.Element {
+	return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: 480}}>
+			       <visible if={b.Current}>
+				       <components.Pill icon="check" text="current" fg={theme.OnPrimary} bg={theme.Primary} />
+			       </visible>
+			       <components.Glyph name={icon} size={14} color={tint} />
+			       <text style={nameStyle}>{b.Name}</text>
+			       <visible if={b.Upstream != ""}>
+				       <components.Pill icon="link" text={upstreamLabel(b)} fg={theme.Muted} bg={theme.Hover} />
+			       </visible>
+			       <visible if={b.Track != ""}>
+				       <components.Pill icon="" text={strings.Trim(b.Track, "[]")} fg={theme.Accent} bg={theme.AccentSoft} />
+			       </visible>
+		       </row>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Caption)}>{b.Subject}</text>
+		       </box>
+		       <text style={theme.CodeDim}>{b.Hash}</text>
+		       <v.menu b={b} />
+	       </row>
 }
 
-// upstreamLabel names a branch's upstream briefly: just the remote when
-// the branch tracks its namesake there ("origin" for origin/main).
-func upstreamLabel(b gitx.Branch) string {
-	if remote, ref, ok := strings.Cut(b.Upstream, "/"); ok && ref == b.Name {
-		return remote
-	}
-	return b.Upstream
+func (v *View) rowView(b gitx.Branch, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="branch-row" key={branchKey(b)} sel={v.sel} content={content} />
 }

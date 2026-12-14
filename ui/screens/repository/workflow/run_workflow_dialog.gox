@@ -2,50 +2,22 @@ package workflow
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/dialog"
-	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
-	"github.com/xmhrnx/giode/v2/ui/components/input"
 
-	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// RunWorkflowDialog starts a workflow by hand on a branch or tag.
-type RunWorkflowDialog struct {
-	env        *env.Env
-	open       bool
-	request    env.Generation
-	submitting bool
-	account    forge.Account
-	slug       string
-	workflows  []forge.Workflow
-	loading    bool
-	onStarted  func()
-	pick       *dropdown.Select
-	ref        *input.Input
-	start      *giode.ButtonElement
-	cancel     *giode.ButtonElement
-	dlg        *dialog.Dialog
-}
-
-// NewRunWorkflowDialog creates the dialog; started runs after a
-// workflow was started. Create it once.
-func NewRunWorkflowDialog(e *env.Env, started func()) *RunWorkflowDialog {
-	d := &RunWorkflowDialog{env: e, onStarted: started}
-	d.pick = <giode.Input.Select style={components.FieldStyle().With(giode.Styles{Width: -1})} options={[]string{"Loading…"}} />
-	d.ref = <giode.Input.Text placeholder="main" style={components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono})} submit={func(string) { d.submit() }} />
+func (d *RunWorkflowDialog) bindControls() {
+	d.pick = <giode.Input.Select style={components.FieldStyle(giode.Styles{Width: -1})} options={[]string{"Loading…"}} />
+	d.ref = <giode.Input.Text placeholder="main" style={components.FieldStyle(giode.Styles{FontFamily: theme.Mono})} submit={d.handleRefSubmit} />
 	d.start = <components.Button label="Run" icon="play" kind={components.Primary} onClick={d.submit} />
 	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={d.close} />
 	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
-	return d
 }
 
-func (d *RunWorkflowDialog) content() giode.Element {
-	d.start.Disabled(d.submitting || d.loading || len(d.workflows) == 0)
+func (d *RunWorkflowDialog) contentView() giode.Element {
 	return <stack style={{Gap: 16, Width: 480}}>
-		       <text style={theme.Heading}>{"Run a workflow"}</text>
+		       <text style={theme.Heading}>Run a workflow</text>
 		       <components.Field label="Workflow" hint="On GitHub the workflow needs a workflow_dispatch trigger." control={d.pick} />
 		       <components.Field label="Branch or tag" hint="" control={d.ref} />
 		       <row style={{Width: -1, Gap: 8, Justify: giode.JustifyEnd}}>
@@ -54,6 +26,3 @@ func (d *RunWorkflowDialog) content() giode.Element {
 		       </row>
 	       </stack>
 }
-
-// Layout draws the dialog.
-func (d *RunWorkflowDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

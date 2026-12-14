@@ -7,30 +7,23 @@ import (
 	"orchard/ui/theme"
 )
 
-func (c *CommandPalette) row(i int) giode.Element {
-	return giode.Keyed("palette-row", i, func() *giode.PressableElement {
-		return <giode.Pressable content={func(s giode.PressState) giode.Element {
-			       if i >= len(c.shown) {
-				       return <box />
-			       }
-			       cur := c.shown[i]
-			       if s.Hovered && c.cursor != i {
-				       c.cursor = i
-			       }
-			       bg, fg := giode.Color("transparent"), theme.Muted
-			       if c.cursor == i {
-				       bg, fg = theme.Selected, theme.Primary
-			       }
-			       return <row style={{
-				              Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				              Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
-			              }}>
-				              <components.Glyph name={cur.Icon} size={16} color={fg} />
-				              <box style={{FlexGrow: 1}}>
-					              <text style={theme.Ellipsis(theme.Body)}>{cur.Title}</text>
-				              </box>
-				              <text style={theme.Ellipsis(theme.Caption)}>{cur.Hint}</text>
-			              </row>
-		       }} onClick={func(giode.ClickEvent) { c.run(i) }} />
-	})
+func commandRowBox() giode.Element {
+	return <box />
+}
+
+func commandRowContent(bg giode.Color, cur Command, fg giode.Color) giode.Element {
+	return <row style={{
+		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
+	       }}>
+		       <components.Glyph name={cur.Icon} size={16} color={fg} />
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Body)}>{cur.Title}</text>
+		       </box>
+		       <text style={theme.Ellipsis(theme.Caption)}>{cur.Hint}</text>
+	       </row>
+}
+
+func rowPressable(content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} onClick={onClick} />
 }

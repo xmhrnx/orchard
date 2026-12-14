@@ -3,39 +3,15 @@ package overview
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/core"
 	"orchard/ui/components"
 )
 
-func (s *Screen) item(i int) giode.Element {
-	it := s.items[i]
-	if it.section == nil {
-		return <box style={{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
-			       <components.RepoCardFor r={it.repo} sel={s.sel} act={s.actions} />
-		       </box>
-	}
-	sec := it.section
-	ids := make([]string, len(sec.Repos))
-	behind := 0
-	for j, r := range sec.Repos {
-		ids[j] = r.ID
-		if r.Status.Behind > 0 {
-			behind++
-		}
-	}
-	key := sec.Key
-	info := components.SectionInfo{Icon: sectionIcon(sec.Kind), Title: sec.Title, Count: len(sec.Repos), Behind: behind, Collapsed: s.collapsed[key]}
-	return <components.SectionHeaderFor key={key} info={info} onToggle={func() { s.collapsed[key] = !s.collapsed[key] }} onUpdate={func() { s.runOn(core.OpPull, ids) }} />
+func (s *Screen) itemBox(it repoListItem) giode.Element {
+	return <box style={{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
+		       <components.RepoCardFor r={it.repo} sel={s.sel} act={s.actions} />
+	       </box>
 }
 
-func sectionIcon(kind string) string {
-	switch kind {
-	case core.SectionHost:
-		return "server"
-	case core.SectionGroup:
-		return "layers"
-	case core.SectionLocal:
-		return "folder"
-	}
-	return "link"
+func itemView(key string, info components.SectionInfo, onToggle func(), onUpdate func()) giode.Element {
+	return <components.SectionHeaderFor key={key} info={info} onToggle={onToggle} onUpdate={onUpdate} />
 }

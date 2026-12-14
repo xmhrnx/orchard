@@ -1,104 +1,55 @@
 package project
 
 import (
-	"strings"
-
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
-	"orchard/internal/project"
-	"orchard/internal/signing"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// BuildTargetsPanel is the build dropdown: every giode target, checked
-// against giode doctor, with the ones to build ticked. The choice is
-// saved per repository at once, so Build needs no setup next time.
-type BuildTargetsPanel struct {
-	env       *env.Env
-	repoID    func() string
-	doctor    *doctorCache
-	setup     func(setups ...string)
-	settingUp func() string
-	boxes     map[string]*checkbox.Checkbox
-	fixes     map[string]*giode.PressableElement
-	recheck   *components.IconAction
-	build     *giode.ButtonElement
-	signed    *giode.ButtonElement
-	fixAll    *giode.ButtonElement
-	missing   []string
-}
-
-// NewBuildTargetsPanel creates the panel; build starts a build of the
-// ticked targets, setup runs giode doctor install for what targets
-// lack, and settingUp names the setups running ("" when none). Create
-// it once.
-func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string, build, signed func(), setup func(...string), settingUp func() string) *BuildTargetsPanel {
-	p := &BuildTargetsPanel{env: e, repoID: repoID, doctor: doctor, setup: setup, settingUp: settingUp,
-		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{}}
-	for _, t := range project.Targets {
-		id, need := t.ID, t.Setup
-		p.boxes[id] = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { p.set(id, on) }} />
-		if t.Settable() {
-			p.fixes[id] = <giode.Pressable content={func(s giode.PressState) giode.Element {
-				              st := giode.Styles{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary,
-					              Padding: giode.SymmetricInset(8, 3), BorderRadius: 6}
-				              if s.Hovered {
-					              st.Background = giode.Mix("theme.primary", "transparent", 0.85)
-				              }
-				              return <text style={st}>{"Set up"}</text>
-			              }} label={"Set up " + need + " with giode doctor install"} onClick={func(giode.ClickEvent) { setup(need) }} />
-		}
-	}
-	p.fixAll = <components.Button label="Set up missing tools" icon="download" kind={components.Secondary} onClick={func() { setup(p.missing...) }} />
-	p.recheck = <components.NewIconAction icon="fetch" hint="Check again with giode doctor" onClick={func() { doctor.refresh(p.dir()) }} />
+func (p *BuildTargetsPanel) bindControls(build func(), signed func()) {
 	p.build = <components.Button label="Build" icon="play" kind={components.Primary} onClick={build} />
 	p.signed = <components.Button label="Build signed…" icon="lock" kind={components.Secondary} onClick={signed} />
-	return p
 }
 
-// Layout draws the panel.
-func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
-	d, loaded, err := p.doctor.get(p.dir())
-	rows := []giode.Element{
-		<row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			<box style={{FlexGrow: 1}}>
-				<text style={theme.Overline}>{"Build targets"}</text>
-			</box>
-			{p.recheck}
-		</row>,
-		p.status(loaded, err),
-		<divider style={{Color: theme.Hairline}} />,
-	}
-	for _, t := range project.Targets {
-		rows = append(rows, p.row(t, d, loaded && err == nil))
-	}
-	p.build.Label("Build " + components.Plural(len(p.Targets()), "target", "targets"))
-	foot := []giode.Element{<box style={{FlexGrow: 1}} />}
-	p.missing = nil
-	if loaded && err == nil {
-		p.missing = missingSetups(d)
-	}
-	if len(p.missing) > 0 {
-		busy := p.settingUp() != ""
-		p.fixAll.Label("Set up " + strings.Join(p.missing, ", ")).Loading(busy).Disabled(busy)
-		foot = []giode.Element{p.fixAll, <box style={{FlexGrow: 1}} />}
-	}
-	for _, t := range p.Targets() {
-		if p.env.CanSignWithCoffer() && signing.Supported(t) {
-			foot = append(foot, p.signed)
-			break
-		}
-	}
-	foot = append(foot, p.build)
-	rows = append(rows, <divider style={{Color: theme.Hairline}} />,
-		<row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
-			{...foot}
-		</row>)
-	contentView := <stack style={{Width: 440, Gap: 6}}>
-		               {...rows}
-	               </stack>
-	return contentView.Layout(gtx)
+func targetCheckbox(onChange func(on bool)) *checkbox.Checkbox {
+	return <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={onChange} />
+}
+
+func setupLabel(st giode.Styles) giode.Element {
+	return <text style={st}>Set up</text>
+}
+
+func newSetupLink(need string, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={"Set up " + need + " with giode doctor install"} onClick={onClick} />
+}
+
+func setupAllButton(onClick func()) *giode.ButtonElement {
+	return <components.Button label="Set up missing tools" icon="download" kind={components.Secondary} onClick={onClick} />
+}
+
+func recheckButton(onClick func()) *components.IconAction {
+	return <components.NewIconAction icon="fetch" hint="Check again with giode doctor" onClick={onClick} />
+}
+
+func (p *BuildTargetsPanel) view(status giode.Element, rows []giode.Element, canSign bool) giode.Element {
+	return <stack style={{Width: 440, Gap: 6}}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.Overline}>Build targets</text>
+			       </box>
+			       {p.recheck}
+		       </row>
+		       {status}
+		       <divider style={{Color: theme.Hairline}} />
+		       {...rows}
+		       <divider style={{Color: theme.Hairline}} />
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+			       <visible if={len(p.missing) > 0}>{p.fixAll}</visible>
+			       <box style={{FlexGrow: 1}} />
+			       <visible if={canSign}>{p.signed}</visible>
+			       {p.build}
+		       </row>
+	       </stack>
 }

@@ -3,28 +3,11 @@ package components
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/core"
 	"orchard/ui/theme"
 )
 
-func (c *RepoCard) content(s giode.PressState) giode.Element {
-	r := c.repo
-	border, bg := theme.Hairline, theme.Surface
-	if c.sel.Has(r.ID) {
-		border, bg = giode.Mix("theme.primary", "theme.border", 0.55), theme.Selected
-	} else if s.Hovered {
-		border = giode.Mix("theme.primary", "theme.border", 0.3)
-	}
-	subtitle := <text style={theme.Ellipsis(theme.CodeDim)}>{ShortPath(r.Path)}</text>
-	if r.Err != nil && r.Busy == "" {
-		subtitle = <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{r.Err.Error()}</text>
-	}
-	name := []giode.Element{<text style={theme.Ellipsis(giode.Styles{FontSize: 14.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Text})}>{r.Name}</text>}
-	if r.Pinned {
-		name = append(name, <Glyph name="pin" size={12} color={theme.Accent} />)
-	}
-	if r.Group != "" {
-		name = append(name, <Pill icon="" text={r.Group} fg={theme.Muted} bg={theme.Hover} />)
-	}
+func (c *RepoCard) contentView(bg giode.Color, border giode.Color, r *core.RepoState) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.Inset{Top: 12, Bottom: 12, Left: 14, Right: 10}, BorderRadius: 14,
@@ -36,9 +19,20 @@ func (c *RepoCard) content(s giode.PressState) giode.Element {
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 4, MinWidth: 120}}>
 			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				       {...name}
+				       <text style={theme.Ellipsis(giode.Styles{FontSize: 14.5, FontWeight: giode.FontWeightSemiBold, Color: theme.Text})}>{r.Name}</text>
+				       <visible if={r.Pinned}>
+					       <Glyph name="pin" size={12} color={theme.Accent} />
+				       </visible>
+				       <visible if={r.Group != ""}>
+					       <Pill icon="" text={r.Group} fg={theme.Muted} bg={theme.Hover} />
+				       </visible>
 			       </row>
-			       {subtitle}
+			       <visible if={r.Err != nil && r.Busy == ""}>
+				       <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{r.Err.Error()}</text>
+			       </visible>
+			       <visible if={r.Err == nil || r.Busy != ""}>
+				       <text style={theme.Ellipsis(theme.CodeDim)}>{ShortPath(r.Path)}</text>
+			       </visible>
 		       </stack>
 		       <BranchLabel st={r.Status} />
 		       <box style={{MinWidth: 150}}>

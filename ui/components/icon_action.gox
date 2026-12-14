@@ -7,22 +7,14 @@ import (
 	"orchard/ui/theme"
 )
 
-// IconAction is a compact glyph button with a tooltip.
-type IconAction struct {
-	tip *tooltip.Tooltip
+func actionTooltip(hint string, onClick func(), icon string) *tooltip.Tooltip {
+	return <tooltip content={hint}>
+		       <iconButton style={{
+			       Background:   theme.Text,
+			       BorderRadius: theme.RadiusSmall,
+			       Padding:      giode.UniformInset(6),
+		       }} variant={giode.IconButtonGhost} label={hint} onClick={onClick}>
+			       <Glyph name={icon} size={16} color={theme.Muted} />
+		       </iconButton>
+	       </tooltip>
 }
-
-// NewIconAction creates an icon button. Create it once.
-func NewIconAction(icon, hint string, onClick func()) *IconAction {
-	btn := <iconButton style={{
-		       Background:   theme.Text,
-		       BorderRadius: theme.RadiusSmall,
-		       Padding:      giode.UniformInset(6),
-	       }} variant={giode.IconButtonGhost} label={hint} onClick={onClick}>
-		       <Glyph name={icon} size={16} color={theme.Muted} />
-	       </iconButton>
-	return &IconAction{tip: <tooltip content={hint}>{btn}</tooltip>}
-}
-
-// Layout draws the button.
-func (a *IconAction) Layout(gtx giode.Context) giode.Dimensions { return a.tip.Layout(gtx) }

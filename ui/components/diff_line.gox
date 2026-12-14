@@ -3,26 +3,10 @@ package components
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/gitx"
 	"orchard/ui/theme"
 )
 
-func diffLine(l gitx.DiffLine) giode.Element {
-	fg, bg := theme.Text, giode.Color("transparent")
-	switch l.Kind {
-	case gitx.LineAdded:
-		fg, bg = giode.Mix(string(theme.Success), "theme.text", 0.75), giode.Mix(string(theme.Success), "theme.surface", 0.12)
-	case gitx.LineRemoved:
-		fg, bg = giode.Mix(string(theme.Danger), "theme.text", 0.75), giode.Mix(string(theme.Danger), "theme.surface", 0.12)
-	case gitx.LineHunk:
-		fg, bg = theme.Info, theme.InfoSoft
-	case gitx.LineMeta:
-		fg = theme.Muted
-	}
-	lineText := l.Text
-	if lineText == "" {
-		lineText = " "
-	}
+func diffLineView(bg giode.Color, fg giode.Color, lineText string) giode.Element {
 	return <box style={{Width: -1, Background: bg, Padding: giode.SymmetricInset(14, 1)}}>
 		       <text style={{FontFamily: theme.Mono, FontSize: 12, Color: fg, LineHeight: 18}}>{lineText}</text>
 	       </box>

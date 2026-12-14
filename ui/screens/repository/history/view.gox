@@ -1,82 +1,46 @@
 package history
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 
-	"orchard/internal/core"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// View is the commit tree: every branch's history drawn as
-// lanes, searchable, with the selected commit's details beside it.
-type View struct {
-	loads    env.Generation
-	env      *env.Env
-	repo     *core.RepoState
-	data     historyData
-	loading  bool
-	revision int
-	shown    int
-	arrived  map[string]bool
-	index    map[string]int
-	filtered historyFilter
-	visible  []int
-	selected string
-	search   *components.SearchBox
-	all      *toggle.Switch
-	reload   *components.IconAction
-	list     *giode.LazyListElement
-	panel    *CommitPanel
-}
-
-// New creates the view. Create it once.
-func New(e *env.Env) *View {
-	v := &View{env: e}
+func (v *View) bindControls() {
 	v.search = <components.NewSearchBox placeholder="Search subject, author or hash" />
-	v.all = <giode.Input.Switch label="All branches" style={{FontSize: 12.5, Color: theme.Muted}} onChange={func(bool) { v.load() }} />
-	v.all.SetChecked(true)
-	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={func() { v.load() }} />
-	v.panel = NewCommitPanel(e, func() { v.load() }, func() { v.selected = "" })
-	v.list = <giode.LazyList count={func() int { return len(v.visible) }} key={func(i int) any { return v.data.commits[v.visible[i]].Hash }} item={func(i int) giode.Element { return v.row(v.visible[i]) }} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
-	return v
+	v.all = <giode.Input.Switch label="All branches" style={{FontSize: 12.5, Color: theme.Muted}} onChange={v.handleAllChange} />
 }
 
-// Layout draws the view.
-func (v *View) Layout(gtx giode.Context) giode.Dimensions {
-	if v.repo != nil && v.repo.Revision != v.revision && !v.loading {
-		v.load() // a pull, fetch, commit or checkout changed the history
-	}
-	v.filter()
-	count := fmt.Sprintf("%d commits", len(v.visible))
-	if len(v.data.commits) == historyLimit {
-		count = fmt.Sprintf("latest %d commits", historyLimit)
-	}
-	list := <components.FilledFrame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}}>{v.listPane()}</components.FilledFrame>
-	body := []giode.Element{list}
-	if v.selected != "" {
-		body = append(body, v.panel)
-	}
-	contentView := <stack style={{Width: -1, Height: -1, Gap: 12}}>
-		               <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			               <box style={{Width: 340}}>
-				               {v.search}
-			               </box>
-			               <box style={{Width: 150}}>
-				               {v.all}
-			               </box>
-			               <box style={{FlexGrow: 1}}>
-				               <text style={theme.Caption}>{count}</text>
-			               </box>
-			               {v.reload}
-		               </row>
-		               <row style={{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
-			               {...body}
-		               </row>
-	               </stack>
-	return contentView.Layout(gtx)
+func (v *View) newReload() *components.IconAction {
+	return <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
+}
+
+func (v *View) newList() *giode.LazyListElement {
+	return <giode.LazyList count={v.listCount} key={v.listKey} item={v.listItem} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+}
+
+func (v *View) view(count string) giode.Element {
+	return <stack style={{Width: -1, Height: -1, Gap: 12}}>
+		       <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{Width: 340}}>
+				       {v.search}
+			       </box>
+			       <box style={{Width: 150}}>
+				       {v.all}
+			       </box>
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.Caption}>{count}</text>
+			       </box>
+			       {v.reload}
+		       </row>
+		       <row style={{Width: -1, FlexGrow: 1, Gap: 14, Wrap: giode.WrapNoWrap}}>
+			       <components.FilledFrame st={giode.Styles{FlexGrow: 1, Height: -1, Padding: giode.UniformInset(0)}}>
+				       <v.listPane />
+			       </components.FilledFrame>
+			       <visible if={v.selected != ""}>
+				       {v.panel}
+			       </visible>
+		       </row>
+	       </stack>
 }

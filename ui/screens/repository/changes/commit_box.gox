@@ -1,19 +1,12 @@
 package changes
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/theme"
 )
 
-func (v *View) commitBox() giode.Element {
-	st := v.repo().Status
-	hint := fmt.Sprintf("%d staged", len(st.Staged))
-	if len(st.Staged) == 0 {
-		hint = "nothing staged: commit will include every change"
-	}
+func (v *View) commitBoxView(hint string) giode.Element {
 	return <stack style={{Width: -1, Gap: 10, Padding: giode.Inset{Top: 12}}}>
 		       {v.message}
 		       <text style={theme.Caption}>{hint}</text>

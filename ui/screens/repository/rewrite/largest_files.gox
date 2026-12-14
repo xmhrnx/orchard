@@ -3,31 +3,40 @@ package rewrite
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/gitx"
 	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
-func (p *PurgePathsCard) largestList() giode.Element {
-	if p.finding {
-		return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-			       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
-			       <text style={theme.Caption}>{"Weighing every file ever committed…"}</text>
-		       </row>
-	}
-	if len(p.largest) == 0 {
-		return <box />
-	}
-	rows := []giode.Element{<text style={theme.Overline}>{"Largest files in history: check any to remove"}</text>}
-	for _, b := range p.largest {
-		rows = append(rows, <components.SelectRow scope="blob" key={b.Path} sel={p.sel} content={func() giode.Element {
-			                    return <row style={{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap}}>
-				                           <box style={{FlexGrow: 1}}>
-					                           <text style={theme.Ellipsis(theme.Code)}>{b.Path}</text>
-				                           </box>
-				                           <text style={theme.CodeDim}>{components.Size(b.Size)}</text>
-			                           </row>
-		                    }} />)
-	}
+func scanningFiles() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+		       <text style={theme.Caption}>Weighing every file ever committed…</text>
+	       </row>
+}
+
+func noLargeFiles() giode.Element {
+	return <box />
+}
+
+func largeFilesHeading() giode.Element {
+	return <text style={theme.Overline}>Largest files in history: check any to remove</text>
+}
+
+func largeFileRow(b gitx.BlobInfo) giode.Element {
+	return <row style={{Width: -1, Gap: 10, Wrap: giode.WrapNoWrap}}>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Code)}>{b.Path}</text>
+		       </box>
+		       <text style={theme.CodeDim}>{components.Size(b.Size)}</text>
+	       </row>
+}
+
+func (p *PurgePathsCard) selectRow(b gitx.BlobInfo, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="blob" key={b.Path} sel={p.sel} content={content} />
+}
+
+func largeFileList(rows []giode.Element) giode.Element {
 	return <stack style={{Width: -1, Gap: 2}}>
 		       {...rows}
 	       </stack>

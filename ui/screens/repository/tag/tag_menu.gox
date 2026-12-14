@@ -1,26 +1,11 @@
 package tag
 
 import (
-	"context"
-
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/gitx"
 	"orchard/ui/components"
 )
 
-func (v *View) menu(t tagEntry) giode.Element {
-	return <components.RowMenu scope="tag" key={t.Name} items={[]components.MenuItem{components.MenuItem{Icon: "copy", Label: "Copy name", Run: func() { v.env.Copy("Tag", t.Name) }}, components.MenuItem{Icon: "push", Label: "Push to origin", Run: func() {
-		       v.act(v.repo.ID, "Pushing "+t.Name, "Pushed "+t.Name, func(ctx context.Context, path string) error {
-			       return gitx.PushTag(ctx, path, "origin", t.Name)
-		       })
-	       }}, components.MenuItem{Icon: "pull", Label: "Fetch from origin", Run: func() {
-		       v.act(v.repo.ID, "Fetching tags", "Fetched tags from origin", func(ctx context.Context, path string) error {
-			       return gitx.FetchTags(ctx, path, "origin")
-		       })
-	       }}, components.MenuSeparator, components.MenuItem{Icon: "trash", Label: "Delete everywhere", Run: func() {
-		       v.sel.Clear()
-		       v.sel.Set(t.Name, true)
-		       v.confirmDelete(true)
-	       }}}} />
+func menuView(t tagEntry, items []components.MenuItem) giode.Element {
+	return <components.RowMenu scope="tag" key={t.Name} items={items} />
 }

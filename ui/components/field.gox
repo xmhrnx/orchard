@@ -8,11 +8,11 @@ import (
 
 // Field labels a form control, with an optional hint underneath.
 func Field(label, hint string, control giode.Element) giode.Element {
-	kids := []giode.Element{<text style={theme.Tinted(theme.Strong, theme.Text)}>{label}</text>, control}
-	if hint != "" {
-		kids = append(kids, <text style={theme.Caption}>{hint}</text>)
-	}
 	return <stack style={{Width: -1, Gap: 6}}>
-		       {...kids}
+		       <text style={theme.Tinted(theme.Strong, theme.Text)}>{label}</text>
+		       {control}
+		       <visible if={hint != ""}>
+			       <text style={theme.Caption}>{hint}</text>
+		       </visible>
 	       </stack>
 }

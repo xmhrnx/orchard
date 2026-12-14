@@ -10,36 +10,33 @@ import (
 	"orchard/ui/theme"
 )
 
-func (b *RemoteBrowser) row(r forge.RemoteRepo) giode.Element {
-	return <components.SelectRow scope="remote-repo" key={r.FullName} sel={b.sel} content={func() giode.Element {
-		       badges := []giode.Element{<text style={theme.Ellipsis(theme.Strong)}>{r.FullName}</text>}
-		       if r.Private {
-			       badges = append(badges, <components.Pill icon="lock" text="private" fg={theme.Muted} bg={theme.Hover} />)
-		       }
-		       if r.Fork {
-			       badges = append(badges, <components.Pill icon="branch" text="fork" fg={theme.Muted} bg={theme.Hover} />)
-		       }
-		       if b.cloned(r) {
-			       badges = append(badges, <components.Pill icon="check" text="on this computer" fg={theme.Primary} bg={theme.PrimarySoft} />)
-		       }
-		       about := r.Description
-		       if about == "" {
-			       about = "No description"
-		       }
-		       return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			              <stack style={{FlexGrow: 1, Gap: 3}}>
-				              <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-					              {...badges}
-				              </row>
-				              <text style={theme.Ellipsis(theme.Caption)}>{about}</text>
-			              </stack>
-			              <row style={{Gap: 4, Align: giode.AlignCenter}}>
-				              <components.Glyph name="star" size={13} color={theme.Muted} />
-				              <text style={theme.Caption}>{fmt.Sprint(r.Stars)}</text>
-			              </row>
-			              <box style={{Width: 80}}>
-				              <text style={{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}}>{components.Ago(r.Updated)}</text>
-			              </box>
-		              </row>
-	       }} />
+func (b *RemoteBrowser) remoteRowContent(r forge.RemoteRepo, about string) giode.Element {
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       <text style={theme.Ellipsis(theme.Strong)}>{r.FullName}</text>
+				       <visible if={r.Private}>
+					       <components.Pill icon="lock" text="private" fg={theme.Muted} bg={theme.Hover} />
+				       </visible>
+				       <visible if={r.Fork}>
+					       <components.Pill icon="branch" text="fork" fg={theme.Muted} bg={theme.Hover} />
+				       </visible>
+				       <visible if={b.cloned(r)}>
+					       <components.Pill icon="check" text="on this computer" fg={theme.Primary} bg={theme.PrimarySoft} />
+				       </visible>
+			       </row>
+			       <text style={theme.Ellipsis(theme.Caption)}>{about}</text>
+		       </stack>
+		       <row style={{Gap: 4, Align: giode.AlignCenter}}>
+			       <components.Glyph name="star" size={13} color={theme.Muted} />
+			       <text style={theme.Caption}>{fmt.Sprint(r.Stars)}</text>
+		       </row>
+		       <box style={{Width: 80}}>
+			       <text style={{FontSize: 12, Color: theme.Muted, TextAlign: giode.TextAlignEnd, Width: -1}}>{components.Ago(r.Updated)}</text>
+		       </box>
+	       </row>
+}
+
+func (b *RemoteBrowser) rowView(r forge.RemoteRepo, content func() giode.Element) giode.Element {
+	return <components.SelectRow scope="remote-repo" key={r.FullName} sel={b.sel} content={content} />
 }

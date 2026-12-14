@@ -5,100 +5,61 @@ import (
 
 	"orchard/internal/core"
 	"orchard/ui/components"
-	"orchard/ui/env"
-	"orchard/ui/screens/repository/project"
 	"orchard/ui/theme"
 )
 
-// RepoHeader is the top of a repository page: identity, branch, status
-// and the everyday sync actions.
-type RepoHeader struct {
-	env      *env.Env
-	repoID   func() string
-	back     *components.IconAction
-	path     *giode.PressableElement
-	fetch    *giode.ButtonElement
-	pull     *giode.ButtonElement
-	push     *giode.ButtonElement
-	project  *project.ProjectBar
-	reveal   *components.IconAction
-	terminal *components.IconAction
-	more     *giode.MenuElement
-	moreBtn  giode.Element
-}
-
-// NewRepoHeader creates the header for whichever repository repoID
-// names; showConsole reopens the task console. Create it once.
-func NewRepoHeader(e *env.Env, repoID func() string, project *project.ProjectBar, showConsole func()) *RepoHeader {
-	h := &RepoHeader{env: e, repoID: repoID, project: project}
-	run := func(op core.Operation) func() {
-		return func() { e.WS.Run(op, []string{repoID()}, e.Report) }
-	}
-	h.back = <components.NewIconAction icon="chevron-left" hint="Back to repositories" onClick={func() { e.Nav.Open(env.PageRepos) }} />
+func (h *RepoHeader) bindControls(run func(op core.Operation) func(), showConsole func()) {
+	h.back = <components.NewIconAction icon="chevron-left" hint="Back to repositories" onClick={h.handleBack} />
 	h.fetch = <components.Button label="Fetch" icon="fetch" kind={components.Secondary} onClick={run(core.OpFetch)} />
 	h.pull = <components.Button label="Pull" icon="pull" kind={components.Primary} onClick={run(core.OpPull)} />
 	h.push = <components.Button label="Push" icon="push" kind={components.Secondary} onClick={run(core.OpPush)} />
-	h.reveal = <components.NewIconAction icon="folder" hint="Show in file manager" onClick={func() { e.Reveal(h.repo().Path) }} />
-	h.terminal = <components.NewIconAction icon="terminal" hint="Open terminal here" onClick={func() { e.Terminal(h.repo().Path) }} />
+	h.reveal = <components.NewIconAction icon="folder" hint="Show in file manager" onClick={h.handleReveal} />
+	h.terminal = <components.NewIconAction icon="terminal" hint="Open terminal here" onClick={h.handleTerminal} />
 	h.more = <giode.Menu>
-		         <iconItem icon={components.GlyphSource("copy")} label="Copy path" onClick={func() { e.Copy("Path", h.repo().Path) }} />
+		         <iconItem icon={components.GlyphSource("copy")} label="Copy path" onClick={h.handleCopyPath} />
 		         <separator />
 		         <iconItem icon={components.GlyphSource("command")} label="Show task console" onClick={showConsole} />
 	         </giode.Menu>
-	h.moreBtn = h.more.Trigger(<components.NewIconAction icon="dots" hint="More" onClick={func() {}} />)
-	h.path = <giode.Pressable content={func(s giode.PressState) giode.Element {
-		         st := theme.Ellipsis(theme.CodeDim)
-		         if s.Hovered {
-			         st.Color = theme.Primary
-		         }
-		         return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			                <text style={st}>{components.ShortPath(h.repo().Path)}</text>
-			                <components.Glyph name="copy" size={12} color={st.Color} />
-		                </row>
-	         }} label="Copy path" onClick={func(giode.ClickEvent) { e.Copy("Path", h.repo().Path) }} />
-	return h
 }
 
-func (h *RepoHeader) repo() *core.RepoState {
-	if r := h.env.WS.Repo(h.repoID()); r != nil {
-		return r
-	}
-	return &core.RepoState{}
+func repoHeaderMore(onClick func()) *components.IconAction {
+	return <components.NewIconAction icon="dots" hint="More" onClick={onClick} />
 }
 
-// Layout draws the header.
-func (h *RepoHeader) Layout(gtx giode.Context) giode.Dimensions {
-	r := h.repo()
-	busy := r.Busy != ""
-	for _, b := range []*giode.ButtonElement{h.fetch, h.pull, h.push} {
-		b.Disabled(busy)
-	}
-	h.pull.Loading(r.Busy == core.OpPull.Label())
-	h.fetch.Loading(r.Busy == core.OpFetch.Label())
-	h.push.Loading(r.Busy == core.OpPush.Label())
-	contentView := <row style={{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		               {h.back}
-		               <box style={{Padding: giode.UniformInset(11), BorderRadius: 14, BackgroundGradient: giode.Linear(135, theme.PrimarySoft, theme.AccentSoft)}}>
-			               <components.Glyph name="repo" size={22} color={theme.Primary} />
-		               </box>
-		               <stack style={{FlexGrow: 1, Gap: 6, MinWidth: 160}}>
-			               <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				               <text style={theme.Ellipsis(theme.Display)}>{r.Name}</text>
-				               <components.BranchLabel st={r.Status} />
-				               <components.RepoStatus r={r} />
-			               </row>
-			               <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
-				               {h.path}
-				               {h.project}
-			               </row>
-		               </stack>
-		               {h.reveal}
-		               {h.terminal}
-		               {h.fetch}
-		               {h.pull}
-		               {h.push}
-		               {h.moreBtn}
-		               {h.more}
-	               </row>
-	return contentView.Layout(gtx)
+func (h *RepoHeader) newRepoHeaderRow(st giode.Styles) giode.Element {
+	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <text style={st}>{components.ShortPath(h.repo().Path)}</text>
+		       <components.Glyph name="copy" size={12} color={st.Color} />
+	       </row>
+}
+
+func (h *RepoHeader) newPath(content func(s giode.PressState) giode.Element) *giode.PressableElement {
+	return <giode.Pressable content={content} label="Copy path" onClick={h.handlePath} />
+}
+
+func (h *RepoHeader) view(r *core.RepoState) giode.Element {
+	return <row style={{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       {h.back}
+		       <box style={{Padding: giode.UniformInset(11), BorderRadius: 14, BackgroundGradient: giode.Linear(135, theme.PrimarySoft, theme.AccentSoft)}}>
+			       <components.Glyph name="repo" size={22} color={theme.Primary} />
+		       </box>
+		       <stack style={{FlexGrow: 1, Gap: 6, MinWidth: 160}}>
+			       <row style={{Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       <text style={theme.Ellipsis(theme.Display)}>{r.Name}</text>
+				       <components.BranchLabel st={r.Status} />
+				       <components.RepoStatus r={r} />
+			       </row>
+			       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapWrap}}>
+				       {h.path}
+				       {h.project}
+			       </row>
+		       </stack>
+		       {h.reveal}
+		       {h.terminal}
+		       {h.fetch}
+		       {h.pull}
+		       {h.push}
+		       {h.moreBtn}
+		       {h.more}
+	       </row>
 }

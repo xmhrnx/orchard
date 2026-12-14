@@ -1,7 +1,6 @@
 package release
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
@@ -11,30 +10,19 @@ import (
 	"orchard/ui/theme"
 )
 
-func (p *ReleasePanel) asset(a forge.ReleaseAsset) giode.Element {
-	meta := []string{}
-	if a.Size > 0 {
-		meta = append(meta, components.Size(a.Size))
-	}
-	if a.Downloads > 0 {
-		meta = append(meta, fmt.Sprintf("%d downloads", a.Downloads))
-	}
-	return giode.Keyed("release-asset", p.release.ID+"/"+a.Name, func() *giode.PressableElement {
-		return <giode.Pressable content={func(s giode.PressState) giode.Element {
-			       bg := theme.Raised
-			       if s.Hovered {
-				       bg = theme.Hover
-			       }
-			       return <row style={{
-				              Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				              Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
-			              }}>
-				              <components.Glyph name="download" size={15} color={theme.Primary} />
-				              <box style={{FlexGrow: 1}}>
-					              <text style={theme.Ellipsis(theme.Body)}>{a.Name}</text>
-				              </box>
-				              <text style={theme.Caption}>{strings.Join(meta, " · ")}</text>
-			              </row>
-		       }} label={"Download " + a.Name} onClick={func(giode.ClickEvent) { p.env.OpenURL(a.URL) }} />
-	})
+func assetRowContent(bg giode.Color, a forge.ReleaseAsset, meta []string) giode.Element {
+	return <row style={{
+		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       <components.Glyph name="download" size={15} color={theme.Primary} />
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Body)}>{a.Name}</text>
+		       </box>
+		       <text style={theme.Caption}>{strings.Join(meta, " · ")}</text>
+	       </row>
+}
+
+func assetPressable(a forge.ReleaseAsset, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={"Download " + a.Name} onClick={onClick} />
 }

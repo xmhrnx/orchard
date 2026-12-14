@@ -1,26 +1,16 @@
 package changes
 
 import (
-	"fmt"
-
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/internal/gitx"
 	"orchard/ui/components"
 )
 
-func (v *View) fileRow(c gitx.FileChange, staged bool) giode.Element {
-	key := fmt.Sprintf("%v:%s", staged, c.Path)
-	return giode.Keyed("change-row", key, func() *giode.PressableElement {
-		return <giode.Pressable content={func(s giode.PressState) giode.Element {
-			       on := v.selected != nil && v.selected.staged == staged && v.selected.change.Path == c.Path
-			       return <components.ChangeRow c={c} selected={on} hovered={s.Hovered} />
-		       }} label={c.Path} onClick={func(giode.ClickEvent) { v.show(c, staged) }} onDoubleClick={func(giode.ClickEvent) {
-			       if staged {
-				       v.unstage([]string{c.Path})
-			       } else {
-				       v.stage([]string{c.Path})
-			       }
-		       }} />
-	})
+func fileRowChangeRow(c gitx.FileChange, on bool, s giode.PressState) giode.Element {
+	return <components.ChangeRow c={c} selected={on} hovered={s.Hovered} />
+}
+
+func fileRowPressable(c gitx.FileChange, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent), onDoubleClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={c.Path} onClick={onClick} onDoubleClick={onDoubleClick} />
 }

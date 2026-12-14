@@ -1,33 +1,7 @@
 package components
 
-import (
-	"github.com/xmhrnx/giode/v2"
+import "github.com/xmhrnx/giode/v2"
 
-	"orchard/internal/gitx"
-)
-
-// DiffView shows a unified diff in a monospaced, colour-coded list that
-// only builds the lines on screen, so huge patches stay smooth.
-type DiffView struct {
-	lines []gitx.DiffLine
-	list  *giode.LazyListElement
+func (d *DiffView) newList() *giode.LazyListElement {
+	return <giode.LazyList count={d.listCount} key={d.listKey} item={d.listItem} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} version={d.listVersion} />
 }
-
-// NewDiffView creates an empty diff view. Create it once.
-func NewDiffView() *DiffView {
-	d := &DiffView{}
-	d.list = <giode.LazyList count={func() int { return len(d.lines) }} key={func(i int) any { return i }} item={func(i int) giode.Element { return diffLine(d.lines[i]) }} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} version={func(i int) any { return d.lines[i] }} />
-	return d
-}
-
-// SetLines replaces the diff shown.
-func (d *DiffView) SetLines(lines []gitx.DiffLine) {
-	d.lines = lines
-	d.list.ScrollToKey(0, giode.LazyAlignStart)
-}
-
-// Empty reports whether there is nothing to show.
-func (d *DiffView) Empty() bool { return len(d.lines) == 0 }
-
-// Layout draws the diff.
-func (d *DiffView) Layout(gtx giode.Context) giode.Dimensions { return d.list.Layout(gtx) }

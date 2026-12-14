@@ -7,73 +7,19 @@ import (
 	"orchard/ui/theme"
 )
 
-// Tab is one entry of a TabStrip. Count, when set, shows a number.
-type Tab struct {
-	Label string
-	Icon  string
-	Count func() int
+func (t *TabStrip) newTrack() *scroll.Scroll {
+	return <giode.Scroll content={t.row} style={{ScrollBar: giode.ScrollBar{Hidden: true}}} axis={giode.Horizontal} />
 }
 
-// TabStrip is a row of tabs in a sunken track; the active tab rises out
-// of it as a raised chip with an underline. When the tabs don't fit,
-// only the active tab keeps its glyph, and past that the track scrolls
-// sideways instead of wrapping.
-type TabStrip struct {
-	tabs     []Tab
-	active   int
-	compact  bool
-	items    []*giode.PressableElement
-	onChange func(int)
-	track    *scroll.Scroll
+func newTabButton(tabs []Tab, i int, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={tabs[i].Label} onClick={onClick} />
 }
 
-// NewTabStrip creates the tabs. Create it once.
-func NewTabStrip(onChange func(int), tabs ...Tab) *TabStrip {
-	t := &TabStrip{tabs: tabs, onChange: onChange}
-	t.track = <giode.Scroll content={t.row} style={{ScrollBar: giode.ScrollBar{Hidden: true}}} axis={giode.Horizontal} />
-	for i := range tabs {
-		t.items = append(t.items, <giode.Pressable content={func(s giode.PressState) giode.Element {
-			                          return t.tab(i, s)
-		                          }} label={tabs[i].Label} onClick={func(giode.ClickEvent) { t.Select(i) }} />)
-	}
-	return t
-}
-
-// Active is the selected tab index.
-func (t *TabStrip) Active() int { return t.active }
-
-// Select activates tab i.
-func (t *TabStrip) Select(i int) {
-	if i == t.active || i < 0 || i >= len(t.tabs) {
-		return
-	}
-	t.active = i
-	if t.onChange != nil {
-		t.onChange(i)
-	}
-}
-
-// fullWidth estimates the strip's width in dp with every glyph shown:
-// padding, glyph and gap, about 7dp a letter, and room for a count.
-func (t *TabStrip) fullWidth() float64 {
-	w := 8.0
-	for _, tab := range t.tabs {
-		w += 2 + 20 + 22 + 7.1*float64(len(tab.Label))
-		if tab.Count != nil && tab.Count() > 0 {
-			w += 30
-		}
-	}
-	return w
-}
-
-// Layout draws the strip.
-func (t *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
-	t.compact = float64(gtx.Constraints.Max.X) < t.fullWidth()*float64(gtx.Dp(100))/100
-	contentView := <box style={{
-		               BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
-		               BorderWidth: 1, BorderColor: theme.Hairline,
-	               }}>
-		               {t.track}
-	               </box>
-	return contentView.Layout(gtx)
+func (t *TabStrip) view() giode.Element {
+	return <box style={{
+		       BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
+		       BorderWidth: 1, BorderColor: theme.Hairline,
+	       }}>
+		       {t.track}
+	       </box>
 }

@@ -1,104 +1,65 @@
 package tag
 
 import (
-	"context"
-
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
-	"orchard/internal/core"
-	"orchard/internal/gitx"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// View lists the tags here and on origin side by side, so a tag
-// missing on either side shows, and deletes any number of them at once,
-// locally or on the server too, in a single push.
-type View struct {
-	loads     env.Generation
-	env       *env.Env
-	repo      *core.RepoState
-	local     []gitx.Tag
-	remote    []gitx.RemoteTag
-	remoteErr error
-	checking  bool
-	revision  int
-	tags      []tagEntry
-	shown     []tagEntry
-	sel       *components.Selection
-	search    *components.SearchBox
-	selectAll *checkbox.Checkbox
-	list      *giode.LazyListElement
-	bulk      *components.BulkBar
-	create    *giode.ButtonElement
-	pushAll   *giode.ButtonElement
-	fetchAll  *giode.ButtonElement
-	reload    *components.IconAction
-	prompt    *components.PromptDialog
-	confirm   *components.ConfirmDialog
+func (v *View) bindListControls() {
+	v.list = <giode.LazyList count={v.listCount} key={v.listKey} item={v.listItem} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	v.bulk = <components.NewBulkBar sel={v.sel} one="tag" many="tags">
+		         <components.Button label="Delete locally" icon="trash" kind={components.Secondary} onClick={v.handleDeleteLocally} />
+		         <components.Button label="Delete everywhere" icon="trash" kind={components.Destructive} onClick={v.handleDeleteEverywhere} />
+	         </components.NewBulkBar>
 }
 
-// New creates the view. Create it once.
-func New(e *env.Env) *View {
-	v := &View{env: e, sel: components.NewSelection()}
+func (v *View) bindSearchControls() {
 	v.search = <components.NewSearchBox placeholder="Filter tags, e.g. v1. or -rc" />
-	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { v.sel.SetAll(v.shownNames(), on) }} />
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={v.handleSelectAllChange} />
 	v.prompt = <components.NewPromptDialog />
 	v.confirm = <components.NewConfirmDialog />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
 	v.create = <components.Button label="New tag" icon="plus" kind={components.Primary} onClick={v.newTag} />
-	v.pushAll = <components.Button label="Push tags" icon="push" kind={components.Secondary} onClick={func() {
-		            v.act(v.repo.ID, "Pushing tags", "Tags pushed to origin", gitx.PushTags)
-	            }} />
-	v.fetchAll = <components.Button label="Fetch tags" icon="pull" kind={components.Secondary} onClick={func() {
-		             v.act(v.repo.ID, "Fetching tags", "Tags fetched from origin", func(ctx context.Context, path string) error {
-			             return gitx.FetchTags(ctx, path, "origin")
-		             })
-	             }} />
-	v.list = <giode.LazyList count={func() int { return len(v.shown) }} key={func(i int) any { return v.shown[i].Name }} item={func(i int) giode.Element { return v.row(v.shown[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
-	v.bulk = <components.NewBulkBar sel={v.sel} one="tag" many="tags">
-		         <components.Button label="Delete locally" icon="trash" kind={components.Secondary} onClick={func() { v.confirmDelete(false) }} />
-		         <components.Button label="Delete everywhere" icon="trash" kind={components.Destructive} onClick={func() { v.confirmDelete(true) }} />
-	         </components.NewBulkBar>
-	return v
+	v.pushAll = <components.Button label="Push tags" icon="push" kind={components.Secondary} onClick={v.handlePushAll} />
 }
 
-// Layout draws the view.
-func (v *View) Layout(gtx giode.Context) giode.Dimensions {
-	if v.repo != nil && v.repo.Revision != v.revision {
-		v.load() // a fetch or pull just ran: show what it brought in
-	}
-	v.filter()
-	list := giode.Element(<box style={{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
-		                      {v.list}
-	                      </box>)
-	if len(v.shown) == 0 {
-		list = <components.EmptyState icon="tag" title="No tags" body="Not here and not on origin. Tag a release to mark it in history." action={nil} />
-	}
-	actions := []giode.Element{<box style={{FlexGrow: 1}}>
-		                           {v.status()}
-	                           </box>, v.reload}
-	if v.hasOrigin() {
-		actions = append(actions, v.fetchAll, v.pushAll)
-	}
-	actions = append(actions, v.create)
-	head := append([]giode.Element{v.selectAll, <box style={{Width: 300}}>
-		                                            {v.search}
-	                                            </box>}, actions...)
-	contentView := <box style={{Width: -1, Height: -1}}>
-		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
-			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
-				               {...head}
-			               </row>
-			               <components.ListFrame body={list} />
-		               </stack>
-		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			               {v.bulk}
-		               </box>
-		               {v.prompt}
-		               {v.confirm}
-	               </box>
-	return contentView.Layout(gtx)
+func newFetchAll(onClick func()) *giode.ButtonElement {
+	return <components.Button label="Fetch tags" icon="pull" kind={components.Secondary} onClick={onClick} />
+}
+
+func (v *View) view() giode.Element {
+	return <box style={{Width: -1, Height: -1}}>
+		       <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
+				       {v.selectAll}
+				       <box style={{Width: 300}}>{v.search}</box>
+				       <box style={{FlexGrow: 1}}>
+					       <v.status />
+				       </box>
+				       {v.reload}
+				       <visible if={v.hasOrigin()}>
+					       {v.fetchAll}
+					       {v.pushAll}
+				       </visible>
+				       {v.create}
+			       </row>
+			       <components.FilledFrame st={giode.Styles{Width: -1, FlexGrow: 1, Padding: giode.UniformInset(0)}}>
+				       <visible if={len(v.shown) == 0}>
+					       <components.EmptyState icon="tag" title="No tags" body="Not here and not on origin. Tag a release to mark it in history." action={nil} />
+				       </visible>
+				       <visible if={len(v.shown) != 0}>
+					       <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
+						       {v.list}
+					       </box>
+				       </visible>
+			       </components.FilledFrame>
+		       </stack>
+		       <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			       {v.bulk}
+		       </box>
+		       {v.prompt}
+		       {v.confirm}
+	       </box>
 }

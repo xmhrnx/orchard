@@ -2,102 +2,76 @@ package pull
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
-	"orchard/internal/core"
-	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// View lists a repository's open pull (or merge) requests on its
-// hosting service and closes or merges many at once.
-type View struct {
-	fresh     env.Freshness
-	gen       env.Generation
-	env       *env.Env
-	repo      *core.RepoState
-	account   forge.Account
-	slug      string
-	linked    bool
-	loading   bool
-	loadErr   error
-	pulls     []forge.PullRequest
-	sel       *components.Selection
-	selectAll *checkbox.Checkbox
-	list      *giode.LazyListElement
-	bulk      *components.BulkBar
-	reload    *components.IconAction
-	connect   *giode.ButtonElement
-	retry     *giode.ButtonElement
-	confirm   *components.ConfirmDialog
-}
-
-// New creates the view. Create it once.
-func New(e *env.Env) *View {
-	v := &View{env: e, sel: components.NewSelection(), confirm: <components.NewConfirmDialog />}
-	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { v.sel.SetAll(v.keys(), on) }} />
+func (v *View) bindControls() {
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={v.handleSelectAllChange} />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
-	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={func() { e.Nav.Open(env.PageAccounts) }} />
+	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={v.handleConnect} />
 	v.retry = <components.Button label="Try again" icon="fetch" kind={components.Secondary} onClick={v.load} />
-	v.list = <giode.LazyList count={func() int { return len(v.pulls) }} key={func(i int) any { return v.pulls[i].Number }} item={func(i int) giode.Element { return v.row(v.pulls[i]) }} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
+	v.list = <giode.LazyList count={v.listCount} key={v.listKey} item={v.listItem} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
 	v.bulk = <components.NewBulkBar sel={v.sel} one="request" many="requests">
-		         <components.Button label="Merge" icon="merge" kind={components.Secondary} onClick={func() { v.confirmBulk(true) }} />
-		         <components.Button label="Close" icon="x" kind={components.Destructive} onClick={func() { v.confirmBulk(false) }} />
+		         <components.Button label="Merge" icon="merge" kind={components.Secondary} onClick={v.handleMerge} />
+		         <components.Button label="Close" icon="x" kind={components.Destructive} onClick={v.handleClose} />
 	         </components.NewBulkBar>
-	return v
 }
 
-func (v *View) body() giode.Element {
-	switch {
-	case !v.linked:
-		host := "this repository's host"
-		if loc, ok := forge.ParseRemote(v.repo.Origin); ok {
-			host = loc.Host
-		}
-		return <components.EmptyState icon="pull-request" title={"Connect " + host} body={"Pull and merge requests come from the hosting service. Connect an account for " + host + " to list, merge and close them here."} action={v.connect} />
-	case v.loading && len(v.pulls) == 0:
-		return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
-			       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
-		       </box>
-	case v.loadErr != nil && len(v.pulls) == 0:
-		return <components.EmptyState icon="alert" title="Couldn't load requests" body={v.loadErr.Error()} action={v.retry} />
-	case len(v.pulls) == 0:
-		return <components.EmptyState icon="check" title="No open requests" body="Everything has been reviewed. Nice and tidy." action={nil} />
-	}
+func confirm() *components.ConfirmDialog {
+	return <components.NewConfirmDialog />
+}
+
+func (v *View) emptyState(host string) giode.Element {
+	return <components.EmptyState icon="pull-request" title={"Connect " + host} body={"Pull and merge requests come from the hosting service. Connect an account for " + host + " to list, merge and close them here."} action={v.connect} />
+}
+
+func bodyBox() giode.Element {
+	return <box style={{Width: -1, Padding: giode.UniformInset(40), Justify: giode.JustifyCenter}}>
+		       <giode.Spinner style={{Width: 28, Height: 28, Color: theme.Primary}} />
+	       </box>
+}
+
+func (v *View) failedToLoadRequests() giode.Element {
+	return <components.EmptyState icon="alert" title="Couldn't load requests" body={v.loadErr.Error()} action={v.retry} />
+}
+
+func noOpenRequests() giode.Element {
+	return <components.EmptyState icon="check" title="No open requests" body="Everything has been reviewed. Nice and tidy." action={nil} />
+}
+
+func (v *View) bodyView() giode.Element {
 	return <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(8)}}>
 		       {v.list}
 	       </box>
 }
 
-// Layout draws the view.
-func (v *View) Layout(gtx giode.Context) giode.Dimensions {
-	if v.linked && !v.loading && v.fresh.Stale(v.repo, env.HostedEvery) {
-		v.load()
-	}
-	v.selectAll.SetChecked(v.sel.AllOf(v.keys()))
-	head := []giode.Element{<box style={{FlexGrow: 1}}>
-		                        <text style={theme.CodeDim}>{v.slug}</text>
-	                        </box>}
-	if v.linked {
-		tail := []giode.Element{<components.Pill icon="server" text={v.account.Kind.Title()} fg={theme.Info} bg={theme.InfoSoft} />, v.reload}
-		if v.loadErr != nil && len(v.pulls) > 0 {
-			tail = append([]giode.Element{<components.Pill icon="alert" text="Couldn't refresh: showing the last list" fg={theme.Warning} bg={theme.AccentSoft} />}, tail...)
-		}
-		head = append([]giode.Element{v.selectAll}, append(head, tail...)...)
-	}
-	contentView := <box style={{Width: -1, Height: -1}}>
-		               <stack style={{Width: -1, Height: -1, Gap: 12}}>
-			               <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
-				               {...head}
-			               </row>
-			               <components.ListFrame body={v.body()} />
-		               </stack>
-		               <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
-			               {v.bulk}
-		               </box>
-		               {v.confirm}
-	               </box>
-	return contentView.Layout(gtx)
+func (v *View) view() giode.Element {
+	return <box style={{Width: -1, Height: -1}}>
+		       <stack style={{Width: -1, Height: -1, Gap: 12}}>
+			       <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 20}}}>
+				       <visible if={v.linked}>
+					       {v.selectAll}
+				       </visible>
+				       <box style={{FlexGrow: 1}}>
+					       <text style={theme.CodeDim}>{v.slug}</text>
+				       </box>
+				       <visible if={v.linked}>
+					       <visible if={v.loadErr != nil && len(v.pulls) > 0}>
+						       <components.Pill icon="alert" text="Couldn't refresh: showing the last list" fg={theme.Warning} bg={theme.AccentSoft} />
+					       </visible>
+					       <components.Pill icon="server" text={v.account.Kind.Title()} fg={theme.Info} bg={theme.InfoSoft} />
+					       {v.reload}
+				       </visible>
+			       </row>
+			       <components.ListFrame>
+				       <v.body />
+			       </components.ListFrame>
+		       </stack>
+		       <box style={{Position: giode.PositionAbsolute, Bottom: 20, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
+			       {v.bulk}
+		       </box>
+		       {v.confirm}
+	       </box>
 }

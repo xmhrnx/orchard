@@ -209,6 +209,16 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 	if err := CreateKeystore(t.Context(), executor, source, dir, project); err == nil || prepared != 1 || stored != 1 {
 		t.Fatal("an existing Coffer key could be replaced")
 	}
+	// A key imported before Orchard wrote the Giode password mapping
+	// must be repairable without running keytool or importing a new file.
+	added = false
+	source.meta.Names = slices.DeleteFunc(source.meta.Names, func(n string) bool { return n == AndroidPassword })
+	if err := CreateKeystore(t.Context(), executor, source, dir, project); err != nil {
+		t.Fatal(err)
+	}
+	if !added || prepared != 1 || stored != 1 || verified != 1 {
+		t.Fatal("repair did not reuse the original Coffer keystore")
+	}
 	if err := Build(t.Context(), executor, source, dir, project, []string{"aab"}); err != nil {
 		t.Fatal(err)
 	}

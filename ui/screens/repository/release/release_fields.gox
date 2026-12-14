@@ -7,16 +7,6 @@ import (
 )
 
 func (d *CreateDialog) fields() giode.Element {
-	var options []giode.Element
-	if d.caps.Drafts {
-		options = append(options, d.draft)
-	}
-	if d.caps.Prereleases {
-		options = append(options, d.prerelease)
-	}
-	if d.caps.GenerateNotes {
-		options = append(options, d.generate)
-	}
 	return <stack style={{Width: -1, Gap: 14}}>
 		       <stack style={{Width: -1, Gap: 6}}>
 			       <row style={{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
@@ -36,7 +26,15 @@ func (d *CreateDialog) fields() giode.Element {
 		       <components.Field label="Title" hint="" control={d.name} />
 		       <components.Field label="Notes" hint="" control={d.notes} />
 		       <row style={{Width: -1, Gap: 20, Wrap: giode.WrapWrap}}>
-			       {...options}
+			       <visible if={d.caps.Drafts}>
+				       {d.draft}
+			       </visible>
+			       <visible if={d.caps.Prereleases}>
+				       {d.prerelease}
+			       </visible>
+			       <visible if={d.caps.GenerateNotes}>
+				       {d.generate}
+			       </visible>
 		       </row>
 	       </stack>
 }

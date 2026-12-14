@@ -7,39 +7,22 @@ import (
 	"orchard/ui/theme"
 )
 
-func (s *Sidebar) repoLink(r *core.RepoState) giode.Element {
-	id := r.ID
-	return giode.Keyed("sidebar-repo", id, func() *giode.PressableElement {
-		return <giode.Pressable content={func(ps giode.PressState) giode.Element {
-			       repo := s.env.WS.Repo(id)
-			       if repo == nil {
-				       return <box />
-			       }
-			       on := s.recent(repo)
-			       fg, bg := theme.Muted, giode.Color("transparent")
-			       if on {
-				       fg, bg = theme.Text, theme.Selected
-			       } else if ps.Hovered {
-				       fg, bg = theme.Text, theme.Hover
-			       }
-			       dot := theme.Primary
-			       switch {
-			       case repo.Err != nil:
-				       dot = theme.Danger
-			       case repo.Status.Behind > 0:
-				       dot = theme.Info
-			       case repo.Status.Dirty():
-				       dot = theme.Warning
-			       }
-			       return <row style={{
-				              Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				              Padding: giode.SymmetricInset(14, 6), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
-			              }}>
-				              <box style={{Width: 7, Height: 7, BorderRadius: 4, Background: dot}} />
-				              <box style={{FlexGrow: 1}}>
-					              <text style={theme.Ellipsis(giode.Styles{FontSize: 13, Color: fg})}>{repo.Name}</text>
-				              </box>
-			              </row>
-		       }} label={r.Name} onClick={func(giode.ClickEvent) { s.env.Nav.OpenRepo(id) }} />
-	})
+func repoLinkBox() giode.Element {
+	return <box />
+}
+
+func repoLinkRow(bg giode.Color, dot giode.Color, fg giode.Color, repo *core.RepoState) giode.Element {
+	return <row style={{
+		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(14, 6), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       <box style={{Width: 7, Height: 7, BorderRadius: 4, Background: dot}} />
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(giode.Styles{FontSize: 13, Color: fg})}>{repo.Name}</text>
+		       </box>
+	       </row>
+}
+
+func repoLinkPressable(r *core.RepoState, content func(ps giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={r.Name} onClick={onClick} />
 }

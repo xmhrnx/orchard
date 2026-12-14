@@ -2,73 +2,35 @@ package components
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 
-	"orchard/internal/core"
 	"orchard/ui/theme"
 )
 
-// RepoActions are what a repository card can ask for, by repository ID.
-type RepoActions struct {
-	Open      func(id string)
-	Pull      func(id string)
-	Fetch     func(id string)
-	Push      func(id string)
-	Reveal    func(id string)
-	Terminal  func(id string)
-	CopyPath  func(id string)
-	TogglePin func(id string)
-	Remove    func(id string)
-}
-
-// RepoCard is a repository in the overview: selectable, opens on click,
-// with a one-click update and a menu of everything else.
-type RepoCard struct {
-	repo  *core.RepoState
-	sel   *Selection
-	box   *checkbox.Checkbox
-	press *giode.PressableElement
-	pull  *IconAction
-	more  giode.Element
-	menu  *giode.MenuElement
-}
-
-// RepoCardFor returns the card of a repository, keeping its state
-// across frames.
-func RepoCardFor(r *core.RepoState, sel *Selection, act *RepoActions) *RepoCard {
-	c := giode.Keyed("repo-card", r.ID, func() *RepoCard { return newRepoCard(r.ID, sel, act) })
-	c.repo = r
-	return c
-}
-
-func newRepoCard(id string, sel *Selection, act *RepoActions) *RepoCard {
-	c := &RepoCard{sel: sel}
-	c.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={func(on bool) { sel.Set(id, on) }} />
-	c.pull = <NewIconAction icon="pull" hint="Pull" onClick={func() { act.Pull(id) }} />
+func (c *RepoCard) bindControls(id string, act *RepoActions) {
+	c.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={c.handleSelect} />
+	c.pull = <NewIconAction icon="pull" hint="Pull" onClick={c.action(act.Pull)} />
 	c.menu = <giode.Menu>
-		         <iconItem icon={GlyphSource("pull")} label="Pull" onClick={func() { act.Pull(id) }} />
-		         <iconItem icon={GlyphSource("fetch")} label="Fetch" onClick={func() { act.Fetch(id) }} />
-		         <iconItem icon={GlyphSource("push")} label="Push" onClick={func() { act.Push(id) }} />
+		         <iconItem icon={GlyphSource("pull")} label="Pull" onClick={c.action(act.Pull)} />
+		         <iconItem icon={GlyphSource("fetch")} label="Fetch" onClick={c.action(act.Fetch)} />
+		         <iconItem icon={GlyphSource("push")} label="Push" onClick={c.action(act.Push)} />
 		         <separator />
-		         <iconItem icon={GlyphSource("folder")} label="Show in file manager" onClick={func() { act.Reveal(id) }} />
-		         <iconItem icon={GlyphSource("terminal")} label="Open terminal here" onClick={func() { act.Terminal(id) }} />
-		         <iconItem icon={GlyphSource("copy")} label="Copy path" onClick={func() { act.CopyPath(id) }} />
-		         <iconItem icon={GlyphSource("pin")} label="Pin / unpin" onClick={func() { act.TogglePin(id) }} />
+		         <iconItem icon={GlyphSource("folder")} label="Show in file manager" onClick={c.action(act.Reveal)} />
+		         <iconItem icon={GlyphSource("terminal")} label="Open terminal here" onClick={c.action(act.Terminal)} />
+		         <iconItem icon={GlyphSource("copy")} label="Copy path" onClick={c.action(act.CopyPath)} />
+		         <iconItem icon={GlyphSource("pin")} label="Pin / unpin" onClick={c.action(act.TogglePin)} />
 		         <separator />
-		         <iconItem icon={GlyphSource("trash")} label="Remove…" onClick={func() { act.Remove(id) }} />
+		         <iconItem icon={GlyphSource("trash")} label="Remove…" onClick={c.action(act.Remove)} />
 	         </giode.Menu>
-	c.more = c.menu.Trigger(<NewIconAction icon="dots" hint="More" onClick={func() {}} />)
-	c.press = <giode.Pressable content={c.content} label={"Open " + id} onClick={func(giode.ClickEvent) { act.Open(id) }} />
-	c.press.Context(c.menu)
-	return c
+	c.press = <giode.Pressable content={c.content} label={"Open " + id} onClick={c.handleOpen} context={c.menu} />
 }
 
-// Layout draws the card.
-func (c *RepoCard) Layout(gtx giode.Context) giode.Dimensions {
-	c.box.SetChecked(c.sel.Has(c.repo.ID))
-	contentView := <box style={{Width: -1}}>
-		               {c.press}
-		               {c.menu}
-	               </box>
-	return contentView.Layout(gtx)
+func repoCardMore(onClick func()) *IconAction {
+	return <NewIconAction icon="dots" hint="More" onClick={onClick} />
+}
+
+func (c *RepoCard) view() giode.Element {
+	return <box style={{Width: -1}}>
+		       {c.press}
+		       {c.menu}
+	       </box>
 }

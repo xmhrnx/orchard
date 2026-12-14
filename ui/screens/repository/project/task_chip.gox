@@ -7,25 +7,16 @@ import (
 	"orchard/ui/theme"
 )
 
-func (c *ConsolePanel) chip(t *tasks.Task) giode.Element {
-	return giode.Keyed("console-chip", t.ID, func() *giode.PressableElement {
-		return <giode.Pressable content={func(s giode.PressState) giode.Element {
-			       bg, fg := giode.Color("transparent"), theme.Muted
-			       if t == c.task() {
-				       bg, fg = theme.Surface, theme.Text
-			       } else if s.Hovered {
-				       bg = theme.Hover
-			       }
-			       return <row style={{
-				              Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-				              Padding: giode.SymmetricInset(10, 5), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
-			              }}>
-				              {stateDot(t.State())}
-				              <text style={theme.Ellipsis(giode.Styles{FontSize: 12.5, Color: fg, MaxWidth: 220})}>{t.Title}</text>
-			              </row>
-		       }} label={t.Title} onClick={func(giode.ClickEvent) {
-			       c.selected[c.repoID()] = t.ID
-			       c.list.ScrollToBottom()
-		       }} />
-	})
+func taskLabel(bg giode.Color, t *tasks.Task, fg giode.Color) giode.Element {
+	return <row style={{
+		       Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(10, 5), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       {stateDot(t.State())}
+		       <text style={theme.Ellipsis(giode.Styles{FontSize: 12.5, Color: fg, MaxWidth: 220})}>{t.Title}</text>
+	       </row>
+}
+
+func chipPressable(t *tasks.Task, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={t.Title} onClick={onClick} />
 }

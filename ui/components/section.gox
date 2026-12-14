@@ -9,16 +9,15 @@ import (
 // Section is a framed block with an overline title and optional
 // trailing controls.
 func Section(title string, trailing giode.Element, body ...giode.Element) giode.Element {
-	head := []giode.Element{<box style={{FlexGrow: 1}}>
-		                        <text style={theme.Overline}>{title}</text>
-	                        </box>}
-	if trailing != nil {
-		head = append(head, trailing)
-	}
-	kids := append([]giode.Element{
-		<row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			{...head}
-		</row>,
-	}, body...)
-	return <Frame st={giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(18)}}>{...kids}</Frame>
+	return <Frame st={giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(18)}}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text style={theme.Overline}>{title}</text>
+			       </box>
+			       <visible if={trailing != nil}>
+				       {trailing}
+			       </visible>
+		       </row>
+		       {...body}
+	       </Frame>
 }

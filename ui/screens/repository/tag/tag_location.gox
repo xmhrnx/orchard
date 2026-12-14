@@ -7,16 +7,22 @@ import (
 	"orchard/ui/theme"
 )
 
-func (v *View) where(t tagEntry) giode.Element {
-	switch {
-	case t.Differs:
-		return <components.Pill icon="alert" text="differs from origin" fg={theme.Danger} bg={theme.DangerSoft} />
-	case !t.Local:
-		return <components.Pill icon="globe" text="only on origin" fg={theme.Info} bg={theme.InfoSoft} />
-	case !t.Remote:
-		return <components.Pill icon="push" text="not on origin" fg={theme.Warning} bg={theme.AccentSoft} />
-	case !t.Annotated:
-		return <components.Pill icon="" text="lightweight" fg={theme.Muted} bg={theme.Hover} />
-	}
+func conflictingTag() giode.Element {
+	return <components.Pill icon="alert" text="differs from origin" fg={theme.Danger} bg={theme.DangerSoft} />
+}
+
+func remoteOnly() giode.Element {
+	return <components.Pill icon="globe" text="only on origin" fg={theme.Info} bg={theme.InfoSoft} />
+}
+
+func localOnly() giode.Element {
+	return <components.Pill icon="push" text="not on origin" fg={theme.Warning} bg={theme.AccentSoft} />
+}
+
+func lightweightTag() giode.Element {
+	return <components.Pill icon="" text="lightweight" fg={theme.Muted} bg={theme.Hover} />
+}
+
+func noLocationBadge() giode.Element {
 	return <box />
 }

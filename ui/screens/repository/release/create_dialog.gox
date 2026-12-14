@@ -2,50 +2,12 @@ package release
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
-	"github.com/xmhrnx/giode/v2/ui/components/dialog"
-	"github.com/xmhrnx/giode/v2/ui/components/input"
-	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
-	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// CreateDialog drafts or publishes a release on the hosting service.
-type CreateDialog struct {
-	env         *env.Env
-	open        bool
-	request     uint64
-	suggestions []giode.Element
-	account     forge.Account
-	slug        string
-	caps        forge.ReleaseCaps
-	onCreated   func(forge.Account, string, forge.Release)
-	tag         *input.Input
-	target      *input.Input
-	name        *input.Input
-	notes       *input.Input
-	draft       *checkbox.Checkbox
-	prerelease  *checkbox.Checkbox
-	generate    *checkbox.Checkbox
-	create      *giode.ButtonElement
-	cancel      *giode.ButtonElement
-	form        *scroll.Scroll
-	dlg         *dialog.Dialog
-}
-
-// NewCreateDialog creates the dialog; created runs after a release
-// was made. Create it once.
-func NewCreateDialog(e *env.Env, created func(forge.Account, string, forge.Release)) *CreateDialog {
-	d := &CreateDialog{env: e, onCreated: created}
-	mono := components.FieldStyle().With(giode.Styles{FontFamily: theme.Mono})
-	d.tag = <giode.Input.Text placeholder="v1.2.0" style={mono} />
-	d.target = <giode.Input.Text placeholder="main" style={mono} />
-	d.name = <giode.Input.Text placeholder="same as the tag" style={components.FieldStyle()} />
-	d.notes = <giode.Input.Text placeholder="What's new, in Markdown" style={components.FieldStyle()} lines={5, 12} />
-	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
+func (d *CreateDialog) bindDraftControls(box giode.Styles) {
 	d.draft = <giode.Input.Checkbox label="Save as draft" style={box} />
 	d.prerelease = <giode.Input.Checkbox label="Pre-release" style={box} />
 	d.generate = <giode.Input.Checkbox label="Generate notes from merged pull requests" style={box} />
@@ -53,19 +15,20 @@ func NewCreateDialog(e *env.Env, created func(forge.Account, string, forge.Relea
 	d.cancel = <components.Button label="Cancel" icon="" kind={components.Secondary} onClick={d.Close} />
 	d.form = <giode.Scroll content={d.fields} fitContent={true} />
 	d.dlg = <giode.Dialog open={&d.open} content={d.content} style={components.DialogPanel()} />
-	return d
 }
 
-func (d *CreateDialog) content() giode.Element {
-	if d.draft.Checked() {
-		d.create.Label("Save draft")
-	} else {
-		d.create.Label("Publish release")
-	}
+func (d *CreateDialog) bindTagControls(mono giode.Styles) {
+	d.tag = <giode.Input.Text placeholder="v1.2.0" style={mono} />
+	d.target = <giode.Input.Text placeholder="main" style={mono} />
+	d.name = <giode.Input.Text placeholder="same as the tag" style={components.FieldStyle()} />
+	d.notes = <giode.Input.Text placeholder="What's new, in Markdown" style={components.FieldStyle()} lines={5, 12} />
+}
+
+func (d *CreateDialog) contentView() giode.Element {
 	return <stack style={{Gap: 16, Width: 560}}>
 		       <row style={{Gap: 10, Align: giode.AlignCenter}}>
 			       <components.Glyph name="release" size={20} color={theme.Primary} />
-			       <text style={theme.Heading}>{"New release"}</text>
+			       <text style={theme.Heading}>New release</text>
 		       </row>
 		       <box style={{Width: -1, MaxHeight: 520}}>
 			       {d.form}
@@ -76,6 +39,3 @@ func (d *CreateDialog) content() giode.Element {
 		       </row>
 	       </stack>
 }
-
-// Layout draws the dialog.
-func (d *CreateDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dlg.Layout(gtx) }

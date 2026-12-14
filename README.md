@@ -56,6 +56,8 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   version, and opens or cleans the build output.
 - Pair Orchard with Coffer once to create or reuse an Android release
   keystore, build a signed iOS IPA, or sign and notarize a macOS app or DMG.
+  **Create keystore.release** also prepares `ANDROID_KEYSTORE_BASE64` and
+  `GIODE_KEYSTORE_PASS` in the matched app’s Coffer Secrets for Giode CI.
   See [local release signing with Coffer](docs/coffer-signing.md).
 - npm: **Run**, **Dev** and **Build** for the `start`, `dev` and `build` scripts that exist,
   installing dependencies first when `node_modules` is missing.
@@ -208,8 +210,10 @@ ui/                  GOX views and their Go state and event handlers
 ```
 
 Keep each UI component in one `.gox` file. Place feature-specific rows, cards and dialogs
-beside their screen. Put reusable controls in `ui/components`. Keep data loading, actions
-and tests in ordinary Go files beside the views that use them. The `internal` packages
+beside their screen. Put reusable controls in `ui/components`. Use named GOX attributes
+for options and callbacks, and `<visible>` for conditional children. Bind stateful
+controls once. Keep event handlers, data loading, iteration, layout adapters and tests
+in ordinary Go files beside the views that use them. The `internal` packages
 have no UI dependency. Background work posts results back to the UI thread.
 
 The integration suite uses temporary Git repositories and renders the repository tabs

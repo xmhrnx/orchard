@@ -4,29 +4,21 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
-	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-func (s *Screen) about() giode.Element {
-	filterRepo := "not installed (optional, enables every rewrite tool)"
-	if env.HasFilterRepo() {
-		filterRepo = "installed"
-	}
-	version := giode.AppVersion
-	if version == "" {
-		version = "development build"
-	}
-	line := func(k, v string) giode.Element {
-		return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
-			       <box style={{Width: 160}}>
-				       <text style={theme.Caption}>{k}</text>
-			       </box>
-			       <box style={{FlexGrow: 1}}>
-				       <text style={theme.Ellipsis(theme.Code)}>{v}</text>
-			       </box>
-		       </row>
-	}
+func aboutRow(k string, v string) giode.Element {
+	return <row style={{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Width: 160}}>
+			       <text style={theme.Caption}>{k}</text>
+		       </box>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={theme.Ellipsis(theme.Code)}>{v}</text>
+		       </box>
+	       </row>
+}
+
+func (s *Screen) aboutView(line func(k string, v string) giode.Element, version string, filterRepo string) giode.Element {
 	return <components.Section title="About" trailing={nil}>
 		       {line("Orchard", version)}
 		       {line("git", s.gitVersion)}

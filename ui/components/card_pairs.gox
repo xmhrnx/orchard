@@ -2,24 +2,18 @@ package components
 
 import "github.com/xmhrnx/giode/v2"
 
-// CardPairs lays out the smaller cards two to a row.
-func CardPairs(cards []giode.Element) []giode.Element {
-	var rows []giode.Element
-	for i := 0; i < len(cards); i += 2 {
-		// Each card sits in a growing box: a card that is a component
-		// rather than a styled element can't ask to grow itself.
-		var row []giode.Element
-		for _, c := range cards[i:min(i+2, len(cards))] {
-			row = append(row, <box style={{FlexGrow: 1, Height: -1}}>
-				                  {c}
-			                  </box>)
-		}
-		if len(row) == 1 {
-			row = append(row, <box style={{FlexGrow: 1}} />)
-		}
-		rows = append(rows, <row style={{Width: -1, Gap: 14, Align: giode.AlignStretch, Wrap: giode.WrapNoWrap}}>
-			                    {...row}
-		                    </row>)
-	}
-	return rows
+func cardSlot(c giode.Element) giode.Element {
+	return <box style={{FlexGrow: 1, Height: -1}}>
+		       {c}
+	       </box>
+}
+
+func emptyCardSlot() giode.Element {
+	return <box style={{FlexGrow: 1}} />
+}
+
+func cardPairsRow(row []giode.Element) giode.Element {
+	return <row style={{Width: -1, Gap: 14, Align: giode.AlignStretch, Wrap: giode.WrapNoWrap}}>
+		       {...row}
+	       </row>
 }
