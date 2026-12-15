@@ -16,8 +16,6 @@ func (r *Root) navigated(to env.Route) {
 	case env.PageClone:
 		r.clone.Open()
 	}
-	r.stage.Hidden()
-	r.stage.Show()
 }
 
 func (r *Root) openPalette() { r.palette.Open() }

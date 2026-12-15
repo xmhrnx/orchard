@@ -171,20 +171,6 @@ func purgeBackups(ctx context.Context, dir string) error {
 	return err
 }
 
-// LargestFiles lists the biggest blobs ever committed, to find what to
-// purge from history.
-func LargestFiles(ctx context.Context, dir string, limit int) ([]BlobInfo, error) {
-	objects, err := run(ctx, dir, "rev-list", "--objects", "--all")
-	if err != nil {
-		return nil, err
-	}
-	out, err := runInput(ctx, dir, objects, "cat-file", "--batch-check=%(objecttype) %(objectsize) %(rest)")
-	if err != nil {
-		return nil, err
-	}
-	return topBlobs(out, limit), nil
-}
-
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(filepath.ToSlash(s), "'", `'\''`) + "'"
 }

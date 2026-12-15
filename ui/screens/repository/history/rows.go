@@ -25,7 +25,7 @@ func (v *View) row(i int) giode.Element {
 				return historyRowBox()
 			}
 			c := v.data.commits[idx]
-			row, lanes := v.data.layout.Rows[idx], v.data.layout.Lanes
+			row, lanes := v.data.layout.Row(idx), v.data.layout.Lanes
 			if v.search.Query() != "" {
 				row, lanes = graph.Row{Color: row.Color}, 1
 			}

@@ -28,14 +28,14 @@ const cloakLimit = 2 * time.Second
 
 var procDwmSetWindowAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
-// StartupCloak returns a window event observer for giode's OnEvent that
+// WindowEvents returns a window event observer for giode's OnEvent that
 // keeps the window from flashing white on startup. Gio shows the window
 // before its frame is styled and its first frame is drawn, so for a
 // moment it is plain white. The window is cloaked as soon as it exists
 // and uncloaked once the first frame and the styled frame are on screen.
 // post runs a function on the UI goroutine at the start of the next
 // frame.
-func StartupCloak(post func(func())) func(event.Event) {
+func WindowEvents(post func(func())) func(event.Event) {
 	c := &startupCloak{post: post}
 	return c.observe
 }

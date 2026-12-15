@@ -66,3 +66,32 @@ func TestScrollbackKeepsLatestLinesInOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestScrollbackByteBudgetAcrossWrap(t *testing.T) {
+	task := &Task{}
+	long := strings.Repeat("x", maxLineBytes)
+	for range maxLines + 12 {
+		task.append(Line{Text: long})
+	}
+	task.append(Line{Text: "done"})
+	s := task.Snapshot()
+	if len(s.Lines) != maxLogBytes/maxLineBytes || s.Dropped != maxLines+13-len(s.Lines) || s.Lines[len(s.Lines)-1].Text != "done" {
+		t.Fatalf("got %d lines, %d dropped", len(s.Lines), s.Dropped)
+	}
+	var retained int
+	for _, line := range task.lines {
+		retained += len(line.Text)
+	}
+	if retained > maxLogBytes {
+		t.Fatalf("ring retained %d bytes", retained)
+	}
+}
+
+func TestOversizeJobMessage(t *testing.T) {
+	task := &Task{}
+	task.append(Line{Text: strings.Repeat("a", maxLogBytes+1), Info: true})
+	got := task.Snapshot().Lines
+	if len(got) != 1 || len(got[0].Text) > maxLogBytes || !strings.HasSuffix(got[0].Text, "[truncated]") {
+		t.Fatal("oversize job message exceeded the log budget or lost its notice")
+	}
+}

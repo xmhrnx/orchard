@@ -321,3 +321,26 @@ func TestRemoteDeleteIsRefusedWhenOriginsTagChanged(t *testing.T) {
 		t.Fatal("origin's moved tag was deleted")
 	}
 }
+
+func TestLargestFilesPipeline(t *testing.T) {
+	dir := newRepo(t)
+	blobs, err := LargestFiles(t.Context(), dir, 1)
+	if err != nil || len(blobs) != 1 || blobs[0].Path != "app.go" || blobs[0].Size != int64(len("package app\n\nfunc A() {}\n")) {
+		t.Fatalf("largest file = %v, %v", blobs, err)
+	}
+	if _, err := LargestFiles(t.Context(), t.TempDir(), 1); err == nil {
+		t.Fatal("expected rev-list failure outside repository")
+	}
+}
+
+func TestLargeUntrackedPreview(t *testing.T) {
+	dir := newRepo(t)
+	const name = "big.txt"
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(strings.Repeat("abcd\n", maxDiffBytes)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	lines, err := FileDiff(t.Context(), dir, FileChange{Kind: Untracked, Path: name}, false)
+	if err != nil || len(lines) != maxDiffLines+1 || lines[maxDiffLines].Text != diffTruncated {
+		t.Fatalf("preview = %d lines, %v", len(lines), err)
+	}
+}

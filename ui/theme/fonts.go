@@ -3,6 +3,9 @@ package theme
 import (
 	"io/fs"
 
+	"gioui.org/font"
+	"gioui.org/font/opentype"
+
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/assets"
@@ -16,27 +19,25 @@ const (
 
 // LoadFonts registers the bundled Inter and JetBrains Mono faces.
 func LoadFonts() error {
-	files := []struct {
-		name   string
-		family string
-		weight giode.FontWeight
-	}{
-		{"Inter-Regular.ttf", Sans, giode.FontWeightNormal},
-		{"Inter-Medium.ttf", Sans, giode.FontWeightMedium},
-		{"Inter-SemiBold.ttf", Sans, giode.FontWeightSemiBold},
-		{"Inter-Bold.ttf", Sans, giode.FontWeightBold},
-		{"JetBrainsMono-Regular.ttf", Mono, giode.FontWeightNormal},
-		{"JetBrainsMono-Medium.ttf", Mono, giode.FontWeightMedium},
-	}
-	var faces []giode.FontFile
-	for _, f := range files {
-		data, err := fs.ReadFile(assets.Fonts, "fonts/"+f.name)
+	// Register only Orchard's faces. RegisterFont would append them to the
+	// complete Go font collection, keeping both sets parsed for the window.
+	var faces []font.FontFace
+	for _, name := range []string{
+		"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
+		"JetBrainsMono-Regular.ttf", "JetBrainsMono-Medium.ttf",
+	} {
+		data, err := fs.ReadFile(assets.Fonts, "fonts/"+name)
 		if err != nil {
 			return err
 		}
-		faces = append(faces, giode.FontFile{Family: f.family, Weight: f.weight, Data: data})
+		parsed, err := opentype.ParseCollection(data)
+		if err != nil {
+			return err
+		}
+		faces = append(faces, parsed...)
 	}
-	return giode.RegisterFont(faces...)
+	giode.RegisterFonts(faces)
+	return nil
 }
 
 // LoadIcons registers the UI glyphs by file name ("icons/pull.svg" is

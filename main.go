@@ -5,6 +5,8 @@ package main
 import (
 	"image"
 	"log"
+	"runtime/debug"
+	"time"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/securestore"
@@ -18,7 +20,17 @@ import (
 	"orchard/ui/theme"
 )
 
+// Leave room for native window surfaces, GPU textures and mapped code.
+// SetMemoryLimit covers only the Go runtime and preserves tighter user limits.
+const goMemoryBudget = 48 << 20
+
 func main() {
+	if debug.SetMemoryLimit(-1) > goMemoryBudget {
+		debug.SetMemoryLimit(goMemoryBudget)
+	}
+	// Keep controls for nearby frames without retaining a long scroll history.
+	giode.SetKeyedRetention(8)
+
 	securestore.Service = "com.orchard.app"
 	theme.Install()
 	if err := theme.LoadFonts(); err != nil {
@@ -48,8 +60,8 @@ func main() {
 		NativeFrame: shell.NativeFrame(),
 		Center:      true,
 		Background:  "theme.background",
-		OnEvent:     shell.StartupCloak(func(fn func()) { app.Post(fn) }),
-		Icon:        assets.Icon,
+		OnEvent:     shell.WindowEvents(func(fn func()) { app.Post(fn) }),
+		Icon:        assets.Logo,
 		Font:        theme.Sans,
 		SingleInstanceLock: &giode.SingleInstanceLock{
 			UniqueID: "12447727-40df-497e-a756-77312bcc2ccf",
@@ -73,7 +85,19 @@ func main() {
 		},
 	})
 	root = ui.New(app, ws, runner)
-	if err := app.Run(root.View); err != nil {
+	// Give unused heap pages back after a burst of activity. A one-shot
+	// timer leaves a quiet window asleep and keeps GC off the UI goroutine.
+	const idle = 4 * time.Second
+	var trim *time.Timer
+	view := func() giode.Element {
+		if trim == nil {
+			trim = time.AfterFunc(idle, debug.FreeOSMemory)
+		} else {
+			trim.Reset(idle)
+		}
+		return root.View()
+	}
+	if err := app.Run(view); err != nil {
 		log.Fatal(err)
 	}
 }

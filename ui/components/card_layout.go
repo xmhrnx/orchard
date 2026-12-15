@@ -48,10 +48,10 @@ func frameBox(st giode.Styles, fillInner bool, kids []giode.Element) giode.Eleme
 	return frameBoxView(st, radius, inner, kids)
 }
 
-// frameRim is the gradient that forms the rim.
+// Keep the rim to two stops. Giode clips each extra gradient segment
+// with a path covering the panel, which grows the GPU texture atlas.
 var frameRim = giode.Linear(180,
 	giode.Mix("theme.primary", "theme.border", 0.28),
-	"theme.border",
 	giode.Mix("theme.border", "theme.background", 0.5),
 )
 

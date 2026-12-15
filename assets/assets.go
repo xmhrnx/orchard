@@ -3,12 +3,7 @@ package assets
 
 import "embed"
 
-// Icon is the app icon as a PNG.
-//
-//go:embed icon.png
-var Icon []byte
-
-// Logo is the small app mark shown in the sidebar.
+// Logo is the runtime window and sidebar icon. Packaging uses icon.png.
 //
 //go:embed brand/icon-256.png
 var Logo []byte

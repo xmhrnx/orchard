@@ -28,7 +28,6 @@ type Root struct {
 	clone    *clone.Screen
 	accounts *account.Screen
 	settings *settings.Screen
-	stage    *giode.TransitionElement
 	coffer   *shell.CofferConnection
 }
 
@@ -53,7 +52,6 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	r.clone = clone.New(e)
 	r.accounts = account.New(e)
 	r.settings = settings.New(e, r.applyTheme)
-	r.stage = r.newStage()
 	e.Nav.OnChange(r.navigated)
 	e.ConnectHost = func(host string) {
 		e.Nav.Open(env.PageAccounts)
@@ -68,10 +66,6 @@ func (r *Root) StopCoffer() { r.coffer.Stop() }
 
 // Env exposes the shared environment, for the app's startup wiring.
 func (r *Root) Env() *env.Env { return r.env }
-
-func (r *Root) layoutPage(gtx giode.Context) giode.Dimensions {
-	return r.page().Layout(gtx)
-}
 
 // View is the frame's root element.
 func (r *Root) View() giode.Element {

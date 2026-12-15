@@ -11,10 +11,6 @@ func appToasts() *giode.ToasterElement {
 	return <giode.Toaster placement={giode.ToastBottomEnd} max={4} inset={giode.Inset{Bottom: 8, Right: 8}} />
 }
 
-func (r *Root) newStage() *giode.TransitionElement {
-	return <giode.Transition child={<giode.Raw fn={r.layoutPage} />} kind={giode.Fade | giode.SlideUp} duration={theme.Smooth} easing={giode.EaseOut} />
-}
-
 func (r *Root) view() giode.Element {
 	return <stack style={{Width: -1, Height: -1, Background: theme.Canvas}}>
 		       {r.bar}
@@ -24,7 +20,7 @@ func (r *Root) view() giode.Element {
 			       <stack style={{FlexGrow: 1, Height: -1}}>
 				       <components.BusyLine active={r.env.WS.Busy() > 0} />
 				       <box style={{Width: -1, FlexGrow: 1, Overflow: giode.OverflowHidden}}>
-					       {r.stage}
+					       <r.page />
 				       </box>
 			       </stack>
 		       </row>

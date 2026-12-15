@@ -29,7 +29,6 @@ type Screen struct {
 	console *project.ConsolePanel
 	tabs    *components.TabStrip
 	views   []repoView
-	stage   *giode.TransitionElement
 }
 
 // New creates the page. Create it once; Open shows a
@@ -59,7 +58,6 @@ func New(e *env.Env) *Screen {
 		}
 		return 0
 	}}, components.Tab{Label: "Branches", Icon: "branch"}, components.Tab{Label: "Tags", Icon: "tag"}, components.Tab{Label: "Releases", Icon: "release"}, components.Tab{Label: "Stashes", Icon: "stash"}, components.Tab{Label: "Remotes", Icon: "globe"}, components.Tab{Label: "Pull requests", Icon: "pull-request"}, components.Tab{Label: "Workflows", Icon: "workflow"}, components.Tab{Label: "Insights", Icon: "chart"}, components.Tab{Label: "Rewrite", Icon: "scissors"}})
-	s.stage = s.newStage()
 	return s
 }
 
@@ -77,12 +75,6 @@ func (s *Screen) switchTab(i int) {
 	if r := s.env.WS.Repo(s.id); r != nil {
 		s.views[i].Open(r)
 	}
-	s.stage.Hidden()
-	s.stage.Show()
-}
-
-func (s *Screen) layoutView(gtx giode.Context) giode.Dimensions {
-	return s.views[s.tabs.Active()].Layout(gtx)
 }
 
 // Layout draws the page.

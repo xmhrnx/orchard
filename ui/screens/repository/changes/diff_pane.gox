@@ -23,7 +23,7 @@ func (v *View) diffPaneView(head []giode.Element) giode.Element {
 		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       {...head}
 		       </row>
-		       <box style={{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Overflow: giode.OverflowHidden}}>
+		       <box style={{Width: -1, FlexGrow: 1, BorderRadius: theme.Radius, Background: theme.Sunken, Padding: giode.UniformInset(4), Overflow: giode.OverflowHidden}}>
 			       {v.diff}
 		       </box>
 	       </stack>

@@ -1,11 +1,10 @@
-//go:build !windows
+//go:build !windows && (!darwin || ios || !cgo)
 
 package shell
 
 import "gioui.org/io/event"
 
-// StartupCloak is Windows': elsewhere the window doesn't flash before
-// its first frame.
-func StartupCloak(post func(func())) func(event.Event) {
+// WindowEvents is unused on platforms without native window setup.
+func WindowEvents(post func(func())) func(event.Event) {
 	return nil
 }

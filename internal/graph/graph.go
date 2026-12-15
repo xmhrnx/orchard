@@ -3,6 +3,11 @@
 // connect it to its neighbours.
 package graph
 
+import (
+	"slices"
+	"sort"
+)
+
 // Half says which half of a row a segment spans.
 type Half int
 
@@ -36,8 +41,40 @@ type Node struct {
 
 // Layout is the result of laying out a history.
 type Layout struct {
-	Rows  []Row
-	Lanes int
+	rows    []Row
+	Lanes   int
+	through [][]span
+}
+
+// A straight lane crossing many unrelated commits costs one span instead
+// of two segments per commit. Spans in a lane are ordered and disjoint.
+type span struct{ first, last, color int }
+
+func (l *Layout) pass(lane, i, color int) {
+	for len(l.through) <= lane {
+		l.through = append(l.through, nil)
+	}
+	runs := l.through[lane]
+	if n := len(runs); n > 0 && runs[n-1].last == i-1 && runs[n-1].color == color {
+		runs[n-1].last = i
+		return
+	}
+	l.through[lane] = append(runs, span{i, i, color})
+}
+
+// Row expands the straight lines only for rows the list displays.
+func (l Layout) Row(i int) Row {
+	row := l.rows[i]
+	row.Segments = slices.Clip(row.Segments)
+	for j, runs := range l.through {
+		k := sort.Search(len(runs), func(k int) bool { return runs[k].last >= i })
+		if k < len(runs) && runs[k].first <= i {
+			row.Segments = append(row.Segments,
+				Segment{FromLane: j, ToLane: j, Half: Top, Color: runs[k].color},
+				Segment{FromLane: j, ToLane: j, Half: Bottom, Color: runs[k].color})
+		}
+	}
+	return row
 }
 
 // lane is a column waiting for the commit Hash to appear.
@@ -51,7 +88,7 @@ func Compute(nodes []Node) Layout {
 	var (
 		lanes     []lane
 		nextColor int
-		out       = Layout{Rows: make([]Row, 0, len(nodes))}
+		out       = Layout{rows: make([]Row, 0, len(nodes))}
 	)
 	newColor := func() int { c := nextColor; nextColor++; return c }
 
@@ -63,7 +100,7 @@ func Compute(nodes []Node) Layout {
 		present[n.Hash] = true
 	}
 
-	for _, n := range nodes {
+	for i, n := range nodes {
 		parents := n.Parents[:0:0]
 		for _, p := range n.Parents {
 			if present[p] {
@@ -86,13 +123,8 @@ func Compute(nodes []Node) Layout {
 					lanes[j] = lane{}
 				}
 			default:
-				row.Segments = append(row.Segments, Segment{FromLane: j, ToLane: j, Half: Top, Color: l.color})
+				out.pass(j, i, l.color)
 			}
-		}
-
-		passing := make([]bool, len(lanes))
-		for j, l := range lanes {
-			passing[j] = l.hash != "" && j != idx
 		}
 
 		if len(parents) == 0 {
@@ -109,15 +141,9 @@ func Compute(nodes []Node) Layout {
 			}
 			row.Segments = append(row.Segments, Segment{FromLane: idx, ToLane: k, Half: Bottom, Color: lanes[k].color})
 		}
-		for j, pass := range passing {
-			if pass {
-				row.Segments = append(row.Segments, Segment{FromLane: j, ToLane: j, Half: Bottom, Color: lanes[j].color})
-			}
-		}
-
 		lanes = trimLanes(lanes)
 		out.Lanes = max(out.Lanes, len(lanes), idx+1)
-		out.Rows = append(out.Rows, row)
+		out.rows = append(out.rows, row)
 	}
 	return out
 }

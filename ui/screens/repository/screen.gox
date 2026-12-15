@@ -4,15 +4,10 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
-	"orchard/ui/theme"
 )
 
 func (s *Screen) newTabs(tabs []components.Tab) *components.TabStrip {
 	return <components.NewTabStrip onChange={s.switchTab} tabs={tabs} />
-}
-
-func (s *Screen) newStage() *giode.TransitionElement {
-	return <giode.Transition child={<giode.Raw fn={s.layoutView} />} kind={giode.Fade | giode.SlideUp} duration={theme.Quick * 2} easing={giode.EaseOut} />
 }
 
 func repositoryNotFound() giode.Element {
@@ -24,7 +19,7 @@ func (s *Screen) view() giode.Element {
 		       {s.header}
 		       {s.tabs}
 		       <box style={{Width: -1, FlexGrow: 1}}>
-			       {s.stage}
+			       {s.views[s.tabs.Active()]}
 		       </box>
 		       {s.console}
 	       </stack>
