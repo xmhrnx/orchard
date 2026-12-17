@@ -86,7 +86,7 @@ func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
 	fg, bg := theme.Muted, giode.Color("transparent")
 	switch {
 	case on:
-		fg, bg = theme.Text, theme.Active
+		fg, bg = theme.Text, theme.Surface
 	case s.Hovered:
 		fg = theme.Text
 	}
@@ -94,9 +94,13 @@ func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
 	if tab.Count != nil {
 		count = tab.Count()
 	}
+	underline := giode.Color("transparent")
+	if on {
+		underline = theme.Primary
+	}
 	st := giode.Styles{Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 7), BorderRadius: 8, Background: bg, Transition: theme.HoverFade}
 	if on {
-		st.BoxShadow = theme.ControlShadow
+		st.BoxShadow = giode.BoxShadow{Y: 2, Blur: 8, Color: "#00000040"}
 	}
-	return tabView(st, tab, fg, on || !t.compact, count)
+	return tabView(st, tab, fg, on || !t.compact, count, underline)
 }

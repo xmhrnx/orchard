@@ -41,10 +41,10 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 				       <Pill icon="stash" text={fmt.Sprint(st.Stashes)} fg={theme.Muted} bg={theme.Hover} />
 			       </visible>
 			       <visible if={st.Upstream == "" && !st.Detached && r.Err == nil}>
-				       <Pill icon="link" text="no upstream" fg={theme.Muted} bg="transparent" />
+				       <Pill icon="link" text="no upstream" fg={theme.Muted} bg={theme.Hover} />
 			       </visible>
 			       <visible if={clean}>
-				       <Pill icon="check" text="Up to date" fg={theme.Muted} bg="transparent" />
+				       <Pill icon="check" text="Up to date" fg={theme.Primary} bg={theme.PrimarySoft} />
 			       </visible>
 		       </visible>
 	       </row>

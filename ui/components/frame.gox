@@ -2,7 +2,9 @@ package components
 
 import "github.com/xmhrnx/giode/v2"
 
-// Frame places content on a raised panel. The style controls its layout.
+// Frame is Orchard's signature panel: a surface inside a one-dp rim
+// that catches light at the top and fades towards the bottom, with a
+// soft drop shadow. st styles the inner surface (padding, gap, layout).
 func Frame(st giode.Styles, kids ...giode.Element) giode.Element {
 	return <frameBox st={st} fillInner={false} kids={kids} />
 }

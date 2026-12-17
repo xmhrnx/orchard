@@ -4,55 +4,43 @@ package theme
 
 import "github.com/xmhrnx/giode/v2"
 
-// Both themes use the icon's honey accent and blue for success.
+// darkPalette is "night orchard": warm charcoal surfaces and honey,
+// the colour of the fruit on the icon. Success is a soft blue, not
+// green, which also reads well for colour-blind people.
 var darkPalette = giode.Palette{
-	Primary:    "#F2B85D",
+	Primary:    "#E8A33D",
 	Secondary:  "#F2BC62",
-	Background: "#141519",
-	Surface:    "#212328",
-	Text:       "#F2F3F5",
-	Border:     "#33363D",
+	Background: "#0D0C0B",
+	Surface:    "#161513",
+	Text:       "#ECEAE6",
+	Border:     "#2A2825",
 	OnPrimary:  "#1A1206",
-	Muted:      "#A6ABB5",
+	Muted:      "#9A958D",
 	Accent:     "#E0B871",
 	Success:    "#7AA7F0",
 	Warning:    "#F08452",
 	Danger:     "#F06A6A",
 	Info:       "#A792F5",
-	Custom: map[string]giode.Color{
-		"field":   "#2A2D34",
-		"active":  "#40444E",
-		"shadow":  "#00000085",
-		"lift":    "#000000B0",
-		"overlay": "#000000CC",
-	},
 	// Chart series: honey, blue, violet, coral, rose, sky, sand, stone.
-	Chart: []giode.Color{"#F2B85D", "#7AA7F0", "#A792F5", "#F08452", "#F472B6", "#5EC8E5", "#E0B871", "#B8B2A8"},
+	Chart: []giode.Color{"#E8A33D", "#7AA7F0", "#A792F5", "#F08452", "#F472B6", "#5EC8E5", "#E0B871", "#B8B2A8"},
 }
 
-// The light palette pairs white surfaces with deep honey.
+// lightPalette is "morning orchard": parchment and deep honey.
 var lightPalette = giode.Palette{
-	Primary:    "#995C09",
+	Primary:    "#B97814",
 	Secondary:  "#CF8E26",
-	Background: "#F2F4F7",
+	Background: "#F5F3EF",
 	Surface:    "#FFFFFF",
-	Text:       "#202329",
-	Border:     "#E3E6EB",
+	Text:       "#1C1915",
+	Border:     "#DDD8CF",
 	OnPrimary:  "#FFFFFF",
-	Muted:      "#636B79",
-	Accent:     "#91590B",
+	Muted:      "#6F6A62",
+	Accent:     "#A8761F",
 	Success:    "#2F6FD6",
 	Warning:    "#D2601E",
 	Danger:     "#D23C3C",
 	Info:       "#7C5CD6",
-	Custom: map[string]giode.Color{
-		"field":   "#E5E9EF",
-		"active":  "#FFFFFF",
-		"shadow":  "#13244038",
-		"lift":    "#13244055",
-		"overlay": "#101A3566",
-	},
-	Chart: []giode.Color{"#995C09", "#3B6FD0", "#7C5CD6", "#D2601E", "#C0397A", "#1E8FB0", "#91590B", "#6E6A63"},
+	Chart:      []giode.Color{"#B97814", "#3B6FD0", "#7C5CD6", "#D2601E", "#C0397A", "#1E8FB0", "#A8761F", "#6E6A63"},
 }
 
 // Install registers Orchard's palettes for both modes.

@@ -13,7 +13,7 @@ func (p *BuildTargetsPanel) targetRow(t project.Target, avail project.Availabili
 			       {p.boxes[t.ID]}
 		       </visible>
 		       <visible if={!avail.OK && !chosen}>
-			       <box style={{Width: 18, Height: 18, BorderRadius: 4, Background: theme.Sunken}} />
+			       <box style={{Width: 18, Height: 18, BorderRadius: 4, BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken}} />
 		       </visible>
 		       <box style={{FlexGrow: 1}}>
 			       <text style={title}>{t.Title}</text>

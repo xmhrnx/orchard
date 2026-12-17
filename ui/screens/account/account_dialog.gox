@@ -19,7 +19,7 @@ func (d *AccountDialog) bindControls() {
 }
 
 func (d *AccountDialog) newKind(labels []string) *segmented.Control {
-	return <giode.Input.Segmented style={theme.Segmented} options={labels} onChange={d.handleKindChange} />
+	return <giode.Input.Segmented options={labels} onChange={d.handleKindChange} />
 }
 
 func (d *AccountDialog) content() giode.Element {

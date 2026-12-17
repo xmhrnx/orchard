@@ -64,6 +64,7 @@ func (d *ConfirmDialog) Layout(gtx giode.Context) giode.Dimensions { return d.dl
 func DialogPanel() giode.Styles {
 	return giode.Styles{
 		Background: theme.Surface, BorderRadius: theme.RadiusLarge, Padding: giode.UniformInset(22),
-		BoxShadow: theme.OverlayShadow,
+		BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.border", 0.2),
+		BoxShadow: giode.BoxShadow{Y: 24, Blur: 60, Color: "#00000088"},
 	}
 }

@@ -6,11 +6,11 @@ import (
 	"orchard/ui/theme"
 )
 
-func searchTriggerRow(bg giode.Color) giode.Element {
+func searchTriggerRow(border giode.Color) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 9, Background: bg,
-		       Transition: theme.HoverFade,
+		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 9, Background: theme.Sunken,
+		       BorderWidth: 1, BorderColor: border, Transition: theme.HoverFade,
 	       }}>
 		       <Glyph name="search" size={13} color={theme.Muted} />
 		       <box style={{FlexGrow: 1}}>

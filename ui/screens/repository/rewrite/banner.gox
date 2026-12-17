@@ -19,7 +19,7 @@ func bannerView(tool giode.Element) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapWrap,
 		       Padding: giode.UniformInset(14), BorderRadius: 14,
-		       Background: theme.DangerSoft,
+		       Background: theme.DangerSoft, BorderWidth: 1, BorderColor: giode.Mix("theme.danger", "theme.surface", 0.35),
 	       }}>
 		       <components.Glyph name="alert" size={18} color={theme.Danger} />
 		       <box style={{FlexGrow: 1, MinWidth: 280}}>

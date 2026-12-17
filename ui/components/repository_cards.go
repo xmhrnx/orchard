@@ -65,17 +65,13 @@ func (c *RepoCard) Layout(gtx giode.Context) giode.Dimensions {
 
 func (c *RepoCard) content(s giode.PressState) giode.Element {
 	r := c.repo
-	bg, shadow := theme.Surface, theme.CardShadow
-	switch {
-	case s.Pressed:
-		bg, shadow = theme.Pressed, theme.ControlShadow
-	case s.Hovered:
-		bg, shadow = theme.Raised, theme.LiftedShadow
-	}
+	border, bg := theme.Hairline, theme.Surface
 	if c.sel.Has(r.ID) {
-		bg = theme.Selected
+		border, bg = giode.Mix("theme.primary", "theme.border", 0.55), theme.Selected
+	} else if s.Hovered {
+		border = giode.Mix("theme.primary", "theme.border", 0.3)
 	}
-	return c.contentView(bg, shadow, r)
+	return c.contentView(bg, border, r)
 }
 
 // RepoStatus is the row of pills summarising a repository: incoming and

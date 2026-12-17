@@ -40,7 +40,7 @@ func (h *RepoHeader) newPath(content func(s giode.PressState) giode.Element) *gi
 func (h *RepoHeader) view(r *core.RepoState) giode.Element {
 	return <row style={{Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       {h.back}
-		       <box style={{Padding: giode.UniformInset(11), BorderRadius: 14, Background: theme.PrimarySoft}}>
+		       <box style={{Padding: giode.UniformInset(11), BorderRadius: 14, BackgroundGradient: giode.Linear(135, theme.PrimarySoft, theme.AccentSoft)}}>
 			       <components.Glyph name="repo" size={22} color={theme.Primary} />
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 6, MinWidth: 160}}>

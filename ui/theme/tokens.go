@@ -9,48 +9,30 @@ import (
 // Colors derived from the palette. Mixing theme tokens yields
 // color-mix values that follow light/dark switches.
 var (
-	Canvas       giode.Color = "theme.background"
-	Surface      giode.Color = "theme.surface"
-	Raised                   = giode.Mix("theme.text", "theme.surface", 0.035)
-	Sunken                   = giode.Mix("theme.background", "theme.surface", 0.5)
-	Hover                    = giode.Mix("theme.text", "theme.surface", 0.06)
-	Pressed                  = giode.Mix("theme.text", "theme.surface", 0.10)
-	Hairline     giode.Color = "theme.border"
-	Text         giode.Color = "theme.text"
-	Muted        giode.Color = "theme.muted"
-	Faint                    = giode.Mix("theme.muted", "theme.surface", 0.6)
-	Primary      giode.Color = "theme.primary"
-	OnPrimary    giode.Color = "theme.onprimary"
-	Accent       giode.Color = "theme.accent"
-	Success      giode.Color = "theme.success"
-	Danger       giode.Color = "theme.danger"
-	Warning      giode.Color = "theme.warning"
-	Info         giode.Color = "theme.info"
-	PrimarySoft              = giode.Mix("theme.primary", "theme.surface", 0.14)
-	AccentSoft               = giode.Mix("theme.accent", "theme.surface", 0.16)
-	DangerSoft               = giode.Mix("theme.danger", "theme.surface", 0.14)
-	InfoSoft                 = giode.Mix("theme.info", "theme.surface", 0.14)
-	Selected                 = giode.Mix("theme.primary", "theme.surface", 0.10)
-	Field        giode.Color = "theme.field"
-	Active       giode.Color = "theme.active"
-	CheckOutline             = giode.Mix("theme.muted", "theme.surface", 0.8)
+	Canvas      giode.Color = "theme.background"
+	Surface     giode.Color = "theme.surface"
+	Raised                  = giode.Mix("theme.text", "theme.surface", 0.035)
+	Sunken                  = giode.Mix("theme.background", "theme.surface", 0.5)
+	Hover                   = giode.Mix("theme.text", "theme.surface", 0.06)
+	Pressed                 = giode.Mix("theme.text", "theme.surface", 0.10)
+	Hairline    giode.Color = "theme.border"
+	Text        giode.Color = "theme.text"
+	Muted       giode.Color = "theme.muted"
+	Faint                   = giode.Mix("theme.muted", "theme.surface", 0.6)
+	Primary     giode.Color = "theme.primary"
+	OnPrimary   giode.Color = "theme.onprimary"
+	Accent      giode.Color = "theme.accent"
+	Success     giode.Color = "theme.success"
+	Danger      giode.Color = "theme.danger"
+	Warning     giode.Color = "theme.warning"
+	Info        giode.Color = "theme.info"
+	PrimarySoft             = giode.Mix("theme.primary", "theme.surface", 0.14)
+	AccentSoft              = giode.Mix("theme.accent", "theme.surface", 0.16)
+	DangerSoft              = giode.Mix("theme.danger", "theme.surface", 0.14)
+	InfoSoft                = giode.Mix("theme.info", "theme.surface", 0.14)
+	Selected                = giode.Mix("theme.primary", "theme.surface", 0.10)
+	Shadow      giode.Color = "#00000055"
 )
-
-// Keep the blur small enough for Giode to reuse the corners and edges
-// of the shadow across cards of different widths.
-var (
-	ControlShadow = giode.BoxShadow{Y: 1, Blur: 4, Color: "theme.shadow"}
-	CardShadow    = giode.BoxShadow{Y: 3, Blur: 8, Spread: -1, Color: "theme.shadow"}
-	LiftedShadow  = giode.BoxShadow{Y: 4, Blur: 10, Spread: -1, Color: "theme.lift"}
-	PanelShadow   = giode.BoxShadow{Y: 4, Blur: 14, Spread: -2, Color: "theme.shadow"}
-	OverlayShadow = giode.BoxShadow{Y: 10, Blur: 24, Spread: -3, Color: "theme.overlay"}
-)
-
-// Scrollable stacks need room inside the viewport for panel shadows.
-var PanelInsets = giode.Inset{Top: 6, Left: 10, Right: 10, Bottom: 24}
-
-// Giode uses BorderColor to fill the active segment.
-var Segmented = giode.Styles{Background: Field, BorderColor: Active, FontSize: 13}
 
 // Corner radii.
 const (

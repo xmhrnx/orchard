@@ -4,12 +4,11 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
-	"orchard/ui/theme"
 )
 
 func (v *View) bindControls() {
 	v.search = <components.NewSearchBox placeholder="Filter branches" />
-	v.scope = <giode.Input.Segmented style={theme.Segmented} options={[]string{"Local", "Remote", "All"}} />
+	v.scope = <giode.Input.Segmented options={[]string{"Local", "Remote", "All"}} />
 	v.prompt = <components.NewPromptDialog />
 	v.confirm = <components.NewConfirmDialog />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />

@@ -12,7 +12,7 @@ import (
 func connectionBadge(bg giode.Color, mark image.Image, fg giode.Color, statusColor giode.Color, subtitle string) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Background: bg, BorderRadius: 12,
+		       Background: bg, BorderWidth: 1, BorderColor: theme.Hairline, BorderRadius: 12,
 		       Padding: giode.SymmetricInset(7, 5), Cursor: giode.CursorPointer, Transition: theme.HoverFade,
 	       }}>
 		       <visible if={mark == nil}>

@@ -3,7 +3,7 @@ package overview
 import "github.com/xmhrnx/giode/v2"
 
 func (s *Screen) toolbar() giode.Element {
-	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 24, Right: 10}}}>
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
 		       {s.selectAll}
 		       <box style={{FlexGrow: 1, MinWidth: 220}}>
 			       {s.search}

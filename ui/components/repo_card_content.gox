@@ -7,15 +7,15 @@ import (
 	"orchard/ui/theme"
 )
 
-func (c *RepoCard) contentView(bg giode.Color, shadow giode.BoxShadow, r *core.RepoState) giode.Element {
+func (c *RepoCard) contentView(bg giode.Color, border giode.Color, r *core.RepoState) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Top: 14, Bottom: 14, Left: 14, Right: 10}, BorderRadius: 12,
-		       Background: bg, BoxShadow: shadow, Transition: theme.HoverFade,
+		       Padding: giode.Inset{Top: 12, Bottom: 12, Left: 14, Right: 10}, BorderRadius: 14,
+		       Background: bg, BorderWidth: 1, BorderColor: border, Transition: theme.HoverFade,
 	       }}>
 		       {c.box}
-		       <box style={{Padding: giode.SymmetricInset(4, 8)}}>
-			       <Glyph name="repo" size={18} color={theme.Muted} />
+		       <box style={{Padding: giode.UniformInset(9), BorderRadius: 11, Background: theme.PrimarySoft}}>
+			       <Glyph name="repo" size={18} color={theme.Primary} />
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 4, MinWidth: 120}}>
 			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>

@@ -10,5 +10,6 @@ import (
 func windowBarNewBar(app *giode.App) *titlebar.TitleBar {
 	return <titleBar window={app} title="Orchard" style={{
 		       Background: theme.Canvas, Color: theme.Muted, FontSize: 12.5,
+		       BorderWidth: 1, BorderColor: giode.Mix("theme.border", "theme.background", 0.4),
 	       }} variant={giode.TitleBarMac} titlePlacement={giode.TitleBarTitleCenter} titleMaxWidth={420} nativeButtons={} />
 }

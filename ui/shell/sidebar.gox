@@ -37,7 +37,8 @@ func (s *Sidebar) newScroll() *scroll.Scroll {
 func (s *Sidebar) view(nav []giode.Element) giode.Element {
 	return <stack style={{
 		       Width: 240, Height: -1, Gap: 6, Padding: giode.Inset{Top: 18, Bottom: 14, Left: 12, Right: 12},
-		       Background: theme.Surface,
+		       Background:         giode.Mix("theme.surface", "theme.background", 0.45),
+		       BackgroundGradient: giode.Linear(180, giode.Mix("theme.primary", "theme.background", 0.06), "theme.background"),
 	       }}>
 		       <box style={{Padding: giode.Inset{Left: 6, Bottom: 14}}}>
 			       <components.BrandMark />
@@ -48,7 +49,7 @@ func (s *Sidebar) view(nav []giode.Element) giode.Element {
 		       <box style={{Padding: giode.Inset{Left: 8, Bottom: 4}}}>
 			       <text style={theme.Overline}>Workspace</text>
 		       </box>
-		       <stack style={{Width: -1, Gap: 4}}>
+		       <stack style={{Width: -1, Gap: 2}}>
 			       {...nav}
 		       </stack>
 		       <box style={{Padding: giode.Inset{Left: 8, Top: 18, Bottom: 4}}}>

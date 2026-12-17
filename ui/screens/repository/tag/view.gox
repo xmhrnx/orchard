@@ -17,7 +17,7 @@ func (v *View) bindListControls() {
 
 func (v *View) bindSearchControls() {
 	v.search = <components.NewSearchBox placeholder="Filter tags, e.g. v1. or -rc" />
-	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={v.handleSelectAllChange} />
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={v.handleSelectAllChange} />
 	v.prompt = <components.NewPromptDialog />
 	v.confirm = <components.NewConfirmDialog />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />

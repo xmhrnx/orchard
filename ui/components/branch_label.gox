@@ -9,9 +9,10 @@ import (
 func branchLabelView(icon string, name string) giode.Element {
 	return <row style={{
 		       Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(9, 4), MaxWidth: 200,
+		       Padding: giode.SymmetricInset(9, 4), BorderRadius: theme.RadiusSmall,
+		       Background: theme.Sunken, BorderWidth: 1, BorderColor: theme.Hairline, MaxWidth: 200,
 	       }}>
-		       <Glyph name={icon} size={13} color={theme.Muted} />
+		       <Glyph name={icon} size={13} color={theme.Primary} />
 		       <text style={theme.Ellipsis(giode.Styles{FontSize: 12, FontFamily: theme.Mono, Color: theme.Text})}>{name}</text>
 	       </row>
 }

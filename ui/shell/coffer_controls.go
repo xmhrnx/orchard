@@ -62,7 +62,7 @@ func (c *CofferConnection) Badge() giode.Element {
 
 func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 	status, _ := c.status()
-	fg, statusColor, bg := theme.Muted, theme.Muted, theme.Field
+	fg, statusColor, bg := theme.Muted, theme.Muted, theme.Sunken
 	mark := c.mutedIcon
 	if c.Connected() {
 		if theme.IsDark() {
@@ -73,7 +73,7 @@ func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
 		fg, mark = theme.Text, c.icon
 	}
 	if ps.Hovered || ps.Pressed {
-		bg = theme.Pressed
+		bg = theme.Hover
 	}
 	subtitle := strings.ToUpper(status[:1]) + status[1:]
 	return connectionBadge(bg, mark, fg, statusColor, subtitle)

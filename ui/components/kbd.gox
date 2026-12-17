@@ -10,7 +10,7 @@ import (
 func Kbd(spec string) giode.Element {
 	return <box style={{
 		       Padding: giode.SymmetricInset(6, 2), BorderRadius: theme.RadiusSmall,
-		       Background: theme.Surface,
+		       BorderWidth: 1, BorderColor: theme.Hairline, Background: theme.Sunken,
 	       }}>
 		       <text style={{FontSize: 11, FontFamily: theme.Mono, Color: theme.Muted}}>{giode.FormatShortcut(spec)}</text>
 	       </box>

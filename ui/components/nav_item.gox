@@ -12,12 +12,13 @@ func (n *NavItem) newPress(label string, onClick2 func(giode.ClickEvent)) *giode
 	return <giode.Pressable content={n.content} label={label} onClick={onClick2} />
 }
 
-func (n *NavItem) contentView(bg giode.Color, iconColor giode.Color, fg giode.Color, count int) giode.Element {
+func (n *NavItem) contentView(bg giode.Color, marker giode.Color, iconColor giode.Color, fg giode.Color, count int) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(12, 10), BorderRadius: theme.Radius,
+		       Padding: giode.Inset{Top: 8, Bottom: 8, Right: 12}, BorderRadius: theme.Radius,
 		       Background: bg, Transition: theme.HoverFade,
 	       }}>
+		       <box style={{Width: 3, Height: 18, BorderRadius: 3, Background: marker}} />
 		       <Glyph name={n.icon} size={17} color={iconColor} />
 		       <box style={{FlexGrow: 1}}>
 			       <text style={{FontSize: 13.5, FontWeight: giode.FontWeightMedium, Color: fg}}>{n.label}</text>

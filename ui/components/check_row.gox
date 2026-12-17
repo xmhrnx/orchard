@@ -8,7 +8,7 @@ import (
 )
 
 func (r *CheckRow) newBox() *checkbox.Checkbox {
-	return <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={r.handleBoxChange} />
+	return <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={r.handleBoxChange} />
 }
 
 func (r *CheckRow) newCheckRow(bg giode.Color) giode.Element {
