@@ -14,11 +14,11 @@ func (s *SearchBox) bindControls(placeholder string) {
 	s.clear = <NewIconAction icon="x" hint="Clear" onClick={s.Clear} />
 }
 
-func (s *SearchBox) view(border giode.Color) giode.Element {
+func (s *SearchBox) view(bg giode.Color) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.Inset{Left: 12, Right: 6}, BorderRadius: theme.Radius,
-		       Background: theme.Sunken, BorderWidth: 1, BorderColor: border, MinHeight: 38,
+		       Background: bg, MinHeight: 38,
 	       }}>
 		       <Glyph name="search" size={15} color={theme.Muted} />
 		       <box style={{FlexGrow: 1}}>

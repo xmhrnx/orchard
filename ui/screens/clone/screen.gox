@@ -6,10 +6,11 @@ import (
 	"github.com/xmhrnx/giode/v2/ui/components/segmented"
 
 	"orchard/ui/components"
+	"orchard/ui/theme"
 )
 
 func (s *Screen) newMode() *segmented.Control {
-	return <giode.Input.Segmented options={[]string{"From a URL", "From an account"}} onChange={s.handleModeChange} />
+	return <giode.Input.Segmented style={theme.Segmented} options={[]string{"From a URL", "From an account"}} onChange={s.handleModeChange} />
 }
 
 func linkIcon() giode.Element {

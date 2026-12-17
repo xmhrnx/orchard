@@ -35,7 +35,7 @@ func (f *CloneForm) handleURLSubmit(string) { f.start() }
 func NewCloneForm(e *env.Env, jobs *CloneJobs) *CloneForm {
 	f := &CloneForm{env: e, jobs: jobs}
 	f.bindUrlControls(e)
-	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
+	box := giode.Styles{Background: theme.Primary, BorderColor: theme.CheckOutline, Color: theme.Text}
 	f.bindShallowControls(box)
 	f.recursive.SetChecked(true)
 	f.clone = f.newClone()

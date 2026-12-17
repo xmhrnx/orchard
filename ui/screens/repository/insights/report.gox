@@ -20,7 +20,7 @@ func reportContentRow(n string) giode.Element {
 }
 
 func reportContentView(kids []giode.Element) giode.Element {
-	return <stack style={{Width: -1, Gap: 14, Padding: giode.Inset{Right: 12, Bottom: 20}}}>
+	return <stack style={{Width: -1, Gap: 14, Padding: theme.PanelInsets}}>
 		       {...kids}
 	       </stack>
 }

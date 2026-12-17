@@ -1,9 +1,13 @@
 package rewrite
 
-import "github.com/xmhrnx/giode/v2"
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
 
 func (v *View) cards() giode.Element {
-	return <stack style={{Width: -1, Gap: 14, Padding: giode.Inset{Right: 10, Bottom: 24}}}>
+	return <stack style={{Width: -1, Gap: 14, Padding: theme.PanelInsets}}>
 		       <v.banner />
 		       {v.purge}
 		       {v.scrub}

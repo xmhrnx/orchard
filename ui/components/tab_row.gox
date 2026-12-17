@@ -3,7 +3,7 @@ package components
 import "github.com/xmhrnx/giode/v2"
 
 func tabRowView(els []giode.Element) giode.Element {
-	return <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4, Left: 4, Right: 4}}}>
+	return <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.UniformInset(4)}}>
 		       {...els}
 	       </row>
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Screen) itemBox(it repoListItem) giode.Element {
-	return <box style={{Width: -1, Padding: giode.Inset{Bottom: 8}}}>
+	return <box style={{Width: -1, Padding: giode.Inset{Top: 4, Bottom: 8, Left: 10, Right: 10}}}>
 		       <components.RepoCardFor r={it.repo} sel={s.sel} act={s.actions} />
 	       </box>
 }

@@ -33,7 +33,7 @@ func frameBox(st giode.Styles, fillInner bool, kids []giode.Element) giode.Eleme
 		radius = theme.RadiusLarge
 	}
 	inner := st
-	inner.BorderRadius = radius - 1
+	inner.BorderRadius = radius
 	if inner.Background == "" {
 		inner.Background = theme.Surface
 	}
@@ -47,13 +47,6 @@ func frameBox(st giode.Styles, fillInner bool, kids []giode.Element) giode.Eleme
 	inner.Margin = giode.Inset{}
 	return frameBoxView(st, radius, inner, kids)
 }
-
-// Keep the rim to two stops. Giode clips each extra gradient segment
-// with a path covering the panel, which grows the GPU texture atlas.
-var frameRim = giode.Linear(180,
-	giode.Mix("theme.primary", "theme.border", 0.28),
-	giode.Mix("theme.border", "theme.background", 0.5),
-)
 
 // fill makes the inner surface fill a frame with a fixed or filling size.
 func fill(v int) int {

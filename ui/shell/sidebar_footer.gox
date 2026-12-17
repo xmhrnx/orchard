@@ -25,8 +25,7 @@ func busyStatus(busy int) giode.Element {
 func (s *Sidebar) footerView(status giode.Element) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Top: 6, Bottom: 6, Left: 12, Right: 4}, BorderRadius: 12,
-		       Background: theme.Sunken, BorderWidth: 1, BorderColor: theme.Hairline,
+		       Padding: giode.Inset{Top: 6, Bottom: 6, Left: 12, Right: 4},
 	       }}>
 		       <box style={{FlexGrow: 1}}>
 			       {status}

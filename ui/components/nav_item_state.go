@@ -7,7 +7,7 @@ import (
 )
 
 // NavItem is a sidebar destination with a glyph, a label, an optional
-// count and a glowing marker while active.
+// count and a tinted background while active.
 type NavItem struct {
 	press  *giode.PressableElement
 	icon   string
@@ -25,10 +25,10 @@ func NewNavItem(icon, label string, active func() bool, count func() int, onClic
 
 func (n *NavItem) content(s giode.PressState) giode.Element {
 	on := n.active()
-	fg, bg, marker := theme.Muted, giode.Color("transparent"), giode.Color("transparent")
+	fg, bg := theme.Muted, giode.Color("transparent")
 	switch {
 	case on:
-		fg, bg, marker = theme.Text, theme.Selected, theme.Primary
+		fg, bg = theme.Text, theme.Selected
 	case s.Hovered:
 		fg, bg = theme.Text, theme.Hover
 	}
@@ -41,7 +41,7 @@ func (n *NavItem) content(s giode.PressState) giode.Element {
 		count = n.count()
 	}
 
-	return n.contentView(bg, marker, iconColor, fg, count)
+	return n.contentView(bg, iconColor, fg, count)
 }
 
 // Layout draws the entry.

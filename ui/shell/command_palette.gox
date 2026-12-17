@@ -13,9 +13,8 @@ func (c *CommandPalette) bindControls() {
 		          Background: "transparent", BorderColor: "transparent", FontSize: 15, Color: theme.Text, Padding: giode.SymmetricInset(4, 10),
 	          }} submit={c.handleFieldSubmit} onKeys={c.onKey, key.NameUpArrow, key.NameDownArrow} />
 	c.dlg = <giode.Dialog open={&c.open} content={c.content} style={{
-		        Background: theme.Surface, BorderRadius: 18, BorderWidth: 1,
-		        BorderColor: giode.Mix("theme.primary", "theme.border", 0.3),
-		        BoxShadow:   giode.BoxShadow{Y: 30, Blur: 80, Color: "#000000AA"},
+		        Background: theme.Surface, BorderRadius: theme.RadiusLarge,
+		        BoxShadow: theme.OverlayShadow,
 	        }} padding={giode.UniformInset(10)} />
 }
 

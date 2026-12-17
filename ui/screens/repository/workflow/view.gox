@@ -22,8 +22,8 @@ func (v *View) bindRunBtnControls() {
 
 func (v *View) bindSearchControls() {
 	v.search = <components.NewSearchBox placeholder="Filter by title, workflow, branch or author" />
-	v.filter = <giode.Input.Segmented options={[]string{"All", "Active", "Failed", "Succeeded"}} />
-	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={v.handleSelectAllChange} />
+	v.filter = <giode.Input.Segmented style={theme.Segmented} options={[]string{"All", "Active", "Failed", "Succeeded"}} />
+	v.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={v.handleSelectAllChange} />
 	v.reload = <components.NewIconAction icon="fetch" hint="Reload" onClick={v.load} />
 	v.retry = <components.Button label="Try again" icon="fetch" kind={components.Secondary} onClick={v.load} />
 	v.connect = <components.Button label="Connect an account" icon="user" kind={components.Primary} onClick={v.handleConnect} />

@@ -6,13 +6,13 @@ import (
 	"orchard/ui/theme"
 )
 
-// Section is a framed block with an overline title and optional
+// Section is a panel with a title and optional
 // trailing controls.
 func Section(title string, trailing giode.Element, body ...giode.Element) giode.Element {
-	return <Frame st={giode.Styles{Width: -1, Gap: 12, Padding: giode.UniformInset(18)}}>
+	return <Frame st={giode.Styles{Width: -1, Gap: 16, Padding: giode.UniformInset(20)}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <box style={{FlexGrow: 1}}>
-				       <text style={theme.Overline}>{title}</text>
+				       <text style={theme.Heading}>{title}</text>
 			       </box>
 			       <visible if={trailing != nil}>
 				       {trailing}

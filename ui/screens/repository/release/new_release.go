@@ -43,7 +43,7 @@ func NewCreateDialog(e *env.Env, created func(forge.Account, string, forge.Relea
 	d := &CreateDialog{env: e, onCreated: created}
 	mono := components.FieldStyle(giode.Styles{FontFamily: theme.Mono})
 	d.bindTagControls(mono)
-	box := giode.Styles{Background: theme.Primary, BorderColor: theme.Muted, Color: theme.Text}
+	box := giode.Styles{Background: theme.Primary, BorderColor: theme.CheckOutline, Color: theme.Text}
 	d.bindDraftControls(box)
 	return d
 }

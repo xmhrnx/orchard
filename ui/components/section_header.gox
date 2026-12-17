@@ -19,16 +19,16 @@ func (h *SectionHeader) newPress(key string, onClick func(giode.ClickEvent)) *gi
 func (h *SectionHeader) contentView(chevron string, i SectionInfo, fg giode.Color) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Top: 10, Bottom: 6, Left: 6, Right: 6},
+		       Padding: giode.Inset{Top: 10, Bottom: 6, Left: 14, Right: 18},
 	       }}>
 		       <Glyph name={chevron} size={14} color={theme.Muted} />
-		       <Glyph name={i.Icon} size={15} color={theme.Primary} />
+		       <Glyph name={i.Icon} size={15} color={theme.Muted} />
 		       <text style={{FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, Color: fg}}>{i.Title}</text>
 		       <Pill icon="" text={fmt.Sprint(i.Count)} fg={theme.Muted} bg={theme.Hover} />
 		       <visible if={i.Behind > 0}>
 			       <Pill icon="arrow-down" text={fmt.Sprintf("%d need updating", i.Behind)} fg={theme.Info} bg={theme.InfoSoft} />
 		       </visible>
-		       <box style={{FlexGrow: 1, Height: 1, Background: theme.Hairline, Margin: giode.SymmetricInset(6, 0)}} />
+		       <box style={{FlexGrow: 1}} />
 		       {h.update}
 	       </row>
 }

@@ -10,7 +10,7 @@ func NativeFrame() giode.NativeFrame {
 		Appearance:           giode.FrameAppearanceTheme,
 		TitleBar:             "theme.background",
 		TitleText:            "theme.text",
-		Border:               "theme.border",
+		Border:               "theme.background",
 		Corners:              giode.FrameCornersRound,
 		ContentUnderTitleBar: unifiedTitleBar,
 	}

@@ -25,17 +25,16 @@ func Button(label, icon string, kind ButtonKind, onClick func()) *giode.ButtonEl
 	variant := giode.VariantContained
 	switch kind {
 	case Primary:
-		st.BackgroundGradient = giode.Linear(135, "theme.primary", giode.Mix("theme.primary", "theme.secondary", 0.45))
+		st.Background = theme.Primary
+		st.BoxShadow = theme.ControlShadow
 		st.Color = theme.OnPrimary
 	case Secondary:
-		st.Background, st.Color = theme.Raised, theme.Text
-		st.BorderColor, st.BorderWidth = theme.Hairline, 1
+		st.Background, st.Color = theme.Field, theme.Text
 	case Quiet:
 		st.Background, st.Color = theme.Text, theme.Text
 		variant = giode.VariantGhost
 	case Destructive:
 		st.Background, st.Color = theme.DangerSoft, theme.Danger
-		st.BorderColor, st.BorderWidth = giode.Mix("theme.danger", "theme.surface", 0.35), 1
 	}
 	b := styledButton(label, st, variant, onClick)
 	if icon != "" {

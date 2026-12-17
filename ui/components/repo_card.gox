@@ -7,7 +7,7 @@ import (
 )
 
 func (c *RepoCard) bindControls(id string, act *RepoActions) {
-	c.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={c.handleSelect} />
+	c.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={c.handleSelect} />
 	c.pull = <NewIconAction icon="pull" hint="Pull" onClick={c.action(act.Pull)} />
 	c.menu = <giode.Menu>
 		         <iconItem icon={GlyphSource("pull")} label="Pull" onClick={c.action(act.Pull)} />

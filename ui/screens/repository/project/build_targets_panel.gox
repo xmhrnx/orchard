@@ -14,7 +14,7 @@ func (p *BuildTargetsPanel) bindControls(build func(), signed func()) {
 }
 
 func targetCheckbox(onChange func(on bool)) *checkbox.Checkbox {
-	return <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={onChange} />
+	return <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={onChange} />
 }
 
 func setupLabel(st giode.Styles) giode.Element {

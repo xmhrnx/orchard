@@ -27,8 +27,8 @@ func (s *Screen) bindListControls() {
 
 func (s *Screen) bindSearchControls() {
 	s.search = <components.NewSearchBox placeholder="Filter by name, path, branch or group" />
-	s.filter = <giode.Input.Segmented options={repoFilterNames} />
-	s.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={s.handleSelectAllChange} />
+	s.filter = <giode.Input.Segmented style={theme.Segmented} options={repoFilterNames} />
+	s.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.CheckOutline}} onChange={s.handleSelectAllChange} />
 }
 
 func newGroupBy(labels []string, onChange func(i int)) *dropdown.Select {
@@ -41,13 +41,15 @@ func newPrompt() *components.PromptDialog {
 
 func (s *Screen) view() giode.Element {
 	return <box style={{Width: -1, Height: -1}}>
-		       <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
-			       <components.PageHeader title="Repositories" subtitle={repoSummary(s.env.WS.Repos())}>
-				       {s.add}
-				       {s.scanBtn}
-				       {s.fetchAll}
-				       {s.updateAll}
-			       </components.PageHeader>
+		       <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 22, Right: 22}}}>
+			       <box style={{Width: -1, Padding: giode.SymmetricInset(10, 0)}}>
+				       <components.PageHeader title="Repositories" subtitle={repoSummary(s.env.WS.Repos())}>
+					       {s.add}
+					       {s.scanBtn}
+					       {s.fetchAll}
+					       {s.updateAll}
+				       </components.PageHeader>
+			       </box>
 			       <s.body />
 		       </stack>
 		       <box style={{Position: giode.PositionAbsolute, Bottom: 24, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>

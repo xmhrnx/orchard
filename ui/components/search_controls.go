@@ -31,22 +31,22 @@ func (s *SearchBox) Focus() { s.field.Focus() }
 
 // Layout draws the field.
 func (s *SearchBox) Layout(gtx giode.Context) giode.Dimensions {
-	border := theme.Hairline
+	bg := theme.Field
 	if s.field.Focused() {
-		border = giode.Mix("theme.primary", "theme.border", 0.6)
+		bg = theme.PrimarySoft
 	}
 
-	return s.view(border).Layout(gtx)
+	return s.view(bg).Layout(gtx)
 }
 
 // SearchTrigger is the field-like button that opens the command
 // palette, with its shortcut. Create it once.
 func SearchTrigger(onClick func()) *giode.PressableElement {
 	return searchTriggerView(func(s giode.PressState) giode.Element {
-		border := theme.Hairline
+		bg := theme.Field
 		if s.Hovered {
-			border = giode.Mix("theme.primary", "theme.border", 0.4)
+			bg = theme.Pressed
 		}
-		return searchTriggerRow(border)
+		return searchTriggerRow(bg)
 	}, func(giode.ClickEvent) { onClick() })
 }
