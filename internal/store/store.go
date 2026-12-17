@@ -41,6 +41,9 @@ type Settings struct {
 	PreferSSH              bool `json:"prefer_ssh"`
 	// GroupBy sections the repository list: "host", "group" or "none".
 	GroupBy string `json:"group_by"`
+	// App update checks are opt-in and independent of repository fetches.
+	CheckForUpdates    bool   `json:"check_for_updates,omitempty"`
+	LastUpdateNotified string `json:"last_update_notified,omitempty"`
 }
 
 // State is everything Orchard saves.

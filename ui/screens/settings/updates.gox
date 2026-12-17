@@ -1,0 +1,29 @@
+package settings
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (u *Updates) bindControls() {
+	u.check = <components.Button label="Check for updates" icon="fetch" kind={components.Secondary} onClick={u.Check} />
+	u.open = <components.Button label="View release" icon="external" kind={components.Primary} onClick={u.openRelease} />
+	u.auto = <giode.Input.Switch label="" onChange={u.toggle} />
+}
+
+func (u *Updates) view(status string, showLink bool) giode.Element {
+	return <components.Section title="Orchard updates" trailing={u.check}>
+		       <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <stack style={{FlexGrow: 1, Gap: 3}}>
+				       <text style={theme.Strong}>{u.installed}</text>
+				       <text style={theme.Caption}>{status}</text>
+			       </stack>
+			       <visible if={showLink}>
+				       {u.open}
+			       </visible>
+		       </row>
+		       <SettingRow title="Notify me about updates" about="Check GitHub for stable releases at launch and every 24 hours while Orchard is open." control={u.auto} />
+	       </components.Section>
+}

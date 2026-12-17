@@ -60,9 +60,15 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	return r
 }
 
-func (r *Root) StartCoffer() { r.coffer.Start() }
+func (r *Root) Start() {
+	r.coffer.Start()
+	r.settings.Updates.Start()
+}
 
-func (r *Root) StopCoffer() { r.coffer.Stop() }
+func (r *Root) Stop() {
+	r.settings.Updates.Stop()
+	r.coffer.Stop()
+}
 
 // Env exposes the shared environment, for the app's startup wiring.
 func (r *Root) Env() *env.Env { return r.env }

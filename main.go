@@ -67,7 +67,7 @@ func main() {
 			UniqueID: "12447727-40df-497e-a756-77312bcc2ccf",
 		},
 		OnReady: func() {
-			root.StartCoffer()
+			root.Start()
 			ws.Refresh()
 			ws.StartAutoFetch(root.Env().ReportFailures)
 			ws.StartWatching()
@@ -79,7 +79,7 @@ func main() {
 			})
 		},
 		OnShutdown: func() {
-			root.StopCoffer()
+			root.Stop()
 			runner.StopAll()
 			ws.Close()
 		},

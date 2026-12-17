@@ -20,6 +20,7 @@ var pullStrategies = []gitx.PullStrategy{gitx.PullFastForward, gitx.PullRebase, 
 // Screen holds the preferences. Every change saves at once.
 type Screen struct {
 	env         *env.Env
+	Updates     *Updates
 	themeMode   *segmented.Control
 	strategy    *segmented.Control
 	autostash   *toggle.Switch
@@ -36,7 +37,7 @@ type Screen struct {
 // New creates the page; setDark applies a theme choice.
 // Create it once.
 func New(e *env.Env, setDark func(bool)) *Screen {
-	s := &Screen{env: e}
+	s := &Screen{env: e, Updates: newUpdates(e, giode.AppVersion)}
 	set := func(change func(*store.Settings)) { e.Fail("Saving settings", e.WS.UpdateSettings(change)) }
 	cur := e.WS.Settings()
 

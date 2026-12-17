@@ -11,6 +11,16 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 
 ![Repositories](docs/screenshots/repositories.png)
 
+## Keeping Orchard up to date
+
+Use **Settings → Orchard updates → Check for updates** or search the command palette for
+**Check for Orchard updates**. **View release** opens the stable release on GitHub so you
+can review the notes and download the package for your platform.
+
+Turn on **Notify me about updates** to check at launch and every 24 hours while Orchard is
+open. Orchard announces each new version once and requests a desktop notification when
+the window is in the background. Automatic checks are off by default.
+
 ## What it does
 
 **Your whole orchard at a glance**

@@ -11,7 +11,8 @@ func (s *Screen) sectionsView() giode.Element {
 		       <components.Section title="Appearance" trailing={nil}>
 			       <SettingRow title="Theme" about="Night orchard or morning orchard." control={s.themeMode} />
 		       </components.Section>
-		       <components.Section title="Updating" trailing={nil}>
+		       {s.Updates}
+		       <components.Section title="Repository updates" trailing={nil}>
 			       <SettingRow title="Pull strategy" about="How Update integrates upstream commits. Fast-forward never creates merge commits and stops if branches diverged." control={s.strategy} />
 			       <SettingRow title="Stash local changes" about="Set aside uncommitted work while pulling and bring it back after, so dirty repositories still update." control={s.autostash} />
 			       <SettingRow title="Parallel operations" about="How many repositories are fetched or pulled at the same time." control={s.concurrency} />

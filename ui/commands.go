@@ -21,6 +21,7 @@ func (r *Root) commands() []shell.Command {
 		{Icon: "clone", Title: "Clone a repository", Hint: "Mod+2", Run: func() { e.Nav.Open(env.PageClone) }},
 		{Icon: "user", Title: "Manage accounts", Hint: "Mod+3", Run: func() { e.Nav.Open(env.PageAccounts) }},
 		{Icon: "settings", Title: "Open settings", Hint: "Mod+,", Run: func() { e.Nav.Open(env.PageSettings) }},
+		{Icon: "download", Title: "Check for Orchard updates", Run: r.settings.Updates.Check},
 		{Icon: "sun", Title: "Toggle light / dark theme", Run: r.toggleTheme},
 	}
 	for _, repo := range e.WS.Repos() {
