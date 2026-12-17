@@ -52,6 +52,10 @@ func TestUpdateAlertsAcrossRestarts(t *testing.T) {
 	var alerts int
 	u.desktop = func(tag string) { alerts++ }
 	r := updates.Release{Tag: "v1.1.0"}
+	u.finished(updates.Release{Tag: r.Tag, Pending: true}, nil, false)
+	if u.env.WS.Settings().LastUpdateNotified != "" || alerts != 0 {
+		t.Fatal("notified before the package was available")
+	}
 	u.finished(r, nil, false)
 	u.finished(r, nil, false)
 	u.finished(r, nil, true)

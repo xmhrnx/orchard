@@ -18,8 +18,10 @@ const endpoint = "https://api.github.com/repos/xmhrnx/orchard/releases/latest"
 
 // Release preserves the exact tag for the link, including its optional v.
 type Release struct {
-	Tag   string
-	asset asset
+	Tag     string
+	asset   asset
+	Pending bool // CI has not uploaded a verified package for this platform yet.
+	Store   bool // Microsoft Store manages this installation.
 }
 
 func version(tag string) string {
@@ -49,7 +51,8 @@ func latest(ctx context.Context) (Release, error) {
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "Orchard")
-	resp, err := http.DefaultClient.Do(req)
+	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
 	if err != nil {
 		return Release{}, errors.New("Couldn’t reach GitHub. Check your connection and try again.")
 	}
@@ -79,5 +82,11 @@ func readRelease(body io.Reader) (Release, error) {
 		!Known(data.Tag) || semver.Prerelease(version(data.Tag)) != "" {
 		return Release{}, errors.New("GitHub didn’t return a valid stable release.")
 	}
-	return Release{Tag: data.Tag, asset: selectAsset(data.Assets, data.Tag, platform())}, nil
+	return releaseFor(data.Tag, data.Assets, platform()), nil
+}
+
+func releaseFor(tag string, assets []asset, t target) Release {
+	a := selectAsset(assets, tag, t)
+	store := t.kind == "store"
+	return Release{Tag: tag, asset: a, Store: store, Pending: !store && t.kind != "" && a.Name == ""}
 }

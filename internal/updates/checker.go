@@ -14,6 +14,7 @@ type Checker struct {
 	timer              *time.Timer
 	active             *request
 	automatic, stopped bool
+	pendingRetries     int
 }
 
 type request struct {
@@ -67,7 +68,15 @@ func (c *Checker) start(manual bool) {
 			}
 			c.active = nil
 			if c.automatic {
-				c.timer = time.AfterFunc(24*time.Hour, func() {
+				// A published tag can precede the release workflow's uploads.
+				delay := 24 * time.Hour
+				if err == nil && release.Pending && c.pendingRetries < 3 {
+					delay = 30 * time.Minute
+					c.pendingRetries++
+				} else {
+					c.pendingRetries = 0
+				}
+				c.timer = time.AfterFunc(delay, func() {
 					c.post(func() { c.start(false) })
 				})
 			}

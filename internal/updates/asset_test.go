@@ -52,3 +52,16 @@ func TestPackageMetadataRequired(t *testing.T) {
 		}
 	}
 }
+
+func TestPendingInstaller(t *testing.T) {
+	p := target{"dmg", "arm64"}
+	if !releaseFor("v1.0.8", nil, p).Pending {
+		t.Fatal("missing installer should be retried")
+	}
+	if releaseFor("v1.0.8", []asset{fixture("Orchard-1.0.8-universal.dmg", "ok")}, p).Pending {
+		t.Fatal("finished package still pending")
+	}
+	if r := releaseFor("v1.0.8", nil, target{"store", "arm64"}); r.Pending || !r.Store {
+		t.Fatal("Store updates should stay in Store")
+	}
+}

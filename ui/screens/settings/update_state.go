@@ -29,7 +29,7 @@ func newUpdates(e *env.Env, current string) *Updates {
 		status:    "Check for a newer stable release on GitHub.",
 		desktop: func(tag string) {
 			// The in-app action remains available if system alerts are disabled.
-			go notification.Notify(e.App, "Orchard update available", tag+" is available. Open Settings in Orchard to view the release.")
+			go notification.Notify(e.App, "Orchard update available", tag+" is available. Open Settings in Orchard to update.")
 		},
 	}
 	u.checker = updates.New(e.App.Post, u.finished)
@@ -58,7 +58,13 @@ func (u *Updates) toggle(enabled bool) {
 	u.checker.SetAutomatic(enabled)
 }
 
-func (u *Updates) openRelease() { u.env.OpenURL(u.release.URL()) }
+func (u *Updates) openRelease() {
+	if u.release.Store {
+		u.env.Fail("Opening Microsoft Store", updates.OpenStore())
+		return
+	}
+	u.env.OpenURL(u.release.URL())
+}
 
 func (u *Updates) finished(r updates.Release, err error, manual bool) {
 	if u.inProgress() {
@@ -71,7 +77,7 @@ func (u *Updates) finished(r updates.Release, err error, manual bool) {
 		}
 		return
 	}
-	seen := u.release.Tag == r.Tag
+	seen := !u.release.Pending && u.release.Tag == r.Tag
 	u.release = r
 	switch {
 	case !updates.Known(u.current):
@@ -83,6 +89,14 @@ func (u *Updates) finished(r updates.Release, err error, manual bool) {
 			u.env.Toasts.Show(giode.ToastSuccess, u.status)
 		}
 		return
+	case r.Pending:
+		u.status = "Waiting for the Orchard " + r.Tag + " installer. Check again soon."
+		if manual {
+			u.env.Toasts.Show(giode.ToastInfo, u.status)
+		}
+		return
+	case r.Store:
+		u.status = "Check Microsoft Store for Orchard " + r.Tag + "."
 	default:
 		u.status = "Orchard " + r.Tag + " is available."
 		if !r.Available() {
@@ -114,13 +128,15 @@ func (u *Updates) finished(r updates.Release, err error, manual bool) {
 				u.download()
 			}
 		})
+	} else if r.Store {
+		u.env.Toasts.ShowAction(giode.ToastInfo, u.status, "Open Microsoft Store", u.openRelease)
 	} else {
 		u.env.Toasts.ShowAction(giode.ToastInfo, u.status, "View release", func() { u.env.OpenURL(r.URL()) })
 	}
 }
 
 func (u *Updates) Layout(gtx giode.Context) giode.Dimensions {
-	checking := u.checker.Checking()
+	checking := u.checker.Checking() && !u.inProgress()
 	u.check.Loading(checking).Disabled(u.inProgress())
 	status := u.status
 	if checking {
@@ -138,6 +154,9 @@ func (u *Updates) Layout(gtx giode.Context) giode.Dimensions {
 		label = "Restart now"
 	}
 	u.update.Label(label).Loading(u.installing)
+	if u.release.Store {
+		u.open.Label("Open Microsoft Store")
+	}
 	canUpdate := u.release.Available() && u.release.NewerThan(u.current)
-	return u.view(status, !checking && canUpdate, !checking && !canUpdate && u.release.Tag != "").Layout(gtx)
+	return u.view(status, !checking && canUpdate, !checking && !canUpdate && !u.release.Pending && u.release.Tag != "").Layout(gtx)
 }

@@ -25,6 +25,10 @@ func (p *Package) install(ctx context.Context) (Relaunch, error) {
 	if err != nil {
 		return nil, err
 	}
+	return p.installBundle(ctx, exe)
+}
+
+func (p *Package) installBundle(ctx context.Context, exe string) (Relaunch, error) {
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if !strings.HasSuffix(bundle, ".app") || exe != filepath.Join(bundle, "Contents", "MacOS", "Orchard") {
 		return nil, errors.New("Run Orchard from its installed app bundle to update it.")
@@ -111,7 +115,7 @@ func verifyApp(ctx context.Context, installed, candidate, tag string) error {
 	} else if !strings.Contains(string(details), "Signature=adhoc") {
 		return errors.New("Couldn’t determine Orchard’s signing team.")
 	}
-	if err := exec.CommandContext(ctx, codesign, "--verify", "--deep", "--strict", "-R", requirement, candidate).Run(); err != nil {
+	if err := exec.CommandContext(ctx, codesign, "--verify", "--deep", "--strict", "--all-architectures", "-R", requirement, candidate).Run(); err != nil {
 		return errors.New("The update failed macOS code signature or signing team verification.")
 	}
 	return nil

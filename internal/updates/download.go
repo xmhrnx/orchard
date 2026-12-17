@@ -26,8 +26,7 @@ func (p *Package) Discard() {
 }
 
 var downloads = &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
-	host := req.URL.Hostname()
-	if len(via) > 5 || req.URL.Scheme != "https" || (host != "github.com" && !strings.HasSuffix(host, ".githubusercontent.com")) {
+	if len(via) > 3 || req.URL.Scheme != "https" || req.URL.User != nil || req.URL.Host != "release-assets.githubusercontent.com" {
 		return errors.New("unexpected update redirect")
 	}
 	return nil
@@ -44,6 +43,7 @@ func (r Release) Download(ctx context.Context, current string, progress func(int
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("User-Agent", "Orchard")
 	resp, err := downloads.Do(req)
 	if err != nil {
 		return nil, errors.New("Couldn’t download the update. Check your connection and try again.")
@@ -51,6 +51,9 @@ func (r Release) Download(ctx context.Context, current string, progress func(int
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("Update download failed (HTTP %d).", resp.StatusCode)
+	}
+	if resp.ContentLength > 0 && resp.ContentLength != r.asset.Size {
+		return nil, errors.New("The download size doesn’t match the release. Nothing was installed.")
 	}
 	return r.stage(resp.Body, progress)
 }

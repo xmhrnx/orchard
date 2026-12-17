@@ -34,7 +34,7 @@ func (i *installation) inProgress() bool {
 
 func (u *Updates) handleUpdate() {
 	switch {
-	case u.installing || u.checker.Checking():
+	case u.installing || (u.checker.Checking() && !u.inProgress()):
 	case u.transfer != nil:
 		u.transfer.cancel()
 	case u.ready != nil:

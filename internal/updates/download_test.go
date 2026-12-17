@@ -80,7 +80,11 @@ func TestDownloadSourceAndCancellation(t *testing.T) {
 	if _, err := r.Download(ctx, "1.0.7", nil); err == nil {
 		t.Fatal("ignored cancellation")
 	}
-	for _, url := range []string{"http://github.com/update", "https://github.com.evil.test/package"} {
+	cdn, _ := http.NewRequest(http.MethodGet, "https://release-assets.githubusercontent.com/package", nil)
+	if err := downloads.CheckRedirect(cdn, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, url := range []string{"http://github.com/update", "https://github.com.evil.test/package", "https://raw.githubusercontent.com/file", "https://user@release-assets.githubusercontent.com/file", "https://release-assets.githubusercontent.com:8443/file"} {
 		req, _ := http.NewRequest(http.MethodGet, url, nil)
 		if downloads.CheckRedirect(req, nil) == nil {
 			t.Fatal("allowed unsafe redirect")

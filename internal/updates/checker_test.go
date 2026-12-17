@@ -93,3 +93,26 @@ func TestStopIgnoresStaleResponses(t *testing.T) {
 		}
 	}
 }
+
+func TestPendingPackageRetriesAreBounded(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		queue := make(chan func(), 1)
+		c := New(func(f func()) { queue <- f }, func(Release, error, bool) {})
+		defer c.Stop()
+		c.fetch = func(context.Context) (Release, error) { return Release{Tag: "v2.0.0", Pending: true}, nil }
+		c.SetAutomatic(true)
+		(<-queue)()
+		for range 3 {
+			time.Sleep(30 * time.Minute)
+			(<-queue)()
+			(<-queue)()
+		}
+		time.Sleep(23 * time.Hour)
+		if len(queue) != 0 {
+			t.Fatal("kept retrying instead of returning to daily checks")
+		}
+		time.Sleep(time.Hour)
+		(<-queue)()
+		(<-queue)()
+	})
+}
