@@ -65,9 +65,11 @@ func (r *Root) Start() {
 	r.settings.Updates.Start()
 }
 
+func (r *Root) CanClose() bool { return r.settings.Updates.CanClose() }
+
 func (r *Root) Stop() {
-	r.settings.Updates.Stop()
 	r.coffer.Stop()
+	r.settings.Updates.Stop()
 }
 
 // Env exposes the shared environment, for the app's startup wiring.

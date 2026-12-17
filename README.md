@@ -13,13 +13,22 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 
 ## Keeping Orchard up to date
 
-Use **Settings → Orchard updates → Check for updates** or search the command palette for
-**Check for Orchard updates**. **View release** opens the stable release on GitHub so you
-can review the notes and download the package for your platform.
+Orchard checks GitHub for stable releases at launch and every 24 hours while open.
+Turn off **Automatically check for updates** in **Settings → Orchard updates** to
+disable background checks. You can still use **Check for updates** there or in the
+command palette.
 
-Turn on **Notify me about updates** to check at launch and every 24 hours while Orchard is
-open. Orchard announces each new version once and requests a desktop notification when
-the window is in the background. Automatic checks are off by default.
+Choose **Update now** in the notification or Settings to download the package for
+your computer. Orchard checks the size and SHA-256 digest published by GitHub.
+Save your work, then choose **Install & restart** on macOS or Linux, or **Run
+installer** on Windows. Orchard waits for you to approve installation.
+
+- macOS checks the app bundle, signature and signing team before replacing the
+  installed copy. Run Orchard from a writable Applications folder.
+- Windows Setup asks for administrator approval. Microsoft Store installations
+  receive updates through the Store.
+- Linux uses polkit and the system DEB or RPM package manager. A standalone
+  `orchard` executable in your home folder on Debian-based systems updates in place.
 
 ## What it does
 

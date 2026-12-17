@@ -87,6 +87,18 @@ func (r *Runner) Tasks(repoID string) []*Task {
 	return out
 }
 
+// AnyRunning includes jobs in repositories other than the one on screen.
+func (r *Runner) AnyRunning() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, t := range r.tasks {
+		if t.State() == Running {
+			return true
+		}
+	}
+	return false
+}
+
 // Running reports whether a repository has a running task of a kind.
 func (r *Runner) Running(repoID, kind string) *Task {
 	for _, t := range r.Tasks(repoID) {

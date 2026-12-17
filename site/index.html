@@ -497,7 +497,7 @@ giode build linux windows</pre>
           <h3>What goes over the network</h3>
           <p>Orchard runs the git installed on your computer, which talks to the remotes of your repositories when you fetch, pull, push or clone, and, if you turn on background fetch in Settings (it is off by default), on the interval you choose. git uses your own SSH keys and credential helpers; for HTTPS repositories on the host of an account you connected, Orchard gives git that account's token, which is sent only to that host.</p>
           <p>When you connect a GitHub, GitLab, Gitea/Forgejo or Bitbucket account, Orchard calls that service's API with your token to show and manage repositories, releases, pull requests and workflows.</p>
-          <p>When you check for Orchard updates, the app requests the latest public release from GitHub. GitHub receives your IP address and a request identifying Orchard. The check sends no account tokens or repository details. Automatic checks are off by default. If you enable them, Orchard checks at launch and every 24 hours while open.</p>
+          <p>Orchard checks GitHub for the latest stable release at launch and every 24 hours while open. You can disable automatic checks in Settings. GitHub receives your IP address and a request identifying Orchard. The check sends no account tokens or repository details. When you choose Update now, Orchard downloads the package for your operating system and processor from GitHub and verifies it before asking you to install it.</p>
         </div>
         <div>
           <h3>What is shared</h3>
@@ -508,7 +508,7 @@ giode build linux windows</pre>
           <p>Removing an account in Orchard deletes its token from the credential store. Deleting the <code>Orchard</code> folder in your configuration folder removes everything else. Your repositories themselves are never uploaded anywhere by Orchard.</p>
         </div>
       </div>
-      <p class="policy-meta">This website is hosted on GitHub Pages and loads its fonts from Google Fonts; it sets no cookies and has no analytics. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 2 December 2026.</p>
+      <p class="policy-meta">This website is hosted on GitHub Pages and loads its fonts from Google Fonts; it sets no cookies and has no analytics. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 17 December 2026.</p>
     </div>
   </section>
 </main>

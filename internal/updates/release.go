@@ -18,7 +18,8 @@ const endpoint = "https://api.github.com/repos/xmhrnx/orchard/releases/latest"
 
 // Release preserves the exact tag for the link, including its optional v.
 type Release struct {
-	Tag string
+	Tag   string
+	asset asset
 }
 
 func version(tag string) string {
@@ -67,9 +68,10 @@ func latest(ctx context.Context) (Release, error) {
 
 func readRelease(body io.Reader) (Release, error) {
 	var data struct {
-		Tag        string `json:"tag_name"`
-		Draft      bool   `json:"draft"`
-		Prerelease bool   `json:"prerelease"`
+		Assets     []asset `json:"assets"`
+		Tag        string  `json:"tag_name"`
+		Draft      bool    `json:"draft"`
+		Prerelease bool    `json:"prerelease"`
 	}
 	const maxSize = 1 << 20
 	raw, err := io.ReadAll(io.LimitReader(body, maxSize+1))
@@ -77,5 +79,5 @@ func readRelease(body io.Reader) (Release, error) {
 		!Known(data.Tag) || semver.Prerelease(version(data.Tag)) != "" {
 		return Release{}, errors.New("GitHub didn’t return a valid stable release.")
 	}
-	return Release{Tag: data.Tag}, nil
+	return Release{Tag: data.Tag, asset: selectAsset(data.Assets, data.Tag, platform())}, nil
 }

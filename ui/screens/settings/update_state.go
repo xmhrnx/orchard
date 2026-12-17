@@ -12,9 +12,10 @@ import (
 
 // Updates lives for the lifetime of the app, even when Settings is closed.
 type Updates struct {
-	env                        *env.Env
-	checker                    *updates.Checker
-	check, open                *giode.ButtonElement
+	env                 *env.Env
+	checker             *updates.Checker
+	check, open, update *giode.ButtonElement
+	installation
 	auto                       *toggle.Switch
 	current, installed, status string
 	desktop                    func(string)
@@ -44,8 +45,12 @@ func newUpdates(e *env.Env, current string) *Updates {
 }
 
 func (u *Updates) Start() { u.checker.SetAutomatic(u.auto.Checked()) }
-func (u *Updates) Stop()  { u.checker.Stop() }
-func (u *Updates) Check() { u.checker.Check() }
+
+func (u *Updates) Check() {
+	if !u.inProgress() {
+		u.checker.Check()
+	}
+}
 
 func (u *Updates) toggle(enabled bool) {
 	err := u.env.WS.UpdateSettings(func(s *store.Settings) { s.CheckForUpdates = enabled })
@@ -56,6 +61,9 @@ func (u *Updates) toggle(enabled bool) {
 func (u *Updates) openRelease() { u.env.OpenURL(u.release.URL()) }
 
 func (u *Updates) finished(r updates.Release, err error, manual bool) {
+	if u.inProgress() {
+		return
+	}
 	if err != nil {
 		u.status = err.Error()
 		if manual {
@@ -77,6 +85,9 @@ func (u *Updates) finished(r updates.Release, err error, manual bool) {
 		return
 	default:
 		u.status = "Orchard " + r.Tag + " is available."
+		if !r.Available() {
+			u.status += " No compatible installer is available yet."
+		}
 	}
 	// Repeat manual results on demand. Remember automatic alerts across
 	// restarts, even if the user first saw the release in a manual check.
@@ -96,15 +107,37 @@ func (u *Updates) finished(r updates.Release, err error, manual bool) {
 			u.desktop(r.Tag)
 		}
 	}
-	u.env.Toasts.ShowAction(giode.ToastInfo, u.status, "View release", func() { u.env.OpenURL(r.URL()) })
+	if r.Available() && r.NewerThan(u.current) {
+		u.env.Toasts.ShowAction(giode.ToastInfo, u.status, "Update now", func() {
+			u.env.Nav.Open(env.PageSettings)
+			if u.release == r && !u.inProgress() && !u.checker.Checking() {
+				u.download()
+			}
+		})
+	} else {
+		u.env.Toasts.ShowAction(giode.ToastInfo, u.status, "View release", func() { u.env.OpenURL(r.URL()) })
+	}
 }
 
 func (u *Updates) Layout(gtx giode.Context) giode.Dimensions {
 	checking := u.checker.Checking()
-	u.check.Loading(checking)
+	u.check.Loading(checking).Disabled(u.inProgress())
 	status := u.status
 	if checking {
 		status = "Checking for updates…"
 	}
-	return u.view(status, !checking && u.release.Tag != "").Layout(gtx)
+	label := "Update now"
+	switch {
+	case u.installing:
+		label = "Installing…"
+	case u.transfer != nil:
+		label = "Cancel"
+	case u.ready != nil:
+		label = updates.InstallLabel
+	case u.restart != nil:
+		label = "Restart now"
+	}
+	u.update.Label(label).Loading(u.installing)
+	canUpdate := u.release.Available() && u.release.NewerThan(u.current)
+	return u.view(status, !checking && canUpdate, !checking && !canUpdate && u.release.Tag != "").Layout(gtx)
 }

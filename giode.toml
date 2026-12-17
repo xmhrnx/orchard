@@ -67,6 +67,5 @@ license = "Apache-2.0"       # SPDX, for .deb, .rpm and AppStream
 
 [privacy]                         # PrivacyInfo.xcprivacy for Apple builds
 tracking = false
-# Nothing is collected: settings stay on the computer and account tokens in
-# the system's credential store; Orchard talks only to the git hosts the user
-# works with, never to its developer.
+# Settings stay on the computer and tokens in the system credential store.
+# Update checks use GitHub's public release API without account credentials.
