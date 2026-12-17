@@ -2,28 +2,13 @@ package shell
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/components/input"
 
 	"orchard/ui/components"
 )
 
 func (c *CofferConnection) bindControls() {
 	c.badge = <giode.Pressable content={c.badgeContent} onClick={c.handleBadge} />
-	c.pair = <components.Button label="Connect" icon="check" kind={components.Primary} onClick={c.submit} />
 	c.refresh = <components.Button label="Check connection" icon="fetch" kind={components.Secondary} onClick={c.check} />
-	c.forget = <components.Button label="Forget pairing" icon="erase" kind={components.Secondary} onClick={c.disconnect} />
 	c.closeButton = <components.Button label="Close" icon="" kind={components.Secondary} onClick={c.close} />
 	c.dialog = <giode.Dialog open={&c.open} content={c.content} style={components.DialogPanel()} />
-	c.confirm = <components.NewConfirmDialog />
-}
-
-func (c *CofferConnection) pairingField() *input.Input {
-	return <giode.Input.Text placeholder="Paste the one-use code" style={components.FieldStyle()} password={true} submit={c.handleFieldSubmit} />
-}
-
-func (c *CofferConnection) view() giode.Element {
-	return <stack>
-		       {c.dialog}
-		       {c.confirm}
-	       </stack>
 }

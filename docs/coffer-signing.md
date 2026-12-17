@@ -1,17 +1,20 @@
 # Local release signing with Coffer
 
-Pair Orchard and Coffer **once on the same computer**. Open and unlock Coffer,
-then choose **Settings → Connect Orchard → Pair Orchard**. In Orchard,
-click the **Coffer** status button in the sidebar and paste the one-time code.
-**Connected** means Coffer accepted the saved token, not just that Orchard
-has a saved code. Orchard checks again periodically and on request. If you
-paired with the old per-repository protocol, pair once more with Coffer v2.
+Install both updated apps on the same computer and run them as the same
+OS user. On macOS put both apps in **Applications**. On Windows use the
+current setup installers in **Program Files**. On Linux install the DEB or
+RPM packages. The apps verify the account and each other on a private local
+socket. Protect these installations from modification. Never run an
+untrusted copy of either app.
+
+Open and unlock Coffer. Orchard checks the connection automatically.
+Click **Coffer** in the sidebar to check immediately. Legacy pairing codes
+and tokens are unused, and both apps must support v3.
 
 Open a Git checkout and select targets in **Build targets**. After Coffer
 connects, **Build signed** appears next to **Build** in the project toolbar. Orchard discovers the Coffer app from the actual fetch remote and
 the `app.id` in `giode.toml`. The bundle ID can distinguish apps sharing a
-remote or match an existing unlinked Coffer app. You do not pair each app,
-point Orchard at a vault path, or approve individual variables. Keep Coffer
+remote or match an existing unlinked Coffer app. Keep Coffer
 open and unlocked. Ordinary **Build** still does not request signing inputs.
 
 Orchard requests only the inputs it needs from the matched app and its
@@ -48,8 +51,7 @@ adds the missing Giode password without rotating the key.
 
 The next signed Android build retrieves
 that same key from Coffer. Orchard does not overwrite a keystore or leave a
-new local copy. If Coffer says the pairing is read-only, pair Orchard again
-once using the updated Coffer app.
+new local copy.
 
 Reuse the same key for app updates. For keys created by older Orchard
 versions, **Show release keystore folder** and **Copy generated keystore
@@ -82,7 +84,7 @@ does not rely on a matching identity already being installed.
 
 Finished artifacts go under `dist/signed/`. Orchard does not publish them
 to the app stores. Signing files and private keys are staged outside the
-checkout and cleaned up. To revoke the vault-wide token, disconnect Orchard
-in Coffer. **Forget pairing** in Orchard removes the saved local token.
+checkout and cleaned up. Lock Coffer to stop access, or choose
+**Settings → Orchard → Disable Orchard** in Coffer to keep it off after unlock.
 
-[Coffer–Orchard v2 protocol](https://github.com/xmhrnx/coffer/blob/main/docs/orchard-protocol.md)
+[Coffer–Orchard v3 protocol and trust model](https://github.com/xmhrnx/coffer/blob/main/docs/orchard-protocol.md)

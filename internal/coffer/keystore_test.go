@@ -2,32 +2,29 @@ package coffer
 
 import (
 	"bytes"
-	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 )
 
-func TestKeystoreImportUsesPinnedV2Writes(t *testing.T) {
-	token := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 32))
+func TestKeystoreImportOverVerifiedSocket(t *testing.T) {
 	importID := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
 	project := Project{Repository: "github.com/example/app", BundleID: "com.example.app"}
 	// The store request has a different limit than the 16 KiB read requests.
 	data := bytes.Repeat([]byte{0xda}, 20<<10)
 	var mode atomic.Int32
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer "+token || r.Header.Get("Content-Type") != "application/json" || r.Method != http.MethodPost {
-			t.Error("request did not use the Coffer pairing")
+	s := fixtureService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Values("Authorization") != nil || r.Header.Get("Content-Type") != "application/json" || r.Method != http.MethodPost {
+			t.Error("unexpected write request")
 		}
 		switch r.URL.Path {
 		case prepareKeystorePath:
 			if mode.Load() == 1 {
-				http.Error(w, "pair Orchard again to allow importing secrets", http.StatusForbidden)
+				http.Error(w, "imports are disabled", http.StatusForbidden)
 				return
 			}
 			if mode.Load() == 2 {
@@ -76,15 +73,6 @@ func TestKeystoreImportUsesPinnedV2Writes(t *testing.T) {
 			t.Error("unexpected Coffer request")
 		}
 	}))
-	defer srv.Close()
-	record, _ := json.Marshal(pairing{
-		Certificate: base64.RawURLEncoding.EncodeToString(srv.Certificate().Raw),
-		Token:       token,
-	})
-	s := New(testVault{credentialKey: record})
-	s.post = func(ctx context.Context, cert, path, token string, input, output any) error {
-		return exchange(ctx, srv.URL, cert, path, token, input, output)
-	}
 	prepare, err := s.PrepareKeystore(t.Context(), project)
 	if err != nil || prepare.ImportID != importID || prepare.Password != "fixture-pass" {
 		t.Fatal("did not use Coffer's generated password", err)

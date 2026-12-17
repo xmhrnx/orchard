@@ -3,24 +3,16 @@ package shell
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/ui/components"
 	"orchard/ui/theme"
 )
-
-func cofferDialogContentBox() giode.Element {
-	return <box />
-}
 
 func (c *CofferConnection) contentView(label string, detail string) giode.Element {
 	return <stack style={{Gap: 14, Width: 480}}>
 		       <text style={theme.Heading}>Coffer connection</text>
 		       <text style={theme.Body}>{label + " · " + detail}</text>
-		       <text style={theme.Caption}>In Coffer, open Settings → Connect Orchard → Pair Orchard, then paste the code here.</text>
-		       <components.Field label="Pairing code" hint="" control={c.field} />
+		       <text style={theme.Caption}>Orchard connects automatically while Coffer is unlocked. You can disable access in Coffer Settings.</text>
 		       <row style={{Gap: 8}}>
-			       {c.pair}
 			       {c.refresh}
-			       {c.forget}
 			       {c.closeButton}
 		       </row>
 	       </stack>

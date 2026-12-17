@@ -1,4 +1,4 @@
-// Package coffer implements the Coffer–Orchard v2 loopback signing bridge.
+// Package coffer implements the Coffer–Orchard local signing bridge.
 package coffer
 
 import (
@@ -10,9 +10,8 @@ import (
 )
 
 var (
-	ErrUnpaired    = errors.New("Coffer is not paired; use Coffer in the Orchard sidebar")
-	ErrRevoked     = errors.New("Coffer rejected this pairing; pair again using a fresh code")
-	ErrOffline     = errors.New("Coffer is unreachable; open and unlock it, or pair again if its certificate changed")
+	ErrUntrusted   = errors.New("could not verify the installed Coffer app")
+	ErrOffline     = errors.New("open and unlock Coffer and check Orchard access in Settings")
 	ErrNoApp       = errors.New("Coffer has no matching app; check its existing repository link or bundle ID")
 	ErrAmbiguous   = errors.New("more than one app in Coffer matches this project")
 	ErrUnavailable = errors.New("Coffer could not supply the requested signing inputs; check its stored assets and mappings")
@@ -23,24 +22,32 @@ var (
 
 type Vault interface {
 	Get(string) ([]byte, error)
-	Set(string, []byte) error
-	Delete(string) error
 }
 
 type Service struct {
 	vault Vault
-	post  func(context.Context, string, string, string, any, any) error
+	post  func(context.Context, string, any, any) error
 }
 
-func New(v Vault) *Service { return &Service{vault: v, post: request} }
+func New(v Vault) *Service { return &Service{vault: v, post: localRequest} }
+
+// Check verifies the local process and protocol without touching vault data.
+func (s *Service) Check(ctx context.Context) error {
+	var reply struct {
+		Version int `json:"version"`
+	}
+	if err := s.post(ctx, "/v3/status", struct{}{}, &reply); err != nil {
+		return err
+	}
+	if reply.Version != 3 {
+		return ErrUntrusted
+	}
+	return nil
+}
 
 func (s *Service) Lookup(ctx context.Context, project Project) (Metadata, error) {
-	p, err := s.load()
-	if err != nil {
-		return Metadata{}, err
-	}
 	var reply Metadata
-	err = s.post(ctx, p.Certificate, "/v2/lookup", p.Token, project, &reply)
+	err := s.post(ctx, "/v3/lookup", project, &reply)
 	if err == nil && reply.App == "" {
 		err = errors.New("Coffer returned invalid app metadata")
 	}
@@ -56,12 +63,8 @@ func (s *Service) Fetch(ctx context.Context, project Project, names, assets []st
 		!unique(assets, assetIDPattern.MatchString) {
 		return Bundle{}, errors.New("invalid Coffer build request")
 	}
-	p, err := s.load()
-	if err != nil {
-		return Bundle{}, err
-	}
 	var reply Bundle
-	err = s.post(ctx, p.Certificate, "/v2/values", p.Token, struct {
+	err := s.post(ctx, "/v3/values", struct {
 		Project
 		Names  []string `json:"names,omitempty"`
 		Assets []string `json:"assets,omitempty"`

@@ -30,10 +30,6 @@ func TestCofferControlTracksVerifiedConnection(t *testing.T) {
 	if e.CanSignWithCoffer() {
 		t.Fatal("signed build available with Coffer offline")
 	}
-	c.err, c.changing = nil, true
-	if e.CanSignWithCoffer() {
-		t.Fatal("signed build available while replacing the saved connection")
-	}
 	if c.icon == nil || c.mutedIcon == nil || c.icon.Bounds() != c.mutedIcon.Bounds() {
 		t.Fatal("Coffer marks are missing or differ in size")
 	}
@@ -55,17 +51,24 @@ func TestCofferControlTracksVerifiedConnection(t *testing.T) {
 
 func TestCofferPollingOnlyWakesUIOnTransitions(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		results := []error{nil, nil, coffer.ErrOffline, coffer.ErrOffline, nil, coffer.ErrUnpaired}
+		results := []error{nil, nil, coffer.ErrOffline, coffer.ErrOffline, nil, coffer.ErrUntrusted}
 		var updates []error
-		pollCoffer(t.Context(), func(context.Context) error {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		pollCoffer(ctx, func(context.Context) error {
 			if len(results) == 0 {
-				t.Fatal("continued polling after unpairing")
+				t.Fatal("continued polling after stop")
 			}
 			err := results[0]
 			results = results[1:]
 			return err
-		}, func(err error) { updates = append(updates, err) })
-		if len(updates) != 4 || updates[0] != nil || updates[1] != coffer.ErrOffline || updates[2] != nil || updates[3] != coffer.ErrUnpaired {
+		}, func(err error) {
+			updates = append(updates, err)
+			if len(results) == 0 {
+				cancel()
+			}
+		})
+		if len(updates) != 4 || updates[0] != nil || updates[1] != coffer.ErrOffline || updates[2] != nil || updates[3] != coffer.ErrUntrusted {
 			t.Fatalf("updates = %v", updates)
 		}
 	})

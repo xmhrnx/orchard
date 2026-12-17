@@ -54,7 +54,7 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
   packages need an administrator, the password is asked for in a dialog. A Giode menu runs doctor,
   sets up every target at once, upgrades Giode in the project, updates the giode CLI, bumps the
   version, and opens or cleans the build output.
-- Pair Orchard with Coffer once to create or reuse an Android release
+- Install and unlock Coffer to create or reuse an Android release
   keystore, build a signed iOS IPA, or sign and notarize a macOS app or DMG.
   **Create keystore.release** also prepares `ANDROID_KEYSTORE_BASE64` and
   `GIODE_KEYSTORE_PASS` in the matched app’s Coffer Secrets for Giode CI.
@@ -179,7 +179,7 @@ internal/
   core/              the workspace: tracked repositories, bulk operations, accounts
   project/           recognises Giode, npm and Go projects; giode doctor and build targets
   tasks/             runs project commands and keeps a bounded console history
-  coffer/            pairs with Coffer and retrieves project signing inputs
+  coffer/            verifies the local Coffer app and retrieves project signing inputs
   signing/           stages, signs and verifies release artifacts
   tools/             finds git, giode, go and npm, also outside a desktop app's PATH
   trash/             moves folders to the system trash

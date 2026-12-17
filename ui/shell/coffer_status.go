@@ -17,26 +17,18 @@ func (c *CofferConnection) Stop() {
 	}
 }
 
-// Connected reports a verified pairing, not merely a saved token. A
+// Connected reports a verified local connection. A
 // routine refresh retains the last verified state until the probe returns.
 func (c *CofferConnection) Connected() bool {
-	return c.checked && !c.changing && c.err == nil
+	return c.checked && c.err == nil
 }
 
 func (c *CofferConnection) status() (string, string) {
 	switch {
-	case c.changing:
-		return "updating…", "Updating the saved connection."
-	case c.checking && !c.checked:
-		return "checking…", "Checking the local Coffer connection."
 	case !c.checked:
 		return "checking…", "Checking the local Coffer connection."
 	case c.err == nil:
-		return "connected", "Coffer accepted Orchard’s token. This connection works for all matched apps."
-	case errors.Is(c.err, coffer.ErrUnpaired):
-		return "not paired", "Pair once in Coffer’s Settings. No project needs its own connection."
-	case errors.Is(c.err, coffer.ErrRevoked):
-		return "pair again", c.err.Error()
+		return "connected", "Coffer is unlocked and available for matched projects."
 	case errors.Is(c.err, coffer.ErrOffline):
 		return "unavailable", c.err.Error()
 	default:
@@ -45,7 +37,7 @@ func (c *CofferConnection) status() (string, string) {
 }
 
 func (c *CofferConnection) check() {
-	if c.stopped || c.changing || c.checking {
+	if c.stopped || c.checking {
 		return
 	}
 	if c.stopPoll != nil {
@@ -56,7 +48,7 @@ func (c *CofferConnection) check() {
 	c.stopPoll = cancel
 	go pollCoffer(ctx, c.env.WS.Coffer().Check, func(err error) {
 		c.env.App.Post(func() {
-			if ctx.Err() != nil || c.changing {
+			if ctx.Err() != nil {
 				return
 			}
 			c.checking, c.checked, c.err = false, true, err
@@ -64,8 +56,8 @@ func (c *CofferConnection) check() {
 	})
 }
 
-// pollCoffer verifies the pairing in the background. Only the initial result
-// and transitions need a UI frame. Pairing and opening the dialog restart it.
+// pollCoffer verifies the connection in the background. Only the initial result
+// and transitions need a UI frame. Opening the dialog restarts it.
 func pollCoffer(ctx context.Context, check func(context.Context) error, notify func(error)) {
 	var previous error
 	for first := true; ctx.Err() == nil; first = false {
@@ -82,9 +74,6 @@ func pollCoffer(ctx context.Context, check func(context.Context) error, notify f
 		if first || !same {
 			notify(err)
 			previous = err
-		}
-		if errors.Is(err, coffer.ErrUnpaired) {
-			return
 		}
 		select {
 		case <-ctx.Done():

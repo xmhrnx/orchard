@@ -46,7 +46,7 @@ arch = "amd64"
 # cc = "x86_64-w64-mingw32-gcc"  # only for cgo apps linking C libraries
 
 [windows.installer]
-# per_machine = true         # install for all users into Program Files (asks for admin)
+per_machine = true           # local IPC verifies the protected Program Files installation
 # desktop_shortcut = true
 # license = "assets/license.txt"
 

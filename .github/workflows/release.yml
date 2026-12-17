@@ -123,9 +123,13 @@ jobs:
           GIODE_NOTARY_TEAM_ID: ${{ secrets.GIODE_NOTARY_TEAM_ID }}
           GIODE_NOTARY_PASS: ${{ secrets.GIODE_NOTARY_PASS }}
         run: |
-          release=""
-          if [ -n "$MACOS_CERT_BASE64" ]; then release="-release"; fi
-          giode build $release dmg
+          if [ -z "$MACOS_CERT_BASE64" ]; then
+            # Sign the app bundle ad hoc so local IPC can validate its identifier.
+            awk '1; $0 == "[macos]" { print "identity = \"-\"" }' giode.toml > signed.toml
+            mv signed.toml giode.toml
+            unset GIODE_NOTARY_ID GIODE_NOTARY_TEAM_ID GIODE_NOTARY_PASS
+          fi
+          giode build -release dmg
       - uses: actions/upload-artifact@v4
         with:
           name: macos

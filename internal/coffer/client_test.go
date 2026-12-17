@@ -2,16 +2,20 @@ package coffer
 
 import (
 	"context"
-	"crypto/tls"
-	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
-	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"orchard/internal/localipc"
 )
 
 func TestRepository(t *testing.T) {
@@ -34,50 +38,53 @@ func TestRepository(t *testing.T) {
 	}
 }
 
-type testVault map[string][]byte
-
-func (v testVault) Get(k string) ([]byte, error) { return slices.Clone(v[k]), nil }
-func (v testVault) Set(k string, b []byte) error { v[k] = slices.Clone(b); return nil }
-func (v testVault) Delete(k string) error        { delete(v, k); return nil }
-
-func TestOnePairingForTwoProjectsAndLiveStatus(t *testing.T) {
-	code := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
-	token := base64.RawURLEncoding.EncodeToString([]byte("12345678901234567890123456789012"))
-	var pairs, status atomic.Int32
-	var wrong atomic.Bool
-	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Origin") != "" || r.TLS.Version != tls.VersionTLS13 {
-			t.Error("unexpected transport headers or TLS version")
-		}
-		if r.URL.Path == "/v2/pair" {
-			pairs.Add(1)
-			var got struct{ Code string }
-			if json.NewDecoder(r.Body).Decode(&got) != nil || got.Code != code || r.Header.Get("Authorization") != "" {
-				t.Error("wrong pairing request")
+func fixtureService(t *testing.T, handler http.Handler) *Service {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "fixture.sock")
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{Handler: handler, ReadHeaderTimeout: time.Second}
+	go func() { _ = srv.Serve(l) }()
+	t.Cleanup(func() { srv.Close() })
+	tr := &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return dialCoffer(ctx, path, func(c net.Conn, name string) error {
+			if name != "Coffer" {
+				return ErrUntrusted
 			}
-			_ = json.NewEncoder(w).Encode(pairing{Token: token})
-			return
-		}
-		if r.Header.Get("Authorization") != "Bearer "+token {
-			t.Error("wrong global bearer token")
+			return nil
+		})
+	}}
+	s := New(nil)
+	s.post = func(ctx context.Context, path string, input, output any) error {
+		return exchange(ctx, tr, path, input, output)
+	}
+	return s
+}
+
+func TestLocalConnectionAcrossProjects(t *testing.T) {
+	var status atomic.Int32
+	var wrong atomic.Bool
+	s := fixtureService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.Host != "coffer.local" || r.Header.Get("Content-Type") != "application/json" || r.Header.Values("Authorization") != nil || r.Header.Values("Origin") != nil {
+			t.Error("unexpected request")
 		}
 		switch r.URL.Path {
-		case "/v2/lookup":
+		case "/v3/status":
+			switch status.Load() {
+			case 1:
+				fmt.Fprint(w, `{"version":2}`)
+			case 2:
+				http.NotFound(w, r)
+			default:
+				fmt.Fprint(w, `{"version":3}`)
+			}
+		case "/v3/lookup":
 			var project Project
 			_ = json.NewDecoder(r.Body).Decode(&project)
-			if project.BundleID == "app.orchard.local.connection-probe" {
-				switch status.Load() {
-				case 1:
-					http.Error(w, "not authorized", 401)
-				case 2:
-					http.NotFound(w, r)
-				default:
-					http.Error(w, "no matching app", 404)
-				}
-				return
-			}
 			_ = json.NewEncoder(w).Encode(Metadata{App: project.BundleID, BundleID: project.BundleID, Assets: []AssetSummary{{ID: "jks", Kind: "file"}}})
-		case "/v2/values":
+		case "/v3/values":
 			var got struct {
 				Project
 				Names, Assets []string
@@ -94,36 +101,16 @@ func TestOnePairingForTwoProjectsAndLiveStatus(t *testing.T) {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 	}))
-	srv.StartTLS()
-	defer srv.Close()
-	cert := base64.RawURLEncoding.EncodeToString(srv.Certificate().Raw)
-	raw, _ := json.Marshal(invitation{Endpoint: endpoint, Certificate: cert, Code: code})
-	invite := prefix + base64.RawURLEncoding.EncodeToString(raw)
-	vault := testVault{}
-	s := New(vault)
-	s.post = func(ctx context.Context, cert, path, token string, input, output any) error {
-		return exchange(ctx, srv.URL, cert, path, token, input, output)
-	}
-	if err := s.Check(t.Context()); err != ErrUnpaired {
-		t.Fatalf("expected no pairing: %v", err)
-	}
-	if err := s.Pair(t.Context(), invite); err != nil {
-		t.Fatal(err)
-	}
 	if err := s.Check(t.Context()); err != nil {
-		t.Fatalf("authenticated no-match should be connected: %v", err)
+		t.Fatalf("status check failed: %v", err)
 	}
 	status.Store(1)
-	if err := s.Check(t.Context()); err != ErrRevoked {
-		t.Fatalf("revocation not detected: %v", err)
+	if err := s.Check(t.Context()); err != ErrUntrusted {
+		t.Fatalf("wrong version accepted: %v", err)
 	}
 	status.Store(2)
 	if err := s.Check(t.Context()); err == nil {
 		t.Fatal("generic 404 was shown as connected")
-	}
-	record := string(vault[credentialKey])
-	if len(vault) != 1 || !strings.Contains(record, token) || strings.Contains(record, code) || strings.Contains(record, "fixture") {
-		t.Fatal("invalid saved pairing")
 	}
 	for _, p := range []Project{
 		{Repository: "github.com/example/one", BundleID: "com.example.one"},
@@ -139,40 +126,45 @@ func TestOnePairingForTwoProjectsAndLiveStatus(t *testing.T) {
 		}
 		b.Clear()
 	}
-	if pairs.Load() != 1 {
-		t.Fatal("each project did not share one pairing")
-	}
 	wrong.Store(true)
 	if b, err := s.Fetch(t.Context(), Project{BundleID: "com.example.one"}, []string{"ALIAS"}, []string{"jks"}); err == nil || b.Assets != nil {
 		t.Fatal("accepted unexpected asset")
 	}
-	if err := s.Forget(); err != nil {
+}
+
+func TestRejectImpostorBeforeSendingAnything(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "fake.sock")
+	l, err := net.Listen("unix", path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Check(t.Context()); err != ErrUnpaired {
-		t.Fatal("pairing survived forget")
+	defer l.Close()
+	c, err := dialCoffer(t.Context(), path, localipc.Verify)
+	if c != nil || !errors.Is(err, ErrUntrusted) {
+		t.Fatalf("accepted fake Coffer: %v", err)
+	}
+	peer, err := l.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.Close()
+	peer.SetReadDeadline(time.Now().Add(time.Second))
+	b, err := io.ReadAll(peer)
+	if err != nil || len(b) != 0 {
+		t.Fatalf("untrusted socket received %d bytes, %v", len(b), err)
 	}
 }
 
-func TestNoRedirectOrUnpinnedCertificate(t *testing.T) {
-	var destination, served atomic.Int32
+func TestNoRedirect(t *testing.T) {
+	var destination atomic.Int32
 	to := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { destination.Add(1) }))
 	defer to.Close()
-	from := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var served atomic.Int32
+	s := fixtureService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		served.Add(1)
 		http.Redirect(w, r, to.URL, http.StatusTemporaryRedirect)
 	}))
-	defer from.Close()
-	bad := base64.RawURLEncoding.EncodeToString([]byte{1, 2, 3})
-	if err := exchange(t.Context(), from.URL, bad, "/v2/values", "test", struct{}{}, &struct{}{}); err == nil || served.Load() != 0 {
-		t.Fatal("accepted bad certificate")
-	}
-	cert := base64.RawURLEncoding.EncodeToString(from.Certificate().Raw)
-	if err := exchange(t.Context(), from.URL, cert, "/v2/values", "test", struct{}{}, &struct{}{}); err == nil || destination.Load() != 0 || served.Load() != 1 {
-		t.Fatal("redirect followed or unexpectedly accepted")
-	}
-	raw, _ := json.Marshal(invitation{Endpoint: from.URL, Certificate: cert, Code: base64.RawURLEncoding.EncodeToString(make([]byte, 32))})
-	if _, err := parseInvitation(prefix + base64.RawURLEncoding.EncodeToString(raw)); err == nil {
-		t.Fatal("accepted alternate endpoint")
+	if err := s.Check(t.Context()); err == nil || destination.Load() != 0 || served.Load() != 1 {
+		t.Fatal("redirect followed or accepted")
 	}
 }

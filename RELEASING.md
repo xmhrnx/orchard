@@ -26,8 +26,7 @@ Privacy policy URL for every store: https://xmhrnx.github.io/orchard/#privacy
 
 Set these in GitHub under Settings → Secrets and variables → Actions. Each
 `*_BASE64` secret is the file encoded with `base64 -i file | pbcopy` on macOS,
-or `base64 -w0 file` on Linux. Without a secret, that step is skipped and the
-rest of the release still builds.
+or `base64 -w0 file` on Linux. Without a Developer ID certificate, the workflow signs the macOS bundle ad hoc for local identity checks. Gatekeeper may still block downloads. Windows setup installs into Program Files for process verification and needs administrator approval.
 
 | Secret | What it is |
 | --- | --- |
