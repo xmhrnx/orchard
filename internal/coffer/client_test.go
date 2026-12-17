@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync/atomic"
@@ -40,7 +41,7 @@ func TestRepository(t *testing.T) {
 
 func fixtureService(t *testing.T, handler http.Handler) *Service {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "fixture.sock")
+	path := socketFixture(t)
 	l, err := net.Listen("unix", path)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +134,7 @@ func TestLocalConnectionAcrossProjects(t *testing.T) {
 }
 
 func TestRejectImpostorBeforeSendingAnything(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "fake.sock")
+	path := socketFixture(t)
 	l, err := net.Listen("unix", path)
 	if err != nil {
 		t.Fatal(err)
@@ -167,4 +168,16 @@ func TestNoRedirect(t *testing.T) {
 	if err := s.Check(t.Context()); err == nil || destination.Load() != 0 || served.Load() != 1 {
 		t.Fatal("redirect followed or accepted")
 	}
+}
+
+// The default temporary directory on macOS plus the full Go test name
+// can exhaust sockaddr_un.sun_path before we even append the socket name.
+func socketFixture(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "ipc-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return filepath.Join(dir, "s")
 }
