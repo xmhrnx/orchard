@@ -1,6 +1,7 @@
 package gitx
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"os"
@@ -13,14 +14,21 @@ func TestCommandSendsTheTokenOnlyToItsHost(t *testing.T) {
 	t.Setenv("GIT_CONFIG_COUNT", "1")
 	t.Setenv("GIT_CONFIG_KEY_0", "test.keep")
 	t.Setenv("GIT_CONFIG_VALUE_0", "existing")
-	SetCredentials(func(dir string) (Credential, bool) {
+	SetCredentials(func(_ context.Context, dir string) (Credential, error) {
 		if dir == "/work/app" {
-			return Credential{Host: "gitlab.work.example", User: "oauth2", Token: "glpat-1"}, true
+			return Credential{Host: "gitlab.work.example", User: "oauth2", Token: "glpat-1"}, nil
 		}
-		return Credential{}, false
+		return Credential{}, nil
 	})
 	defer SetCredentials(nil)
 
+	command := func(ctx context.Context, dir string, args ...string) *exec.Cmd {
+		cmd, err := authenticatedCommand(ctx, dir, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cmd
+	}
 	cmd := command(t.Context(), "/work/app", "fetch")
 	basic := base64.StdEncoding.EncodeToString([]byte("oauth2:glpat-1"))
 	if strings.Contains(strings.Join(cmd.Args, " "), basic) {
@@ -87,5 +95,19 @@ func TestGitResolvesHeaderForTheConfiguredHost(t *testing.T) {
 		} else if err == nil || len(out) != 0 {
 			t.Fatalf("Git applied credentials to %s", url)
 		}
+	}
+}
+
+func TestCredentialErrorStopsGit(t *testing.T) {
+	SetCredentials(func(context.Context, string) (Credential, error) { return Credential{}, errors.New("signed out") })
+	defer SetCredentials(nil)
+	for _, op := range []string{"push", "fetch", "pull", "ls-remote"} {
+		cmd, err := authenticatedCommand(t.Context(), "work", op)
+		if cmd != nil || !IsAuthError(err) {
+			t.Errorf("%s could fall back to another login", op)
+		}
+	}
+	if _, err := authenticatedCommand(t.Context(), "work", "status"); err != nil {
+		t.Fatal(err)
 	}
 }

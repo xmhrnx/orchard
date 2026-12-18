@@ -1,6 +1,7 @@
 package forge
 
 import (
+	"net"
 	"net/url"
 	"strings"
 )
@@ -26,6 +27,9 @@ func ParseRemote(raw string) (RemoteLocation, bool) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return RemoteLocation{}, false
+	}
+	if u.Scheme == "https" && u.Port() != "" {
+		return newLocation(u.Host, u.Path)
 	}
 	return newLocation(u.Hostname(), u.Path)
 }
@@ -61,6 +65,14 @@ func MatchAccount(accounts []Account, loc RemoteLocation) (Account, bool) {
 	for _, a := range accounts {
 		if strings.EqualFold(a.Host, loc.Host) || (a.Kind == GitHub && loc.Host == "github.com" && a.Host == "") {
 			return a, true
+		}
+	}
+	// Preserve legacy hostname-only accounts for alternate HTTPS ports.
+	if host, _, err := net.SplitHostPort(loc.Host); err == nil {
+		for _, a := range accounts {
+			if !a.UseCLI && strings.EqualFold(a.Host, host) {
+				return a, true
+			}
 		}
 	}
 	return Account{}, false

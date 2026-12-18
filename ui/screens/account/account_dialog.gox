@@ -9,8 +9,9 @@ import (
 )
 
 func (d *AccountDialog) bindControls() {
+	d.method = <giode.Input.Segmented options={[]string{"CLI session", "Access token"}} style={{Width: -1}} onChange={d.handleMethodChange} />
 	d.host = <giode.Input.Text placeholder="github.com" style={components.FieldStyle()} keyboard={giode.KeyboardURL} />
-	d.username = <giode.Input.Text placeholder="optional for GitHub, GitLab and Gitea" style={components.FieldStyle()} />
+	d.username = <giode.Input.Text placeholder="username" style={components.FieldStyle()} />
 	d.token = <giode.Input.Text placeholder="paste the token" style={components.FieldStyle()} password={true} submit={d.handleTokenSubmit} />
 	d.getToken = <components.Button label="Create a token" icon="external" kind={components.Quiet} onClick={d.handleGetToken} />
 	d.connect = <components.Button label="Connect" icon="check" kind={components.Primary} onClick={d.submit} />
@@ -26,11 +27,23 @@ func (d *AccountDialog) content() giode.Element {
 	return <stack style={{Gap: 16, Width: 520}}>
 		       <text style={theme.Heading}>Connect an account</text>
 		       {d.kind}
+		       <visible if={d.supportsCLI()}>
+			       {d.method}
+		       </visible>
 		       <components.Field label="Host" hint="Change it for self-hosted servers, e.g. git.company.com" control={d.host} />
-		       <components.Field label="Username" hint="" control={d.username} />
-		       <components.Field label="Access token" hint={tokenHint(d.selected())} control={d.token} />
-		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter}}>
-			       {d.getToken}
+		       <visible if={d.showUsername()}>
+			       <components.Field label="Username" hint={d.usernameHint()} control={d.username} />
+		       </visible>
+		       <visible if={d.useCLI()}>
+			       <text style={theme.Caption}>{d.cliHint()}</text>
+		       </visible>
+		       <visible if={!d.useCLI()}>
+			       <components.Field label="Access token" hint={tokenHint(d.selected())} control={d.token} />
+		       </visible>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <visible if={!d.useCLI()}>
+				       {d.getToken}
+			       </visible>
 			       <box style={{FlexGrow: 1}} />
 			       {d.cancel}
 			       {d.connect}

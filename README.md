@@ -59,8 +59,14 @@ installer** on Windows. Orchard waits for you to approve installation.
 - Clone by URL from GitHub, GitLab, Gitea/Forgejo/Codeberg, Bitbucket, Azure DevOps or any
   self-hosted server, with live progress.
 - Connect accounts (GitHub, GitLab, Gitea/Forgejo, Bitbucket; public or self-hosted) to browse
-  your repositories and **clone many at once**. Tokens are kept in the system credential store
-  (Keychain, Credential Manager, Secret Service), never in the settings file.
+  your repositories and **clone many at once**. Manual access tokens stay in the system
+  credential store (Keychain, Credential Manager, Secret Service).
+- Already signed in with `gh auth login` or `glab auth login`? In **Accounts → Connect account**,
+  pick GitHub or GitLab, leave **CLI session** selected and connect. For a private server, use
+  the same hostname as your CLI login. Leave the GitHub username blank for the active user.
+  Orchard verifies the login and uses it for API calls and HTTPS Git operations.
+  The most recently linked account takes priority for that host. Disconnecting leaves
+  the CLI signed in. Choose **Access token** for manual sign-in.
 
 **Run and build your projects**
 - Orchard recognises Giode apps, npm projects (also pnpm, yarn and bun) and Go modules, and puts

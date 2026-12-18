@@ -82,6 +82,11 @@ func New(post func(func()), st *store.Store, vault Vault) (*Workspace, error) {
 	gitx.SetCredentials(w.creds.lookup)
 	state, err := st.Load()
 	w.state = state
+	for _, a := range state.Accounts {
+		if a.UseCLI {
+			w.creds.registerCLI(a, "")
+		}
+	}
 	for _, r := range state.Repos {
 		w.repos[r.ID] = &RepoState{Repo: r}
 	}

@@ -42,7 +42,7 @@ func (e *Env) Fail(what string, err error) {
 	}
 	msg := fmt.Sprintf("%s: %v", what, err)
 	if gitx.IsAuthError(err) {
-		e.offerToken(giode.ToastError, msg, e.currentHost())
+		e.offerAccount(giode.ToastError, msg, e.currentHost())
 		return
 	}
 	e.Toasts.Show(giode.ToastError, msg)
@@ -56,20 +56,20 @@ func (e *Env) currentHost() string {
 	return ""
 }
 
-// offerToken shows a refused-login message with a way to add a token.
-func (e *Env) offerToken(kind giode.ToastKind, msg, host string) {
+// offerAccount shows a refused-login message with a way to connect an account.
+func (e *Env) offerAccount(kind giode.ToastKind, msg, host string) {
 	if host == "" || e.ConnectHost == nil {
 		e.Toasts.Show(kind, msg)
 		return
 	}
-	e.Toasts.ShowAction(kind, msg+" Add a token for "+host+" so git can sign in.", "Add token", func() { e.ConnectHost(host) })
+	e.Toasts.ShowAction(kind, msg+" Connect an account for "+host+" so git can sign in.", "Connect account", func() { e.ConnectHost(host) })
 }
 
 // Done shows a success toast, or an error toast when err is set.
 func (e *Env) Done(success string, err error) {
 	if err != nil {
 		if gitx.IsAuthError(err) {
-			e.offerToken(giode.ToastError, err.Error(), e.currentHost())
+			e.offerAccount(giode.ToastError, err.Error(), e.currentHost())
 			return
 		}
 		e.Toasts.Show(giode.ToastError, err.Error())
@@ -88,7 +88,7 @@ func (e *Env) Report(r core.Result) {
 		}
 	}
 	if hosts := r.AuthHosts(); len(hosts) > 0 {
-		e.offerToken(kind, r.Summary(), hosts[0])
+		e.offerAccount(kind, r.Summary(), hosts[0])
 		return
 	}
 	e.Toasts.Show(kind, r.Summary())

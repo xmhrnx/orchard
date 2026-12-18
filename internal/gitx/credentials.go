@@ -1,7 +1,9 @@
 package gitx
 
 import (
+	"context"
 	"encoding/base64"
+	"errors"
 	"os"
 	"os/exec"
 	"strconv"
@@ -19,8 +21,11 @@ type Credential struct {
 }
 
 // CredentialFunc returns the credential for the repository at dir, or
-// false when git should use its own configuration.
-type CredentialFunc func(dir string) (Credential, bool)
+// an empty credential to use Git's configuration. Failure to resolve an
+// explicitly linked CLI account stops the operation before Git can fall back.
+type CredentialFunc func(ctx context.Context, dir string) (Credential, error)
+
+var errSignIn = errors.New("account sign-in failed")
 
 var (
 	credMu      sync.RWMutex
@@ -35,14 +40,14 @@ func SetCredentials(fn CredentialFunc) {
 	credMu.Unlock()
 }
 
-func credentialFor(dir string) (Credential, bool) {
+func credentialFor(ctx context.Context, dir string) (Credential, error) {
 	credMu.RLock()
 	fn := credentials
 	credMu.RUnlock()
 	if fn == nil || dir == "" {
-		return Credential{}, false
+		return Credential{}, nil
 	}
-	return fn(dir)
+	return fn(ctx, dir)
 }
 
 // authenticate adds an HTTPS header for this host to Git's per-command
@@ -82,6 +87,9 @@ var authErrorSigns = []string{
 func IsAuthError(err error) bool {
 	if err == nil {
 		return false
+	}
+	if errors.Is(err, errSignIn) {
+		return true
 	}
 	msg := strings.ToLower(err.Error())
 	if ge, ok := err.(*Error); ok {

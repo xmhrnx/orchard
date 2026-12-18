@@ -52,7 +52,10 @@ func runInput(ctx context.Context, dir, input string, args ...string) (string, e
 }
 
 func runBytes(ctx context.Context, dir string, stdin *strings.Reader, args ...string) ([]byte, error) {
-	cmd := command(ctx, dir, args...)
+	cmd, err := authenticatedCommand(ctx, dir, args...)
+	if err != nil {
+		return nil, err
+	}
 	if stdin != nil {
 		cmd.Stdin = stdin
 	}
@@ -68,11 +71,7 @@ func runBytes(ctx context.Context, dir string, stdin *strings.Reader, args ...st
 // command builds a git command that never prompts on a terminal: a
 // desktop app has none, and a prompt would hang the operation.
 //
-// For repositories on a host with a connected account, git gets the
-// account's token for that host. Credential managers are told never to
-// open login windows: Orchard runs git in the background, and a login
-// prompt every few minutes is worse than a clear error with a way to
-// add a token.
+// Keep credential managers from opening login windows for background work.
 func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, Binary, args...)
 	cmd.Dir = dir
@@ -86,16 +85,25 @@ func command(ctx context.Context, dir string, args ...string) *exec.Cmd {
 		"FILTER_BRANCH_SQUELCH_WARNING=1",
 		"LC_ALL=C",
 	)
-	// Local operations, including status checks and commit hooks, have no
-	// need for an account token. Clone supplies its own explicit credential.
+	tools.HideWindow(cmd)
+	return cmd
+}
+
+func authenticatedCommand(ctx context.Context, dir string, args ...string) (*exec.Cmd, error) {
+	cmd := command(ctx, dir, args...)
+	// Keep credentials out of local operations, including commit hooks.
+	// Clone supplies its own explicit credential.
 	switch firstArg(args) {
 	case "fetch", "pull", "push", "ls-remote":
-		if cred, ok := credentialFor(dir); ok {
+		cred, err := credentialFor(ctx, dir)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", errSignIn, err)
+		}
+		if cred.Token != "" {
 			cred.authenticate(cmd)
 		}
 	}
-	tools.HideWindow(cmd)
-	return cmd
+	return cmd, nil
 }
 
 // Available reports whether the git executable can be run.

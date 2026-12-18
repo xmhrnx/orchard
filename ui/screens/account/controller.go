@@ -28,7 +28,11 @@ func New(e *env.Env) *Screen {
 func (s *Screen) ConnectFor(host string) { s.dialog.OpenFor(host) }
 
 func (s *Screen) remove(acc forge.Account) {
-	s.confirm.Ask("Disconnect "+acc.Username+"?", "The token is deleted from this computer. Repositories you cloned stay where they are.", "Disconnect", true, func() {
+	message := "The token is deleted from this computer."
+	if acc.UseCLI {
+		message = "You stay signed in to " + acc.Kind.CLI() + "."
+	}
+	s.confirm.Ask("Disconnect "+acc.Username+"?", message+" Repositories you cloned stay where they are.", "Disconnect", true, func() {
 		giode.AfterLayout(func() { s.env.Fail("Disconnecting", s.env.WS.RemoveAccount(acc.ID)) })
 	})
 }

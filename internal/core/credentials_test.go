@@ -32,19 +32,19 @@ func TestCredentialsFollowTheOriginHost(t *testing.T) {
 	c.assign("/r/ssh", "git@gitlab.work.example:team/app.git", accounts)
 	c.assign("/r/other", "https://github.com/me/x.git", accounts)
 
-	cred, ok := c.lookup("/r/https")
-	if !ok || cred.Host != "gitlab.work.example" || cred.User != "oauth2" || cred.Token != "glpat-123" {
-		t.Fatalf("https repo credential = %+v, %v", cred, ok)
+	cred, err := c.lookup(t.Context(), "/r/https")
+	if err != nil || cred.Host != "gitlab.work.example" || cred.User != "oauth2" || cred.Token != "glpat-123" {
+		t.Fatalf("https repo credential = %+v, %v", cred, err)
 	}
-	if cred, _ := c.lookup("/r/port"); cred.Host != "gitlab.work.example:8443" {
+	if cred, _ := c.lookup(t.Context(), "/r/port"); cred.Host != "gitlab.work.example:8443" {
 		t.Errorf("port lost from scoped host: %+v", cred)
 	}
 	for _, dir := range []string{"/r/ssh", "/r/other", "/r/unknown"} {
-		if _, ok := c.lookup(dir); ok {
+		if cred, err := c.lookup(t.Context(), dir); err != nil || cred.Token != "" {
 			t.Errorf("%s got a credential", dir)
 		}
 	}
-	c.lookup("/r/https")
+	c.lookup(t.Context(), "/r/https")
 	if vault.reads != 1 {
 		t.Errorf("vault read %d times, want once", vault.reads)
 	}
@@ -108,6 +108,7 @@ func TestCredentialReadDoesNotOverrideAccountChange(t *testing.T) {
 
 func TestCloneCredentialIsScopedToAccountHost(t *testing.T) {
 	acc := forge.Account{Kind: forge.GitLab, Host: "git.example.org:8443"}
+	c := newCredentialStore(memVault{acc.TokenKey(): []byte("token")})
 	for _, remote := range []string{
 		"https://other.example.org/user/project",
 		"https://git.example.org:8443@other.example.org/user/project",
@@ -115,12 +116,12 @@ func TestCloneCredentialIsScopedToAccountHost(t *testing.T) {
 		"http://git.example.org:8443/user/project",
 		"git@git.example.org:user/project",
 	} {
-		if cloneCredential(remote, acc, "token") != nil {
+		if cred, err := c.cloneCredential(t.Context(), remote, acc); err != nil || cred != nil {
 			t.Errorf("credential was attached to %q", remote)
 		}
 	}
-	cred := cloneCredential("https://git.example.org:8443/user/project", acc, "token")
-	if cred == nil || cred.Host != acc.Host || cred.User != acc.GitUser() || cred.Token != "token" {
+	cred, err := c.cloneCredential(t.Context(), "https://git.example.org:8443/user/project", acc)
+	if err != nil || cred == nil || cred.Host != acc.Host || cred.User != acc.GitUser() || cred.Token != "token" {
 		t.Error("missing credential for the account's HTTPS host")
 	}
 }

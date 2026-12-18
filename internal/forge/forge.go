@@ -23,13 +23,13 @@ const (
 // Kinds lists the services in the order the UI offers them.
 var Kinds = []Kind{GitHub, GitLab, Gitea, Bitbucket}
 
-// Account is a signed-in identity on a service. The token lives in the
-// system's secure store, never in the settings file.
+// Account identifies a login. Its credential stays in the CLI or system vault.
 type Account struct {
 	ID       string `json:"id"`
 	Kind     Kind   `json:"kind"`
 	Host     string `json:"host"`
 	Username string `json:"username"`
+	UseCLI   bool   `json:"use_cli,omitempty"`
 }
 
 // RemoteRepo is a repository the account can see.

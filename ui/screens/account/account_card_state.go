@@ -25,6 +25,14 @@ func AccountCardFor(acc forge.Account, onRemove func(forge.Account)) *AccountCar
 	return c
 }
 
+func (c *AccountCard) sourceLabel() string {
+	title := c.acc.Kind.Title()
+	if c.acc.UseCLI {
+		return title + " CLI"
+	}
+	return title
+}
+
 // Layout draws the card.
 func (c *AccountCard) Layout(gtx giode.Context) giode.Dimensions {
 	tint := giode.Color(kindTint(c.acc.Kind))

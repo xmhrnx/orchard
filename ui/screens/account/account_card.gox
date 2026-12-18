@@ -19,7 +19,7 @@ func (c *AccountCard) view(tint giode.Color) giode.Element {
 		       <stack style={{FlexGrow: 1, Gap: 4}}>
 			       <text style={theme.Ellipsis(theme.Strong)}>{c.acc.Username}</text>
 			       <text style={theme.Ellipsis(theme.CodeDim)}>{c.acc.Host}</text>
-			       <components.Pill icon="" text={c.acc.Kind.Title()} fg={tint} bg={giode.Mix(string(tint), "theme.surface", 0.12)} />
+			       <components.Pill icon="" text={c.sourceLabel()} fg={tint} bg={giode.Mix(string(tint), "theme.surface", 0.12)} />
 		       </stack>
 		       {c.remove}
 	       </components.Frame>

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"sync"
@@ -11,14 +12,16 @@ import (
 
 // credentialStore answers git's "which token for this repository?" from
 // any goroutine: each repository with an HTTPS origin on a connected
-// account's host uses that account's token. Tokens are read from the
+// account's host uses that account's token. Manual tokens are read from the
 // vault once and kept in memory, so the system keychain isn't asked on
 // every fetch.
 type credentialStore struct {
-	vault  Vault
-	mu     sync.RWMutex
-	repos  map[string]repoCredential
-	tokens map[string]tokenEntry
+	vault    Vault
+	mu       sync.RWMutex
+	repos    map[string]repoCredential
+	tokens   map[string]tokenEntry
+	sessions map[forge.Account]*cliSession
+	readCLI  func(context.Context, forge.Account) (string, error)
 }
 
 // repoCredential is the account a repository authenticates with, and
@@ -29,22 +32,38 @@ type repoCredential struct {
 }
 
 func newCredentialStore(v Vault) *credentialStore {
-	return &credentialStore{vault: v, repos: map[string]repoCredential{}, tokens: map[string]tokenEntry{}}
+	return &credentialStore{
+		vault:    v,
+		repos:    make(map[string]repoCredential),
+		tokens:   make(map[string]tokenEntry),
+		sessions: make(map[forge.Account]*cliSession),
+		readCLI:  forge.CLIToken,
+	}
 }
 
 // lookup is the gitx.CredentialFunc.
-func (c *credentialStore) lookup(dir string) (gitx.Credential, bool) {
+func (c *credentialStore) lookup(ctx context.Context, dir string) (gitx.Credential, error) {
 	c.mu.RLock()
 	rc, ok := c.repos[dir]
 	c.mu.RUnlock()
 	if !ok {
-		return gitx.Credential{}, false
+		return gitx.Credential{}, nil
 	}
-	token, ok := c.token(rc.account)
-	if !ok {
-		return gitx.Credential{}, false
+	return c.gitCredential(ctx, rc)
+}
+
+func (c *credentialStore) gitCredential(ctx context.Context, rc repoCredential) (gitx.Credential, error) {
+	var token string
+	if rc.account.UseCLI {
+		var err error
+		token, err = c.cliToken(ctx, rc.account)
+		if err != nil {
+			return gitx.Credential{}, err
+		}
+	} else {
+		token, _ = c.token(rc.account)
 	}
-	return gitx.Credential{Host: rc.host, User: rc.account.GitUser(), Token: token}, true
+	return gitx.Credential{Host: rc.host, User: rc.account.GitUser(), Token: token}, nil
 }
 
 // A pending read is shared by all repositories using the same account.
@@ -122,22 +141,26 @@ func matchCredential(origin string, accounts []forge.Account) (repoCredential, b
 		return repoCredential{}, false
 	}
 	for _, a := range accounts {
-		if strings.EqualFold(a.Host, u.Hostname()) || strings.EqualFold(a.Host, u.Host) {
+		if strings.EqualFold(a.Host, u.Host) || (!a.UseCLI && strings.EqualFold(a.Host, u.Hostname())) {
 			return repoCredential{account: a, host: u.Host}, true
 		}
 	}
 	return repoCredential{}, false
 }
 
-// Catalog entries can point outside the account's host. Apply the same
-// credential scope as for an existing repository before attaching a token.
-func cloneCredential(rawURL string, acc forge.Account, token string) *gitx.Credential {
+// Catalog entries can point outside the account's host. Check the URL
+// before requesting credentials, including for SSH clones.
+func (c *credentialStore) cloneCredential(ctx context.Context, rawURL string, acc forge.Account) (*gitx.Credential, error) {
 	if acc.Host == "" {
 		acc.Host = forge.DefaultHost(acc.Kind)
 	}
 	rc, ok := matchCredential(rawURL, []forge.Account{acc})
-	if !ok || token == "" {
-		return nil
+	if !ok {
+		return nil, nil
 	}
-	return &gitx.Credential{Host: rc.host, User: acc.GitUser(), Token: token}
+	cred, err := c.gitCredential(ctx, rc)
+	if err != nil || cred.Token == "" {
+		return nil, err
+	}
+	return &cred, nil
 }
