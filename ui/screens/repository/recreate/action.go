@@ -54,19 +54,23 @@ func (a *Action) Ask(e *env.Env, confirm *components.ConfirmDialog, r *core.Repo
 			return
 		}
 		title, body := confirmation(plan)
-		confirm.Ask(title, body, "Recreate", true, func() {
+		label, busy, success := "Recreate", "Recreating tag and release for ", "Recreated tag and release for "
+		if plan.FinishRelease() {
+			label, busy, success = "Finish release", "Restoring release for ", "Restored release for "
+		}
+		confirm.Ask(title, body, label, !plan.FinishRelease(), func() {
 			current, repo, _ := e.WS.HostedRepo(r)
 			if e.WS.Repo(id) != r || r.Busy != "" || r.Origin != origin || current != acc || repo != slug {
 				e.Toasts.Show(giode.ToastWarning, "Repository or account changed. Try again.")
 				return
 			}
 			var result forge.Release
-			e.WS.Do(id, "Recreating tag and release for "+name, func(ctx context.Context, dir string) error {
+			e.WS.Do(id, busy+name, func(ctx context.Context, dir string) error {
 				var err error
 				result, err = e.WS.Recreate(ctx, dir, plan)
 				return err
 			}, func(err error) {
-				e.Done("Recreated tag and release for "+name, err)
+				e.Done(success+name, err)
 				if a.generation.Current(generation) {
 					done(plan, result)
 				}
@@ -78,9 +82,13 @@ func (a *Action) Ask(e *env.Env, confirm *components.ConfirmDialog, r *core.Repo
 func confirmation(p core.Recreation) (string, string) {
 	tag := p.Tag
 	short := p.Target[:min(10, len(p.Target))]
-	body := fmt.Sprintf("Publish tag %s to origin at HEAD %s.", tag.Name, short)
+	if p.FinishRelease() {
+		return "Finish release?", fmt.Sprintf("Tag %s already moved to %s. Restore release %q with its saved notes and settings.", tag.Name, short, p.Release.Name)
+	}
+	old := tag.Commit[:min(10, len(tag.Commit))]
+	body := fmt.Sprintf("Publish tag %s to origin at %s (%s), moving it from %s.", tag.Name, short, p.Source, old)
 	if tag.Remote {
-		body = fmt.Sprintf("Delete and recreate tag %s on origin at HEAD %s.", tag.Name, short)
+		body = fmt.Sprintf("Move tag %s on origin from %s to %s (%s).", tag.Name, old, short, p.Source)
 	}
 	switch {
 	case p.Release.ID != "":

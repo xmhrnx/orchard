@@ -16,7 +16,7 @@ import (
 	"orchard/internal/store"
 )
 
-func releaseRepo(t *testing.T) (string, string) {
+func releaseRepo(t *testing.T, atTag bool) (string, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("requires git")
@@ -27,7 +27,11 @@ func releaseRepo(t *testing.T) (string, string) {
 	t.Setenv("GIT_COMMITTER_EMAIL", "test@example.org")
 	origin := t.TempDir()
 	dir := filepath.Join(t.TempDir(), "copy")
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"commit", "--allow-empty", "-qm", "original"}, {"tag", "-a", "v1.2.3", "-m", "Original message"}, {"commit", "--allow-empty", "-qm", "newer"}} {
+	commands := [][]string{{"init", "-q", "-b", "main"}, {"commit", "--allow-empty", "-qm", "original"}, {"tag", "-a", "v1.2.3", "-m", "Original message"}}
+	if !atTag {
+		commands = append(commands, []string{"commit", "--allow-empty", "-qm", "newer"})
+	}
+	for _, args := range commands {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = origin
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -41,9 +45,25 @@ func releaseRepo(t *testing.T) (string, string) {
 }
 
 func TestRecreateRelease(t *testing.T) {
-	for _, scenario := range []string{"github", "gitlab", "missing", "local-only", "unconfirmed", "edited", "head-moved", "delete-refused", "create-refused"} {
+	for _, scenario := range []string{"github", "gitlab", "stale", "detached", "unchanged", "remote-moved", "diverged", "missing", "local-only", "unconfirmed", "edited", "head-moved", "delete-refused", "create-refused"} {
 		t.Run(scenario, func(t *testing.T) {
-			origin, dir := releaseRepo(t)
+			stale := scenario == "stale" || scenario == "detached"
+			origin, dir := releaseRepo(t, stale || scenario == "unchanged")
+			git := func(path string, args ...string) {
+				t.Helper()
+				if out, err := exec.Command("git", append([]string{"-C", path}, args...)...).CombinedOutput(); err != nil {
+					t.Fatalf("git %v: %s %v", args, out, err)
+				}
+			}
+			if scenario == "detached" {
+				git(dir, "checkout", "--detach", "v1.2.3")
+			}
+			if stale || scenario == "diverged" {
+				git(origin, "commit", "--allow-empty", "-qm", "fix pushed from another machine")
+			}
+			if scenario == "diverged" {
+				git(dir, "commit", "--allow-empty", "-qm", "different local changes")
+			}
 			if scenario == "local-only" {
 				if out, err := exec.Command("git", "-C", origin, "tag", "-d", "v1.2.3").CombinedOutput(); err != nil {
 					t.Fatalf("preparing local tag: %s %v", out, err)
@@ -114,6 +134,9 @@ func TestRecreateRelease(t *testing.T) {
 						fixture["name"], fixture["body"] = posted["name"], posted["body"]
 					}
 					missing = false
+					if kind == forge.GitLab {
+						fixture["commit"] = map[string]any{"id": posted["ref"]}
+					}
 					fixture["id"] = 84
 					body, _ = json.Marshal(fixture)
 				default:
@@ -122,13 +145,33 @@ func TestRecreateRelease(t *testing.T) {
 				return &http.Response{StatusCode: status, Status: fmt.Sprint(status), Body: io.NopCloser(strings.NewReader(string(body))), Request: r}, nil
 			})
 			ctx := t.Context()
-			p, err := w.PrepareRecreation(ctx, dir, origin, "v1.2.3", acc, "me/app")
+			before, err := gitx.SnapshotTag(ctx, dir, origin, "v1.2.3")
 			if err != nil {
 				t.Fatal(err)
 			}
-			target, err := gitx.HeadCommit(ctx, dir)
+			p, err := w.PrepareRecreation(ctx, dir, origin, "v1.2.3", acc, "me/app")
+			if scenario == "unchanged" || scenario == "diverged" {
+				if err == nil || len(events) != 0 {
+					t.Fatalf("offered recreation without a newer unambiguous commit: %+v", p)
+				}
+				after, err := gitx.SnapshotTag(ctx, dir, origin, before.Name)
+				if err != nil || before != after {
+					t.Fatalf("changed the original tag: %+v %v", after, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			target, err := gitx.HeadCommit(ctx, origin)
+			if stale && p.Source != "origin/main" {
+				t.Fatalf("expected live branch, got %s", p.Source)
+			}
 			if err != nil || p.Target != target || p.Tag.Commit == target {
 				t.Fatalf("incorrect target: %s, want %s: %v", p.Target, target, err)
+			}
+			if scenario == "remote-moved" {
+				git(origin, "commit", "--allow-empty", "-qm", "another remote fix")
 			}
 			if scenario == "head-moved" {
 				if out, err := exec.Command("git", "-C", dir, "commit", "--allow-empty", "-qm", "another fix").CombinedOutput(); err != nil {
@@ -144,7 +187,7 @@ func TestRecreateRelease(t *testing.T) {
 				t.Fatal(checkErr)
 			}
 			switch scenario {
-			case "edited", "head-moved", "delete-refused":
+			case "edited", "head-moved", "remote-moved", "delete-refused":
 				if after != p.Tag {
 					t.Fatalf("tag changed: %+v", after)
 				}
@@ -153,9 +196,14 @@ func TestRecreateRelease(t *testing.T) {
 					t.Fatalf("expected an annotated tag on %s, got %+v: %v", target, after, err)
 				}
 			}
+			if stale {
+				if local, err := gitx.HeadCommit(ctx, dir); err != nil || local != before.Commit {
+					t.Fatalf("changed checkout: %s %v", local, err)
+				}
+			}
 			copies, _ := filepath.Glob(filepath.Join(config, "release-recovery-*"))
 			switch scenario {
-			case "edited", "head-moved":
+			case "edited", "head-moved", "remote-moved":
 				if err == nil || len(events) != 0 || len(copies) != 0 {
 					t.Fatal("recreation continued after the confirmation became stale")
 				}
@@ -198,7 +246,7 @@ func TestRecreateRelease(t *testing.T) {
 				}
 				refuse = false
 				retry, err = w.PrepareRecreation(ctx, dir, origin, p.Tag.Name, acc, p.Slug)
-				if err != nil || !retry.Recovered() || retry.Target == target {
+				if err != nil || !retry.FinishRelease() || retry.Target == target {
 					t.Fatalf("lost release details after another fix: %+v %v", retry, err)
 				}
 				posted = nil
@@ -230,7 +278,7 @@ func TestRecreateRelease(t *testing.T) {
 
 func TestRecreateRequiresReleaseAccess(t *testing.T) {
 	ctx := t.Context()
-	origin, dir := releaseRepo(t)
+	origin, dir := releaseRepo(t, false)
 	w, err := New(nil, store.OpenAt(filepath.Join(t.TempDir(), "state.json")), memVault{})
 	if err != nil {
 		t.Fatal(err)

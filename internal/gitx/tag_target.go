@@ -23,7 +23,7 @@ func HeadCommit(ctx context.Context, dir string) (string, error) {
 // rebuilt because its object header and any signature cover the old commit.
 func ReplacementObject(ctx context.Context, dir, backup string, t TagSnapshot, target string) (string, error) {
 	if target == t.Commit {
-		return t.Object, nil
+		return "", errors.New("the replacement tag must point to a newer commit")
 	}
 	if t.Object == t.Commit {
 		return target, nil

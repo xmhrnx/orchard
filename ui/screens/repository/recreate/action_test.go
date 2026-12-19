@@ -10,9 +10,9 @@ import (
 )
 
 func TestConfirmation(t *testing.T) {
-	p := core.Recreation{Target: "abcdef0123456789", Tag: gitx.TagSnapshot{Name: "v1.2.3", Object: "annotated", Commit: "1234567890abcdef", Remote: true}}
+	p := core.Recreation{Target: "abcdef0123456789", Source: "origin/main", Tag: gitx.TagSnapshot{Name: "v1.2.3", Object: "annotated", Commit: "1234567890abcdef", Remote: true}}
 	title, body := confirmation(p)
-	if title != "Recreate tag and release?" || !strings.Contains(body, "Publish a new release") || !strings.Contains(body, "tag annotation") || !strings.Contains(body, "HEAD abcdef0123") || strings.Contains(body, "1234567890") {
+	if title != "Recreate tag and release?" || !strings.Contains(body, "Publish a new release") || !strings.Contains(body, "tag annotation") || !strings.Contains(body, "from 1234567890 to abcdef0123 (origin/main)") {
 		t.Error(body)
 	}
 	p.Release = forge.Release{ID: "1", Name: "First release", Assets: []forge.ReleaseAsset{{Name: "build.zip"}}}

@@ -108,8 +108,11 @@ installer** on Windows. Orchard waits for you to approve installation.
   The release form offers up to two tag suggestions when the history supports both.
 - To retry a failed build, choose **Recreate tag and release** from a tag’s menu or
   the circular arrow on a release row. You can also choose **Recreate** in release details.
-  Commit your fix first. Orchard recreates the tag and matching release at the checked-out
-  commit (`HEAD`) shown in the confirmation, including commits you haven't pushed yet.
+  Orchard checks the current branch on origin, even if you haven't pulled. With a detached
+  checkout it checks origin's default branch. A newer local commit can include an unpushed fix.
+  The confirmation shows the old and new commits. If there is no newer commit or the branches
+  have diverged, Orchard leaves the tag and release alone. It verifies the tag on origin
+  before publishing the release.
   It keeps the version, title, notes, draft or prerelease settings and tag annotation.
   If a previous attempt failed after deleting the release, retry from Tags to reuse the
   saved release details. If there is no release or saved copy, Orchard publishes a new

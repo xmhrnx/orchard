@@ -25,6 +25,7 @@ func (p Recreation) Recovered() bool { return p.recoveryPath != "" }
 // Never reuse a different repository's notes or a previous use of a version.
 func (p *Recreation) loadRecovery(dir string) error {
 	p.recoveryPath = ""
+	p.tagPublished = false
 	p.Release = forge.Release{Tag: p.Tag.Name, Name: p.Tag.Name}
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
@@ -53,6 +54,7 @@ func (p *Recreation) loadRecovery(dir string) error {
 			continue
 		}
 		newest, p.recoveryPath = info.ModTime(), path
+		p.tagPublished = r.Target == p.Tag.Commit && saved.Tag.Commit != p.Tag.Commit
 		p.Release = forge.Release{Tag: r.Tag, Name: r.Name, Notes: r.Notes, Draft: r.Draft, Prerelease: r.Prerelease, Published: r.ScheduledFor}
 	}
 	return nil

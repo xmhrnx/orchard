@@ -49,6 +49,12 @@ func TestRecreateTag(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if _, err := ReplacementObject(ctx, dir, backup, snap, snap.Commit); err == nil {
+			t.Fatal("accepted the failed tag commit")
+		}
+		if err := VerifyPublishedTag(ctx, dir, origin, name, head); err == nil {
+			t.Fatal("verified the old tag as the new commit")
+		}
 		object, err := ReplacementObject(ctx, dir, backup, snap, head)
 		if err != nil {
 			t.Fatal(err)

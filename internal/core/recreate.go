@@ -17,12 +17,14 @@ import (
 // remote URLs go into the recovery file.
 type Recreation struct {
 	Tag          gitx.TagSnapshot
-	Target       string // HEAD shown in the confirmation, shared by the tag and release.
+	Target       string // Commit shared by the tag and release.
+	Source       string // Live origin branch or local HEAD shown in the confirmation.
 	Release      forge.Release
 	Account      forge.Account
 	Slug         string
 	Origin       string
 	recoveryPath string
+	tagPublished bool
 }
 
 func (p Recreation) newRelease() forge.NewRelease {
@@ -43,13 +45,41 @@ func (w *Workspace) PrepareRecreation(ctx context.Context, dir, origin, name str
 	if err != nil {
 		return Recreation{}, err
 	}
-	target, err := gitx.HeadCommit(ctx, dir)
-	if err != nil {
+	p := Recreation{Tag: tag, Account: acc, Slug: slug, Origin: origin}
+	if _, err := w.readRelease(ctx, &p); err != nil {
 		return Recreation{}, err
 	}
-	p := Recreation{Tag: tag, Target: target, Account: acc, Slug: slug, Origin: origin}
-	_, err = w.readRelease(ctx, &p)
+	err = p.resolveTarget(ctx, dir)
 	return p, err
+}
+
+// FinishRelease only applies when an earlier attempt already moved the tag
+// to a new commit but the release API failed. Never push that tag again.
+func (p Recreation) FinishRelease() bool {
+	return p.tagPublished && p.Tag.Remote && p.Target == p.Tag.Commit
+}
+
+func (p *Recreation) resolveTarget(ctx context.Context, dir string) error {
+	target, source, err := gitx.ReleaseCommit(ctx, dir, p.Tag)
+	if err != nil {
+		return err
+	}
+	p.Target, p.Source = target, source
+	if target == p.Tag.Commit && !p.FinishRelease() {
+		return fmt.Errorf("%s already points to %s. Commit the fix or select a branch with a newer commit", p.Tag.Name, target[:min(10, len(target))])
+	}
+	return nil
+}
+
+func (p Recreation) checkTarget(ctx context.Context, dir string) error {
+	confirmed := p.Target
+	if err := p.resolveTarget(ctx, dir); err != nil {
+		return err
+	}
+	if p.Target != confirmed {
+		return errors.New("the latest commit changed since confirmation. Recreate again to confirm it")
+	}
+	return nil
 }
 
 func (w *Workspace) readRelease(ctx context.Context, p *Recreation) (forge.Releases, error) {
@@ -97,8 +127,14 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 	if err != nil {
 		return forge.Release{}, err
 	}
-	if tag != p.Tag || p.recoveryPath != fresh.recoveryPath || !sameRelease(p.Release, fresh.Release) {
+	if tag != p.Tag || p.recoveryPath != fresh.recoveryPath || p.tagPublished != fresh.tagPublished || !sameRelease(p.Release, fresh.Release) {
 		return forge.Release{}, errors.New("tag or release changed since confirmation. Reload and try again")
+	}
+	if p.FinishRelease() {
+		if err := p.checkTarget(ctx, dir); err != nil {
+			return forge.Release{}, err
+		}
+		return p.publish(ctx, dir, rs, p.newRelease(), p.recoveryPath, nil, nil)
 	}
 	backup, err := gitx.PinTag(ctx, dir, tag)
 	if err != nil {
@@ -121,12 +157,8 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 	if err != nil {
 		return forge.Release{}, fmt.Errorf("preparing the new tag: %w", err)
 	}
-	head, err := gitx.HeadCommit(ctx, dir)
-	if err != nil {
+	if err := p.checkTarget(ctx, dir); err != nil {
 		return forge.Release{}, err
-	}
-	if head != p.Target {
-		return forge.Release{}, errors.New("HEAD changed since confirmation. Recreate again to use the latest commit")
 	}
 	file := p.recoveryPath
 	// A retry can include another fix. Keep the saved details associated
@@ -174,18 +206,33 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 			return forge.Release{}, fmt.Errorf("tag published, deleting release: %w. Copy saved at %s", errors.Join(localErr, err), file)
 		}
 	}
-	created, err := rs.CreateRelease(recovery, p.Slug, request)
+	return p.publish(recovery, dir, rs, request, file, tagErr, localErr)
+}
+
+func (p Recreation) publish(ctx context.Context, dir string, rs forge.Releases, request forge.NewRelease, file string, tagErr, localErr error) (forge.Release, error) {
+	commit := p.Target
+	if tagErr != nil {
+		commit = p.Tag.Commit // Restoring the release after a refused tag deletion.
+	}
+	var created forge.Release
+	err := gitx.VerifyPublishedTag(ctx, dir, p.Origin, p.Tag.Name, commit)
+	if err == nil {
+		created, err = rs.CreateRelease(ctx, p.Slug, request)
+	}
 	if err == nil && created.ID == "" {
 		// An empty 2xx response alone cannot confirm both halves succeeded.
-		created, err = forge.ReleaseForTag(recovery, rs, p.Slug, tag.Name)
+		created, err = forge.ReleaseForTag(ctx, rs, p.Slug, p.Tag.Name)
 	}
-	if err == nil && (created.ID == "" || created.Tag != tag.Name || (p.Account.Kind != forge.GitLab && created.ID == p.Release.ID)) {
+	if err == nil && (created.ID == "" || created.Tag != p.Tag.Name || (p.Account.Kind != forge.GitLab && created.ID == p.Release.ID)) {
 		err = errors.New("the host did not confirm the new release")
+	}
+	if err == nil && p.Account.Kind == forge.GitLab && created.Target != "" && created.Target != commit {
+		err = errors.New("GitLab reported a different commit for the release")
 	}
 	if err != nil {
 		err = errors.Join(tagErr, localErr, err)
 		if file == "" {
-			return forge.Release{}, fmt.Errorf("tag published, creating release: %w", err)
+			return forge.Release{}, fmt.Errorf("publishing release: %w", err)
 		}
 		return forge.Release{}, fmt.Errorf("recreating release: %w. Retry Recreate to reuse the details saved at %s", err, file)
 	}

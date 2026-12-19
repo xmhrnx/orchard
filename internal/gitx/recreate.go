@@ -41,14 +41,11 @@ func SnapshotTag(ctx context.Context, dir, origin, name string) (TagSnapshot, er
 		if err := checkOrigin(ctx, dir, origin); err != nil {
 			return t, err
 		}
-		out, err := run(ctx, dir, "ls-remote", "--tags", "origin", ref, ref+"^{}")
+		r, err := originTag(ctx, dir, name)
 		if err != nil {
 			return t, err
 		}
-		for _, r := range parseRemoteTags(out) {
-			if r.Name != name {
-				continue
-			}
+		if r.Name != "" {
 			if t.Local && r.Object != t.Object {
 				return t, errors.New("local and origin tags differ. Resolve the difference before recreating")
 			}
@@ -60,6 +57,36 @@ func SnapshotTag(ctx context.Context, dir, origin, name string) (TagSnapshot, er
 		return t, errors.New("tag no longer exists")
 	}
 	return t, nil
+}
+
+func originTag(ctx context.Context, dir, name string) (RemoteTag, error) {
+	ref := "refs/tags/" + name
+	out, err := run(ctx, dir, "ls-remote", "--tags", "origin", ref, ref+"^{}")
+	if err != nil {
+		return RemoteTag{}, err
+	}
+	for _, r := range parseRemoteTags(out) {
+		if r.Name == name {
+			return r, nil
+		}
+	}
+	return RemoteTag{}, nil
+}
+
+// VerifyPublishedTag checks the peeled commit on origin before publishing.
+// Release APIs can ignore the requested target when the tag already exists.
+func VerifyPublishedTag(ctx context.Context, dir, origin, name, commit string) error {
+	if err := checkOrigin(ctx, dir, origin); err != nil {
+		return err
+	}
+	tag, err := originTag(ctx, dir, name)
+	if err != nil {
+		return err
+	}
+	if tag.Commit != commit {
+		return fmt.Errorf("origin did not confirm %s at %s", name, commit)
+	}
+	return nil
 }
 
 func checkOrigin(ctx context.Context, dir, origin string) error {
