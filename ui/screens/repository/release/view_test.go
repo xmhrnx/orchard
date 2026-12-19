@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"orchard/internal/core"
 	"orchard/internal/forge"
 	"orchard/ui/env"
 )
@@ -24,5 +25,19 @@ func TestCreatedReleaseIsVisibleWithoutReload(t *testing.T) {
 	v.filter()
 	if v.loads.Current(older) || v.loading || len(v.shown) != 3 || v.shown[1].ID != "new" || !v.shown[1].Latest || v.shown[2].Latest {
 		t.Fatalf("after creation: %+v", v.shown)
+	}
+}
+
+func TestRecreatedReleaseReplacesOldRow(t *testing.T) {
+	v := New(&env.Env{})
+	v.account, v.slug, v.linked = forge.Account{ID: "work"}, "org/app", true
+	old := forge.Release{ID: "123", Tag: "v1"}
+	v.opened = old.ID
+	v.data.releases = []forge.Release{old}
+	v.sel.Set(old.ID, true)
+	result := forge.Release{ID: "456", Tag: "v1"}
+	v.recreated(core.Recreation{Account: v.account, Slug: v.slug, Release: old}, result)
+	if len(v.data.releases) != 1 || v.data.releases[0].ID != "456" || v.opened != "456" || v.panel.ID() != "456" || v.sel.Has(old.ID) {
+		t.Fatal("stale release after recreation")
 	}
 }

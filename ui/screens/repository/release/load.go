@@ -18,6 +18,7 @@ type releasesData struct {
 
 // Open loads the releases of a repository.
 func (v *View) Open(r *core.RepoState) {
+	v.recreate.Reset()
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
 		v.data = releasesData{}

@@ -20,6 +20,7 @@ type tagEntry struct {
 
 // Open loads a repository's tags.
 func (v *View) Open(r *core.RepoState) {
+	v.recreate.Reset()
 	if v.repo == nil || v.repo.ID != r.ID {
 		v.sel.Clear()
 		v.local, v.remote, v.tags = nil, nil, nil

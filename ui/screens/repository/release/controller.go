@@ -8,12 +8,14 @@ import (
 	"orchard/internal/forge"
 	"orchard/ui/components"
 	"orchard/ui/env"
+	"orchard/ui/screens/repository/recreate"
 )
 
 // View lists a repository's releases on its hosting service:
 // read the notes, download assets, create, publish drafts, and delete
 // many releases at once, with or without their tags.
 type View struct {
+	recreate  recreate.Action
 	fresh     env.Freshness
 	loads     env.Generation
 	env       *env.Env
@@ -68,9 +70,10 @@ func New(e *env.Env) *View {
 		v.dialog.Open(v.account, v.slug, v.repo.Status.Branch, v.repo.Path, v.repo.Origin != "", v.data.caps, names)
 	})
 	v.panel = NewReleasePanel(e, ReleaseActions{
-		Publish: v.publish,
-		Delete:  func(r forge.Release) { v.confirmDelete([]forge.Release{r}, false) },
-		Close:   func() { v.opened = "" },
+		Publish:  v.publish,
+		Recreate: v.recreateRelease,
+		Delete:   func(r forge.Release) { v.confirmDelete([]forge.Release{r}, false) },
+		Close:    func() { v.opened = "" },
 	})
 	v.bindListControls()
 	return v

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -97,8 +98,11 @@ func (w *Workspace) linkCLI(acc forge.Account, token string) error {
 	}
 	accounts[0] = acc
 	w.state.Accounts = accounts
+	ignored := w.state.IgnoredCLI
+	w.state.IgnoredCLI = slices.DeleteFunc(slices.Clone(ignored), func(id string) bool { return id == loginKey(acc) })
 	if err := w.save(); err != nil {
 		w.state.Accounts = previous
+		w.state.IgnoredCLI = ignored
 		return err
 	}
 	w.creds.registerCLI(acc, token)
@@ -116,6 +120,9 @@ func (w *Workspace) RemoveAccount(id string) error {
 			continue
 		}
 		kept = append(kept, a)
+	}
+	if removed != nil && removed.UseCLI && !slices.Contains(w.state.IgnoredCLI, loginKey(*removed)) {
+		w.state.IgnoredCLI = append(w.state.IgnoredCLI, loginKey(*removed))
 	}
 	w.state.Accounts = kept
 	w.assignCredentials()

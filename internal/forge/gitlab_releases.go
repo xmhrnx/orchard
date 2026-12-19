@@ -64,6 +64,9 @@ func (c *gitlabClient) CreateRelease(ctx context.Context, repo string, r NewRele
 	if r.Target != "" {
 		body["ref"] = r.Target
 	}
+	if !r.ScheduledFor.IsZero() {
+		body["released_at"] = r.ScheduledFor.Format(time.RFC3339Nano)
+	}
 	var created gitlabRelease
 	resp, err := c.http.do(ctx, http.MethodPost, c.project(repo)+"/releases", body, &created)
 	return creationResult(resp, err, created.release())

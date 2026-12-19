@@ -15,23 +15,27 @@ import (
 
 // ReleaseActions are what the release panel can ask its view to do.
 type ReleaseActions struct {
-	Publish func(forge.Release)
-	Delete  func(forge.Release)
-	Close   func()
+	Publish  func(forge.Release)
+	Recreate func(forge.Release)
+	Delete   func(forge.Release)
+	Close    func()
 }
 
 // ReleasePanel shows one release beside the list: its notes rendered as
 // Markdown, its downloads and its actions.
 type ReleasePanel struct {
-	env     *env.Env
-	release forge.Release
-	act     ReleaseActions
-	body    *scroll.Scroll
-	close   *components.IconAction
-	open    *components.IconAction
-	publish *giode.ButtonElement
-	remove  *giode.ButtonElement
+	env      *env.Env
+	release  forge.Release
+	act      ReleaseActions
+	body     *scroll.Scroll
+	close    *components.IconAction
+	open     *components.IconAction
+	publish  *giode.ButtonElement
+	recreate *giode.ButtonElement
+	remove   *giode.ButtonElement
 }
+
+func (p *ReleasePanel) handleRecreate() { p.act.Recreate(p.release) }
 
 func (p *ReleasePanel) handleOpen() { p.env.OpenURL(p.release.WebURL) }
 

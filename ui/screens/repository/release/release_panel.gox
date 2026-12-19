@@ -13,6 +13,7 @@ import (
 )
 
 func (p *ReleasePanel) bindControls(act ReleaseActions) {
+	p.recreate = <components.Button label="Recreate" icon="fetch" kind={components.Secondary} onClick={p.handleRecreate} />
 	p.close = <components.NewIconAction icon="x" hint="Close" onClick={act.Close} />
 	p.open = <components.NewIconAction icon="external" hint="Open in browser" onClick={p.handleOpen} />
 }
@@ -49,6 +50,7 @@ func (p *ReleasePanel) view(r forge.Release, by string, when time.Time) giode.El
 			       <visible if={r.Draft}>
 				       {p.publish}
 			       </visible>
+			       {p.recreate}
 			       {p.remove}
 		       </row>
 	       </components.Frame>

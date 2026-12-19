@@ -11,6 +11,8 @@ import (
 func (r *Root) navigated(to env.Route) {
 	r.env.WS.SetActiveRepo(to.RepoID)
 	switch to.Page {
+	case env.PageAccounts:
+		r.discoverAccounts()
 	case env.PageRepo:
 		r.repo.Open(to.RepoID)
 	case env.PageClone:

@@ -19,16 +19,17 @@ import (
 
 // Root owns every screen and the chrome around them.
 type Root struct {
-	env      *env.Env
-	bar      *shell.WindowBar
-	sidebar  *shell.Sidebar
-	palette  *shell.CommandPalette
-	repos    *overview.Screen
-	repo     *repository.Screen
-	clone    *clone.Screen
-	accounts *account.Screen
-	settings *settings.Screen
-	coffer   *shell.CofferConnection
+	discovering bool
+	env         *env.Env
+	bar         *shell.WindowBar
+	sidebar     *shell.Sidebar
+	palette     *shell.CommandPalette
+	repos       *overview.Screen
+	repo        *repository.Screen
+	clone       *clone.Screen
+	accounts    *account.Screen
+	settings    *settings.Screen
+	coffer      *shell.CofferConnection
 }
 
 // New builds the interface for a workspace.
@@ -61,6 +62,7 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 }
 
 func (r *Root) Start() {
+	r.discoverAccounts()
 	r.coffer.Start()
 	r.settings.Updates.Start()
 }

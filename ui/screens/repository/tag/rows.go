@@ -6,24 +6,35 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/internal/core"
+	"orchard/internal/forge"
 	"orchard/internal/gitx"
 	"orchard/ui/components"
 )
 
 func (v *View) menu(t tagEntry) giode.Element {
-	return menuView(t, []components.MenuItem{components.MenuItem{Icon: "copy", Label: "Copy name", Run: func() { v.env.Copy("Tag", t.Name) }}, components.MenuItem{Icon: "push", Label: "Push to origin", Run: func() {
-		v.act(v.repo.ID, "Pushing "+t.Name, "Pushed "+t.Name, func(ctx context.Context, path string) error {
-			return gitx.PushTag(ctx, path, "origin", t.Name)
-		})
-	}}, components.MenuItem{Icon: "pull", Label: "Fetch from origin", Run: func() {
-		v.act(v.repo.ID, "Fetching tags", "Fetched tags from origin", func(ctx context.Context, path string) error {
-			return gitx.FetchTags(ctx, path, "origin")
-		})
-	}}, components.MenuSeparator, components.MenuItem{Icon: "trash", Label: "Delete everywhere", Run: func() {
-		v.sel.Clear()
-		v.sel.Set(t.Name, true)
-		v.confirmDelete(true)
-	}}})
+	return menuView(t, []components.MenuItem{
+		{Icon: "copy", Label: "Copy name", Run: func() { v.env.Copy("Tag", t.Name) }},
+		{Icon: "push", Label: "Push to origin", Run: func() {
+			v.act(v.repo.ID, "Pushing "+t.Name, "Pushed "+t.Name, func(ctx context.Context, path string) error {
+				return gitx.PushTag(ctx, path, "origin", t.Name)
+			})
+		}},
+		{Icon: "pull", Label: "Fetch from origin", Run: func() {
+			v.act(v.repo.ID, "Fetching tags", "Fetched tags from origin", func(ctx context.Context, path string) error {
+				return gitx.FetchTags(ctx, path, "origin")
+			})
+		}},
+		components.MenuSeparator,
+		{Icon: "fetch", Label: "Recreate", Run: func() {
+			v.recreate.Ask(v.env, v.confirm, v.repo, t.Name, "", func(core.Recreation, forge.Release) { v.load() })
+		}},
+		{Icon: "trash", Label: "Delete everywhere", Run: func() {
+			v.sel.Clear()
+			v.sel.Set(t.Name, true)
+			v.confirmDelete(true)
+		}},
+	})
 }
 
 func (v *View) where(t tagEntry) giode.Element {

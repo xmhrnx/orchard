@@ -10,12 +10,14 @@ import (
 	"orchard/internal/gitx"
 	"orchard/ui/components"
 	"orchard/ui/env"
+	"orchard/ui/screens/repository/recreate"
 )
 
 // View lists the tags here and on origin side by side, so a tag
 // missing on either side shows, and deletes any number of them at once,
 // locally or on the server too, in a single push.
 type View struct {
+	recreate  recreate.Action
 	loads     env.Generation
 	env       *env.Env
 	repo      *core.RepoState

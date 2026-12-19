@@ -93,6 +93,10 @@ func cliCommand(ctx context.Context, path string, a Account) *exec.Cmd {
 		}
 		cmd = exec.CommandContext(ctx, path, args...)
 	}
+	return configureCLI(cmd)
+}
+
+func configureCLI(cmd *exec.Cmd) *exec.Cmd {
 	// Ignore repository overrides and unscoped environment tokens. An app
 	// launched from a shell must never forward those to a different host.
 	cmd.Dir, _ = os.UserHomeDir()

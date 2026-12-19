@@ -61,12 +61,12 @@ installer** on Windows. Orchard waits for you to approve installation.
 - Connect accounts (GitHub, GitLab, Gitea/Forgejo, Bitbucket; public or self-hosted) to browse
   your repositories and **clone many at once**. Manual access tokens stay in the system
   credential store (Keychain, Credential Manager, Secret Service).
-- Already signed in with `gh auth login` or `glab auth login`? In **Accounts → Connect account**,
-  pick GitHub or GitLab, leave **CLI session** selected and connect. For a private server, use
-  the same hostname as your CLI login. Leave the GitHub username blank for the active user.
-  Orchard verifies the login and uses it for API calls and HTTPS Git operations.
-  The most recently linked account takes priority for that host. Disconnecting leaves
-  the CLI signed in. Choose **Access token** for manual sign-in.
+- Orchard automatically connects accounts signed in through `gh auth login` and
+  `glab auth login` at launch and when you open **Accounts**. It uses the CLI for API
+  and HTTPS Git credentials. Existing connections keep their priority. Disconnecting
+  skips that login on future scans and leaves the CLI signed in.
+  Use **Accounts → Connect account** to reconnect, select a different GitHub login,
+  or enter an access token manually.
 
 **Run and build your projects**
 - Orchard recognises Giode apps, npm projects (also pnpm, yarn and bun) and Go modules, and puts
@@ -106,6 +106,12 @@ installer** on Windows. Orchard waits for you to approve installation.
   tag, as drafts or pre-releases, with generated notes on GitHub), publish drafts, and **delete
   many releases at once**, optionally removing their tags from origin and this computer too.
   The release form offers up to two tag suggestions when the history supports both.
+- To retry a failed build, choose **Recreate** from a tag’s menu or the release details.
+  Review the commit and release before confirming. Orchard deletes and restores the same
+  tag object, preserving its commit, annotation and signature. It recreates a matching
+  release with the same version, title, notes and draft or prerelease settings.
+  **Attached files, asset links and download counts are lost.** If publishing fails,
+  Orchard reports the path to a private recovery file containing the release details.
   Creating a release or draft brings the new entry into view automatically.
 - **Stashes** and **Remotes**: everything you'd expect.
 - **Pull requests**: list open pull/merge requests and **close or merge many at once**.

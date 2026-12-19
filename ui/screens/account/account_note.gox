@@ -13,6 +13,6 @@ func (s *Screen) note() giode.Element {
 		       Background: theme.InfoSoft, Wrap: giode.WrapNoWrap,
 	       }}>
 		       <components.Glyph name="lock" size={16} color={theme.Info} />
-		       <text style={{FontSize: 12.5, Color: theme.Text, LineHeight: 18}}>Use an existing gh or glab login, or connect with an access token. CLI credentials stay with the CLI. Orchard stores manual tokens in your system credential store.</text>
+		       <text style={{FontSize: 12.5, Color: theme.Text, LineHeight: 18}}>Orchard connects signed-in gh and glab accounts automatically. To use a different login or an access token, choose Connect account.</text>
 	       </row>
 }

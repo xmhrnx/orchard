@@ -52,6 +52,7 @@ type NewRelease struct {
 	Draft         bool
 	Prerelease    bool
 	GenerateNotes bool
+	ScheduledFor  time.Time
 }
 
 // ReleaseCaps says which release features a service has.
@@ -134,4 +135,41 @@ func sortReleases(list []Release) []Release {
 		latest = latest || list[i].Latest
 	}
 	return list
+}
+
+// ReleaseForTag includes drafts, which GitHub omits from the public
+// by-tag endpoint. GitLab keys releases by tag, even beyond the first page.
+func ReleaseForTag(ctx context.Context, rs Releases, repo, tag string) (Release, error) {
+	if c, ok := rs.(*gitlabClient); ok {
+		var rel gitlabRelease
+		resp, err := c.http.get(ctx, c.project(repo)+"/releases/"+escapeID(tag), &rel)
+		if resp != nil && resp.StatusCode == http.StatusNotFound {
+			return Release{}, nil
+		}
+		if err != nil {
+			return Release{}, err
+		}
+		if rel.TagName != tag {
+			return Release{}, errors.New("unexpected release tag")
+		}
+		return rel.release(), nil
+	}
+	list, err := rs.Releases(ctx, repo)
+	if err != nil {
+		return Release{}, err
+	}
+	var result Release
+	for _, r := range list {
+		if r.Tag != tag {
+			continue
+		}
+		if result.ID != "" {
+			return Release{}, errors.New("multiple releases share this tag")
+		}
+		if r.ID == "" || r.ID == "0" {
+			return Release{}, errors.New("release has no usable ID")
+		}
+		result = r
+	}
+	return result, nil
 }

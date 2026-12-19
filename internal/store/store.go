@@ -48,9 +48,10 @@ type Settings struct {
 
 // State is everything Orchard saves.
 type State struct {
-	Repos    []Repo          `json:"repos"`
-	Accounts []forge.Account `json:"accounts"`
-	Settings Settings        `json:"settings"`
+	Repos      []Repo          `json:"repos"`
+	Accounts   []forge.Account `json:"accounts"`
+	IgnoredCLI []string        `json:"ignored_cli,omitempty"`
+	Settings   Settings        `json:"settings"`
 }
 
 // Store reads and writes the state file. Its methods are safe from any
