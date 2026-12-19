@@ -32,6 +32,18 @@ func (v *View) supports(act runAction) bool {
 	return [...]bool{c.Rerun, c.Cancel, c.Delete}[act]
 }
 
+func (act runAction) verb() string { return [...]string{"Re-run", "Cancel", "Delete"}[act] }
+
+func (act runAction) buttonLabels(count int) (dismiss, confirm string) {
+	if act == actCancel {
+		if count == 1 {
+			return "Keep running", "Cancel run"
+		}
+		return "Keep running", "Cancel runs"
+	}
+	return "Cancel", act.verb()
+}
+
 func (v *View) confirmBulk(act runAction, ids []string) {
 	if !v.supports(act) {
 		v.env.Toasts.Show(giode.ToastInfo, v.account.Kind.Title()+" doesn't offer this through its API")
@@ -39,7 +51,6 @@ func (v *View) confirmBulk(act runAction, ids []string) {
 	}
 	runs := v.applicable(act, ids)
 	skipped := len(ids) - len(runs)
-	verb := [...]string{"Re-run", "Cancel", "Delete"}[act]
 	if len(runs) == 0 {
 		why := [...]string{"Only finished runs can be re-run.", "Only queued or running runs can be cancelled.", "Only finished runs can be deleted."}[act]
 		v.env.Toasts.Show(giode.ToastInfo, why)
@@ -51,7 +62,8 @@ func (v *View) confirmBulk(act runAction, ids []string) {
 		body += " " + components.Plural(skipped, "selected run doesn't apply and is", "selected runs don't apply and are") + " left alone."
 	}
 	acc, slug := v.account, v.slug
-	v.confirm.Ask(verb+" "+n+"?", body, verb, act == actDelete, func() {
+	dismiss, confirm := act.buttonLabels(len(runs))
+	v.confirm.AskWithLabels(act.verb()+" "+n+"?", body, dismiss, confirm, act == actDelete, func() {
 		v.sel.Clear()
 		v.apply(acc, slug, act, runs)
 	})

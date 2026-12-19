@@ -36,7 +36,13 @@ func NewConfirmDialog() *ConfirmDialog {
 
 // Ask opens the dialog; fn runs if the user confirms.
 func (d *ConfirmDialog) Ask(title, body, confirmLabel string, danger bool, fn func()) {
+	d.AskWithLabels(title, body, "Cancel", confirmLabel, danger, fn)
+}
+
+// AskWithLabels lets the caller name both outcomes when "Cancel" is ambiguous.
+func (d *ConfirmDialog) AskWithLabels(title, body, dismissLabel, confirmLabel string, danger bool, fn func()) {
 	d.title, d.body, d.danger, d.onConfirm = title, body, danger, fn
+	d.cancel.Label(dismissLabel)
 	d.confirm.Label(confirmLabel)
 	d.warn.Label(confirmLabel)
 	d.open = true
