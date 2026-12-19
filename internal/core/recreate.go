@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -17,12 +16,13 @@ import (
 // Recreation holds what the user is asked to replace. No credentials or
 // remote URLs go into the recovery file.
 type Recreation struct {
-	Tag     gitx.TagSnapshot
-	Target  string // HEAD shown in the confirmation, shared by the tag and release.
-	Release forge.Release
-	Account forge.Account
-	Slug    string
-	Origin  string
+	Tag          gitx.TagSnapshot
+	Target       string // HEAD shown in the confirmation, shared by the tag and release.
+	Release      forge.Release
+	Account      forge.Account
+	Slug         string
+	Origin       string
+	recoveryPath string
 }
 
 func (p Recreation) newRelease() forge.NewRelease {
@@ -53,8 +53,11 @@ func (w *Workspace) PrepareRecreation(ctx context.Context, dir, origin, name str
 }
 
 func (w *Workspace) readRelease(ctx context.Context, p *Recreation) (forge.Releases, error) {
-	if !p.Tag.Remote || p.Account.ID == "" || p.Account.Kind == forge.Bitbucket {
-		return nil, nil
+	if p.Origin == "" || p.Slug == "" || p.Account.ID == "" {
+		return nil, errors.New("connect an account for origin to recreate the tag and release")
+	}
+	if p.Account.Kind == forge.Bitbucket {
+		return nil, forge.ErrNoReleases
 	}
 	c, err := w.Client(p.Account)
 	if err != nil {
@@ -65,7 +68,11 @@ func (w *Workspace) readRelease(ctx context.Context, p *Recreation) (forge.Relea
 		return nil, forge.ErrNoReleases
 	}
 	p.Release, err = forge.ReleaseForTag(ctx, rs, p.Slug, p.Tag.Name)
-	return rs, err
+	if err != nil || p.Release.ID != "" {
+		return rs, err
+	}
+	// A previous attempt may have deleted the release before publishing failed.
+	return rs, p.loadRecovery(filepath.Dir(w.StatePath()))
 }
 
 func sameRelease(a, b forge.Release) bool {
@@ -90,7 +97,7 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 	if err != nil {
 		return forge.Release{}, err
 	}
-	if tag != p.Tag || !sameRelease(p.Release, fresh.Release) {
+	if tag != p.Tag || p.recoveryPath != fresh.recoveryPath || !sameRelease(p.Release, fresh.Release) {
 		return forge.Release{}, errors.New("tag or release changed since confirmation. Reload and try again")
 	}
 	backup, err := gitx.PinTag(ctx, dir, tag)
@@ -103,6 +110,13 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 			_ = gitx.UnpinTag(context.WithoutCancel(ctx), dir, backup, tag)
 		}
 	}()
+	request := p.newRelease()
+	if p.Release.ID == "" && p.recoveryPath == "" && tag.Object != tag.Commit {
+		request.Notes, _, err = gitx.TagAnnotation(ctx, dir, backup)
+		if err != nil {
+			return forge.Release{}, err
+		}
+	}
 	object, err := gitx.ReplacementObject(ctx, dir, backup, tag, p.Target)
 	if err != nil {
 		return forge.Release{}, fmt.Errorf("preparing the new tag: %w", err)
@@ -114,12 +128,19 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 	if head != p.Target {
 		return forge.Release{}, errors.New("HEAD changed since confirmation. Recreate again to use the latest commit")
 	}
-	var file string
-	if p.Release.ID != "" {
+	file := p.recoveryPath
+	// A retry can include another fix. Keep the saved details associated
+	// with the new commit even if that release request also fails.
+	if p.Release.ID != "" || (p.Recovered() && p.Target != tag.Commit) {
 		file, err = p.backup(filepath.Dir(w.StatePath()))
 		if err != nil {
 			return forge.Release{}, fmt.Errorf("saving release details: %w", err)
 		}
+		if p.Recovered() {
+			_ = os.Remove(p.recoveryPath)
+		}
+	}
+	if tag.Remote && p.Release.ID != "" {
 		if err := rs.DeleteRelease(ctx, p.Slug, p.Release.ID); err != nil {
 			return forge.Release{}, fmt.Errorf("deleting release: %w. Copy saved at %s", err, file)
 		}
@@ -127,11 +148,10 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 	tagErr := gitx.RecreateTag(ctx, dir, p.Origin, tag, object)
 	recovery, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
-	request := p.newRelease()
 	var localErr error
 	if tagErr != nil {
 		keepRef = true
-		if file == "" {
+		if p.Release.ID == "" || !tag.Remote {
 			return forge.Release{}, fmt.Errorf("%w. Original tag saved at %s", tagErr, backup)
 		}
 		// If deletion was refused but the original tag remains, put the
@@ -142,45 +162,38 @@ func (w *Workspace) Recreate(ctx context.Context, dir string, p Recreation) (for
 		}
 		keepRef = false
 		request.Target = p.Release.Target
-	} else if tag.Remote && tag.Local {
+	} else if tag.Local {
 		// A concurrent edit to the local tag must not prevent recreating
 		// the release for the tag we have already published.
 		localErr = gitx.ReplaceLocalTag(recovery, dir, tag, object)
 	}
-	if file == "" {
-		return forge.Release{}, localErr
+	// A draft may have existed without a tag on origin. Keep it until the
+	// first push succeeds so a refused push never deletes the draft.
+	if !tag.Remote && p.Release.ID != "" {
+		if err := rs.DeleteRelease(recovery, p.Slug, p.Release.ID); err != nil {
+			return forge.Release{}, fmt.Errorf("tag published, deleting release: %w. Copy saved at %s", errors.Join(localErr, err), file)
+		}
 	}
 	created, err := rs.CreateRelease(recovery, p.Slug, request)
-	if err != nil {
-		return forge.Release{}, fmt.Errorf("recreating release: %w. Copy saved at %s", errors.Join(tagErr, localErr, err), file)
+	if err == nil && created.ID == "" {
+		// An empty 2xx response alone cannot confirm both halves succeeded.
+		created, err = forge.ReleaseForTag(recovery, rs, p.Slug, tag.Name)
 	}
-	_ = os.Remove(file)
+	if err == nil && (created.ID == "" || created.Tag != tag.Name || (p.Account.Kind != forge.GitLab && created.ID == p.Release.ID)) {
+		err = errors.New("the host did not confirm the new release")
+	}
+	if err != nil {
+		err = errors.Join(tagErr, localErr, err)
+		if file == "" {
+			return forge.Release{}, fmt.Errorf("tag published, creating release: %w", err)
+		}
+		return forge.Release{}, fmt.Errorf("recreating release: %w. Retry Recreate to reuse the details saved at %s", err, file)
+	}
+	if file != "" {
+		_ = os.Remove(file)
+	}
 	if tagErr != nil {
 		return created, fmt.Errorf("%w. Release restored", tagErr)
 	}
 	return created, localErr
-}
-
-func (p Recreation) backup(dir string) (string, error) {
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return "", err
-	}
-	f, err := os.CreateTemp(dir, "release-recovery-*.json")
-	if err != nil {
-		return "", err
-	}
-	data := struct {
-		Host, Repository string
-		Tag              gitx.TagSnapshot
-		Release          forge.NewRelease
-	}{p.Account.Host, p.Slug, p.Tag, p.newRelease()}
-	err = json.NewEncoder(f).Encode(data)
-	if err == nil {
-		err = f.Sync()
-	}
-	if err = errors.Join(err, f.Close()); err != nil {
-		_ = os.Remove(f.Name())
-		return "", err
-	}
-	return f.Name(), nil
 }

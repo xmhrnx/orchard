@@ -61,12 +61,12 @@ func (a *Action) Ask(e *env.Env, confirm *components.ConfirmDialog, r *core.Repo
 				return
 			}
 			var result forge.Release
-			e.WS.Do(id, "Recreating "+name, func(ctx context.Context, dir string) error {
+			e.WS.Do(id, "Recreating tag and release for "+name, func(ctx context.Context, dir string) error {
 				var err error
 				result, err = e.WS.Recreate(ctx, dir, plan)
 				return err
 			}, func(err error) {
-				e.Done("Recreated "+name, err)
+				e.Done("Recreated tag and release for "+name, err)
 				if a.generation.Current(generation) {
 					done(plan, result)
 				}
@@ -78,22 +78,25 @@ func (a *Action) Ask(e *env.Env, confirm *components.ConfirmDialog, r *core.Repo
 func confirmation(p core.Recreation) (string, string) {
 	tag := p.Tag
 	short := p.Target[:min(10, len(p.Target))]
-	where := "on this computer only"
+	body := fmt.Sprintf("Publish tag %s to origin at HEAD %s.", tag.Name, short)
 	if tag.Remote {
-		where = "on origin"
+		body = fmt.Sprintf("Delete and recreate tag %s on origin at HEAD %s.", tag.Name, short)
 	}
-	body := fmt.Sprintf("Delete and recreate %s %s at the latest checked-out commit (HEAD %s).", tag.Name, where, short)
-	if p.Release.ID == "" {
-		if tag.Remote {
-			if p.Account.ID == "" || p.Account.Kind == forge.Bitbucket {
-				body += " Orchard cannot check releases for this host. Only the tag will be recreated."
-			} else {
-				body += " No matching release was found."
-			}
+	switch {
+	case p.Release.ID != "":
+		body += fmt.Sprintf(" Replace release %q with the same name, notes and settings.", p.Release.Name)
+	case p.Recovered():
+		body += fmt.Sprintf(" Restore release %q with its saved notes and settings.", p.Release.Name)
+	default:
+		body += fmt.Sprintf(" Publish a new release named %q", tag.Name)
+		if tag.Object != tag.Commit {
+			body += " using the tag annotation as its notes"
 		}
-		return "Recreate tag?", body
+		body += "."
 	}
-	body += fmt.Sprintf(" The release %q will also be deleted and recreated with its original name, notes and release settings.", p.Release.Name)
+	if p.Release.Draft {
+		body += " The release will stay a draft."
+	}
 	if n := len(p.Release.Assets); n > 0 {
 		body += " " + components.Plural(n, "attached file or link", "attached files or links") + " and download counts will be lost."
 	}

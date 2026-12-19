@@ -14,7 +14,11 @@ func showRelease(onClick func()) *components.IconAction {
 	return <components.NewIconAction icon="chevron-right" hint="Show release" onClick={onClick} />
 }
 
-func releaseRowContent(bg giode.Color, r forge.Release, meta []string, show *components.IconAction) giode.Element {
+func recreateReleaseAction(onClick func()) *components.IconAction {
+	return <components.NewIconAction icon="fetch" hint="Recreate tag and release" onClick={onClick} />
+}
+
+func releaseRowContent(bg giode.Color, r forge.Release, meta []string, recreate, show *components.IconAction) giode.Element {
 	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
 		       <box style={{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
 			       <components.Glyph name="release" size={16} color={theme.Primary} />
@@ -35,6 +39,7 @@ func releaseRowContent(bg giode.Color, r forge.Release, meta []string, show *com
 			       <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>
 		       </stack>
 		       <components.Pill icon="tag" text={r.Tag} fg={theme.Accent} bg={theme.AccentSoft} />
+		       {recreate}
 		       {show}
 	       </row>
 }

@@ -31,8 +31,18 @@ func (v *View) body() giode.Element {
 }
 
 func (v *View) row(r forge.Release) giode.Element {
+	id := r.ID
+	recreate := giode.Keyed("release-recreate", id, func() *components.IconAction {
+		return recreateReleaseAction(func() {
+			for _, rel := range v.data.releases {
+				if rel.ID == id {
+					v.recreateRelease(rel)
+					return
+				}
+			}
+		})
+	})
 	show := giode.Keyed("release-open", r.ID, func() *components.IconAction {
-		id := r.ID
 		return showRelease(func() {
 			for _, rel := range v.data.releases {
 				if rel.ID == id {
@@ -62,6 +72,6 @@ func (v *View) row(r forge.Release) giode.Element {
 		if v.opened == r.ID {
 			bg = theme.Hover
 		}
-		return releaseRowContent(bg, r, meta, show)
+		return releaseRowContent(bg, r, meta, recreate, show)
 	})
 }

@@ -26,7 +26,7 @@ func (v *View) menu(t tagEntry) giode.Element {
 			})
 		}},
 		components.MenuSeparator,
-		{Icon: "fetch", Label: "Recreate", Run: func() {
+		{Icon: "fetch", Label: "Recreate tag and release", Run: func() {
 			v.recreate.Ask(v.env, v.confirm, v.repo, t.Name, "", func(core.Recreation, forge.Release) { v.load() })
 		}},
 		{Icon: "trash", Label: "Delete everywhere", Run: func() {

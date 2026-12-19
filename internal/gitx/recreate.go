@@ -103,7 +103,7 @@ func ReplaceLocalTag(ctx context.Context, dir string, t TagSnapshot, object stri
 // RecreateTag emits separate delete and create events on origin so a
 // tag-triggered build runs again. Neither push can overwrite a competing tag.
 func RecreateTag(ctx context.Context, dir, origin string, t TagSnapshot, object string) error {
-	if !t.Remote {
+	if !t.Remote && origin == "" {
 		return ReplaceLocalTag(ctx, dir, t, object)
 	}
 	if err := checkOrigin(ctx, dir, origin); err != nil {
@@ -113,6 +113,10 @@ func RecreateTag(ctx context.Context, dir, origin string, t TagSnapshot, object 
 	push := func(ctx context.Context, expected, value string) error {
 		_, err := run(ctx, dir, "push", "--no-follow-tags", "--force-with-lease="+ref+":"+expected, "origin", value+":"+ref)
 		return err
+	}
+	if !t.Remote {
+		// A local-only tag must reach origin before the release is created.
+		return push(ctx, "", object)
 	}
 	if err := push(ctx, t.Object, ""); err != nil {
 		return fmt.Errorf("deleting tag on origin: %w", err)

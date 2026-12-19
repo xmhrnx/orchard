@@ -106,10 +106,15 @@ installer** on Windows. Orchard waits for you to approve installation.
   tag, as drafts or pre-releases, with generated notes on GitHub), publish drafts, and **delete
   many releases at once**, optionally removing their tags from origin and this computer too.
   The release form offers up to two tag suggestions when the history supports both.
-- To retry a failed build, choose **Recreate** from a tag’s menu or the release details.
+- To retry a failed build, choose **Recreate tag and release** from a tag’s menu or
+  the circular arrow on a release row. You can also choose **Recreate** in release details.
   Commit your fix first. Orchard recreates the tag and matching release at the checked-out
   commit (`HEAD`) shown in the confirmation, including commits you haven't pushed yet.
   It keeps the version, title, notes, draft or prerelease settings and tag annotation.
+  If a previous attempt failed after deleting the release, retry from Tags to reuse the
+  saved release details. If there is no release or saved copy, Orchard publishes a new
+  release using the tag name and any tag annotation as notes. This requires a connected
+  account with release access. A local-only tag will be published to origin.
   Moving a signed tag requires a new signature using your Git signing configuration.
   **Attached files, asset links and download counts are lost.** If publishing fails,
   Orchard reports the path to a private recovery file containing the release details.

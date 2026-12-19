@@ -41,9 +41,14 @@ func releaseRepo(t *testing.T) (string, string) {
 }
 
 func TestRecreateRelease(t *testing.T) {
-	for _, scenario := range []string{"github", "gitlab", "edited", "head-moved", "delete-refused", "create-refused"} {
+	for _, scenario := range []string{"github", "gitlab", "missing", "local-only", "unconfirmed", "edited", "head-moved", "delete-refused", "create-refused"} {
 		t.Run(scenario, func(t *testing.T) {
 			origin, dir := releaseRepo(t)
+			if scenario == "local-only" {
+				if out, err := exec.Command("git", "-C", origin, "tag", "-d", "v1.2.3").CombinedOutput(); err != nil {
+					t.Fatalf("preparing local tag: %s %v", out, err)
+				}
+			}
 			kind := forge.GitHub
 			if scenario == "gitlab" {
 				kind = forge.GitLab
@@ -59,6 +64,8 @@ func TestRecreateRelease(t *testing.T) {
 			t.Cleanup(func() { http.DefaultTransport = old })
 			notes := "## Notes\n\nBuild 1\n"
 			name := "App 1.2.3"
+			missing := scenario == "missing" || scenario == "local-only" || scenario == "unconfirmed"
+			refuse := scenario == "create-refused"
 			var events []string
 			var posted map[string]any
 			fixture := map[string]any{"id": 42, "name": name, "tag_name": "v1.2.3", "body": notes, "description": notes, "prerelease": true, "draft": true, "target_commitish": "release", "upcoming_release": true, "released_at": "2030-12-31T00:00:00Z", "commit": map[string]string{"id": "original"}}
@@ -70,7 +77,9 @@ func TestRecreateRelease(t *testing.T) {
 				}
 				switch r.Method {
 				case "GET":
-					if kind == forge.GitLab {
+					if missing {
+						body = []byte("[]")
+					} else if kind == forge.GitLab {
 						body, _ = json.Marshal(fixture)
 					} else {
 						body, _ = json.Marshal([]any{fixture})
@@ -84,6 +93,7 @@ func TestRecreateRelease(t *testing.T) {
 					if !strings.HasSuffix(r.URL.Path, "/releases/"+id) {
 						t.Error("wrong ID deleted")
 					}
+					missing = true
 					if scenario == "delete-refused" {
 						status = 403
 					}
@@ -92,9 +102,18 @@ func TestRecreateRelease(t *testing.T) {
 					if err := json.NewDecoder(r.Body).Decode(&posted); err != nil {
 						t.Fatal(err)
 					}
-					if scenario == "create-refused" {
+					if refuse {
 						status = 403
+						break
 					}
+					if scenario == "unconfirmed" {
+						status = 204
+						break
+					}
+					if missing {
+						fixture["name"], fixture["body"] = posted["name"], posted["body"]
+					}
+					missing = false
 					fixture["id"] = 84
 					body, _ = json.Marshal(fixture)
 				default:
@@ -141,6 +160,18 @@ func TestRecreateRelease(t *testing.T) {
 					t.Fatal("recreation continued after the confirmation became stale")
 				}
 				return
+			case "missing", "local-only", "unconfirmed":
+				if strings.Join(events, ",") != "create" || posted["tag_name"] != "v1.2.3" || posted["target_commitish"] != target || posted["name"] != "v1.2.3" || posted["body"] != "Original message\n" || posted["draft"] != false {
+					t.Fatalf("missing release not published: %v %+v", events, posted)
+				}
+				if scenario == "unconfirmed" {
+					if err == nil {
+						t.Fatal("reported success with only a tag")
+					}
+				} else if err != nil || result.ID != "84" {
+					t.Fatalf("release creation failed: %+v %v", result, err)
+				}
+				return
 			case "delete-refused":
 				if err == nil || strings.Join(events, ",") != "delete" {
 					t.Fatal("recreated after failed deletion")
@@ -154,6 +185,29 @@ func TestRecreateRelease(t *testing.T) {
 				var saved struct{ Release forge.NewRelease }
 				if err != nil || json.Unmarshal(data, &saved) != nil || saved.Release.Target != target || saved.Release.Name != name || saved.Release.Notes != notes || saved.Release.Tag != "v1.2.3" {
 					t.Fatal("lost original notes")
+				}
+				if out, err := exec.Command("git", "-C", dir, "commit", "--allow-empty", "-qm", "fix again").CombinedOutput(); err != nil {
+					t.Fatalf("moving HEAD: %s %v", out, err)
+				}
+				retry, err := w.PrepareRecreation(ctx, dir, origin, p.Tag.Name, acc, p.Slug)
+				if err != nil || !retry.Recovered() || retry.Release.ID != "" || retry.Release.Notes != notes || retry.Release.Name != name {
+					t.Fatalf("could not restore previous release: %+v %v", retry, err)
+				}
+				if _, err := w.Recreate(ctx, dir, retry); err == nil {
+					t.Fatal("expected second failure")
+				}
+				refuse = false
+				retry, err = w.PrepareRecreation(ctx, dir, origin, p.Tag.Name, acc, p.Slug)
+				if err != nil || !retry.Recovered() || retry.Target == target {
+					t.Fatalf("lost release details after another fix: %+v %v", retry, err)
+				}
+				posted = nil
+				result, err = w.Recreate(ctx, dir, retry)
+				if err != nil || result.ID != "84" || strings.Join(events, ",") != "delete,create,create,create" || posted["target_commitish"] != retry.Target || posted["name"] != name || posted["body"] != notes || posted["draft"] != true || posted["prerelease"] != true {
+					t.Fatalf("retry failed: %+v %v %v", posted, err, events)
+				}
+				if remaining, _ := filepath.Glob(filepath.Join(config, "release-recovery-*")); len(remaining) != 0 {
+					t.Fatal("recovery copy still present after successful retry")
 				}
 				return
 			}
@@ -171,5 +225,42 @@ func TestRecreateRelease(t *testing.T) {
 				t.Fatal("lost GitHub settings")
 			}
 		})
+	}
+}
+
+func TestRecreateRequiresReleaseAccess(t *testing.T) {
+	ctx := t.Context()
+	origin, dir := releaseRepo(t)
+	w, err := New(nil, store.OpenAt(filepath.Join(t.TempDir(), "state.json")), memVault{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	snap, err := gitx.SnapshotTag(ctx, dir, origin, "v1.2.3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = old })
+	http.DefaultTransport = cliTransport(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodGet {
+			t.Errorf("unexpected write during failed lookup: %s", r.Method)
+		}
+		return nil, fmt.Errorf("release service unavailable")
+	})
+	for _, account := range []forge.Account{{}, {ID: "unsupported", Kind: forge.Bitbucket}, {ID: "missing", Kind: forge.GitHub}} {
+		if _, err := w.PrepareRecreation(ctx, dir, origin, snap.Name, account, "me/app"); err == nil {
+			t.Fatal("offered a tag-only recreation")
+		}
+		head, err := gitx.HeadCommit(ctx, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Recreate(ctx, dir, Recreation{Target: head, Tag: snap, Origin: origin, Account: account, Slug: "me/app"}); err == nil {
+			t.Fatal("allowed tag-only recreation")
+		}
+	}
+	if after, err := gitx.SnapshotTag(ctx, dir, origin, snap.Name); err != nil || after != snap {
+		t.Fatalf("mutated tag without release access: %+v %v", after, err)
 	}
 }

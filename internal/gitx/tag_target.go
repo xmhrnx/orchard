@@ -29,20 +29,28 @@ func ReplacementObject(ctx context.Context, dir, backup string, t TagSnapshot, t
 		return target, nil
 	}
 
-	contents, err := run(ctx, dir, "for-each-ref", "--format=%(contents:signature)%00%(contents)", backup)
+	message, signed, err := TagAnnotation(ctx, dir, backup)
 	if err != nil {
 		return "", err
 	}
-	signature, message, ok := strings.Cut(strings.TrimSuffix(contents, "\n"), "\x00")
-	if !ok || !strings.HasSuffix(message, signature) {
-		return "", errors.New("cannot read the original tag annotation")
-	}
 	flag := "-a"
-	if signature != "" {
+	if signed {
 		flag = "-s"
-		message = strings.TrimSuffix(message, signature)
 	}
 	return buildAnnotatedTag(ctx, dir, t.Name, target, flag, message)
+}
+
+// TagAnnotation reads the original message without the tag's signature.
+func TagAnnotation(ctx context.Context, dir, backup string) (string, bool, error) {
+	contents, err := run(ctx, dir, "for-each-ref", "--format=%(contents:signature)%00%(contents)", backup)
+	if err != nil {
+		return "", false, err
+	}
+	signature, message, ok := strings.Cut(strings.TrimSuffix(contents, "\n"), "\x00")
+	if !ok || !strings.HasSuffix(message, signature) {
+		return "", false, errors.New("cannot read the original tag annotation")
+	}
+	return strings.TrimSuffix(message, signature), signature != "", nil
 }
 
 // Git signs the tag name as well as the commit. Use a private refs directory
