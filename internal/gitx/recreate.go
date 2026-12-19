@@ -9,7 +9,7 @@ import (
 )
 
 // TagSnapshot identifies the exact tag object, including its original
-// annotation and signature. A later build must use the same commit.
+// annotation and signature, for preflight checks and recovery.
 type TagSnapshot struct {
 	Name, Object, Commit string
 	Local, Remote        bool
@@ -91,39 +91,38 @@ func UnpinTag(ctx context.Context, dir, backup string, t TagSnapshot) error {
 	return err
 }
 
-// RecreateTag emits a real delete then create, not a no-op push of an
-// unchanged ref. Both writes use compare-and-swap, including the expected
-// absence on recreation. An identical local copy need not be disturbed.
-func RecreateTag(ctx context.Context, dir, origin string, t TagSnapshot) error {
+// ReplaceLocalTag advances only the local copy the user confirmed.
+func ReplaceLocalTag(ctx context.Context, dir string, t TagSnapshot, object string) error {
+	_, err := run(ctx, dir, "update-ref", "--no-deref", "refs/tags/"+t.Name, object, t.Object)
+	if err != nil {
+		return fmt.Errorf("updating local tag: %w", err)
+	}
+	return nil
+}
+
+// RecreateTag emits separate delete and create events on origin so a
+// tag-triggered build runs again. Neither push can overwrite a competing tag.
+func RecreateTag(ctx context.Context, dir, origin string, t TagSnapshot, object string) error {
+	if !t.Remote {
+		return ReplaceLocalTag(ctx, dir, t, object)
+	}
+	if err := checkOrigin(ctx, dir, origin); err != nil {
+		return err
+	}
 	ref := "refs/tags/" + t.Name
-	var restore func(context.Context) error
-	if t.Remote {
-		if err := checkOrigin(ctx, dir, origin); err != nil {
-			return err
-		}
-		push := func(ctx context.Context, expected, value string) error {
-			_, err := run(ctx, dir, "push", "--no-follow-tags", "--force-with-lease="+ref+":"+expected, "origin", value+":"+ref)
-			return err
-		}
-		if err := push(ctx, t.Object, ""); err != nil {
-			return fmt.Errorf("deleting tag on origin: %w", err)
-		}
-		restore = func(ctx context.Context) error { return push(ctx, "", t.Object) }
-	} else {
-		if _, err := run(ctx, dir, "update-ref", "--no-deref", "-d", ref, t.Object); err != nil {
-			return err
-		}
-		restore = func(ctx context.Context) error {
-			_, err := run(ctx, dir, "update-ref", "--no-deref", ref, t.Object, "")
-			return err
-		}
+	push := func(ctx context.Context, expected, value string) error {
+		_, err := run(ctx, dir, "push", "--no-follow-tags", "--force-with-lease="+ref+":"+expected, "origin", value+":"+ref)
+		return err
+	}
+	if err := push(ctx, t.Object, ""); err != nil {
+		return fmt.Errorf("deleting tag on origin: %w", err)
 	}
 	// Once deletion succeeds finish the pair even if the original task expires.
 	recovery, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
-	if err := restore(recovery); err != nil {
-		if retry := restore(recovery); retry != nil {
-			return fmt.Errorf("restoring %s: %w", t.Name, retry)
+	if err := push(recovery, "", object); err != nil {
+		if retry := push(recovery, "", object); retry != nil {
+			return fmt.Errorf("publishing %s: %w", t.Name, retry)
 		}
 	}
 	return nil

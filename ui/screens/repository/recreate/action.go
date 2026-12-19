@@ -77,12 +77,12 @@ func (a *Action) Ask(e *env.Env, confirm *components.ConfirmDialog, r *core.Repo
 
 func confirmation(p core.Recreation) (string, string) {
 	tag := p.Tag
-	short := tag.Commit[:min(10, len(tag.Commit))]
+	short := p.Target[:min(10, len(p.Target))]
 	where := "on this computer only"
 	if tag.Remote {
 		where = "on origin"
 	}
-	body := fmt.Sprintf("Delete and recreate %s %s at the same commit (%s).", tag.Name, where, short)
+	body := fmt.Sprintf("Delete and recreate %s %s at the latest checked-out commit (HEAD %s).", tag.Name, where, short)
 	if p.Release.ID == "" {
 		if tag.Remote {
 			if p.Account.ID == "" || p.Account.Kind == forge.Bitbucket {

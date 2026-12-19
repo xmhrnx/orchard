@@ -41,7 +41,7 @@ func releaseRepo(t *testing.T) (string, string) {
 }
 
 func TestRecreateRelease(t *testing.T) {
-	for _, scenario := range []string{"github", "gitlab", "edited", "delete-refused", "create-refused"} {
+	for _, scenario := range []string{"github", "gitlab", "edited", "head-moved", "delete-refused", "create-refused"} {
 		t.Run(scenario, func(t *testing.T) {
 			origin, dir := releaseRepo(t)
 			kind := forge.GitHub
@@ -107,19 +107,38 @@ func TestRecreateRelease(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			target, err := gitx.HeadCommit(ctx, dir)
+			if err != nil || p.Target != target || p.Tag.Commit == target {
+				t.Fatalf("incorrect target: %s, want %s: %v", p.Target, target, err)
+			}
+			if scenario == "head-moved" {
+				if out, err := exec.Command("git", "-C", dir, "commit", "--allow-empty", "-qm", "another fix").CombinedOutput(); err != nil {
+					t.Fatalf("moving HEAD: %s %v", out, err)
+				}
+			}
 			if scenario == "edited" {
 				fixture["body"] = "Edited after confirmation"
 			}
 			result, err := w.Recreate(ctx, dir, p)
 			after, checkErr := gitx.SnapshotTag(ctx, dir, origin, p.Tag.Name)
-			if checkErr != nil || after != p.Tag {
-				t.Fatalf("tag changed: %v %v", after, checkErr)
+			if checkErr != nil {
+				t.Fatal(checkErr)
+			}
+			switch scenario {
+			case "edited", "head-moved", "delete-refused":
+				if after != p.Tag {
+					t.Fatalf("tag changed: %+v", after)
+				}
+			default:
+				if after.Commit != target || !after.Local || !after.Remote || after.Object == after.Commit || after.Object == p.Tag.Object {
+					t.Fatalf("expected an annotated tag on %s, got %+v: %v", target, after, err)
+				}
 			}
 			copies, _ := filepath.Glob(filepath.Join(config, "release-recovery-*"))
 			switch scenario {
-			case "edited":
+			case "edited", "head-moved":
 				if err == nil || len(events) != 0 || len(copies) != 0 {
-					t.Fatal("changed release was overwritten")
+					t.Fatal("recreation continued after the confirmation became stale")
 				}
 				return
 			case "delete-refused":
@@ -133,7 +152,7 @@ func TestRecreateRelease(t *testing.T) {
 				}
 				data, err := os.ReadFile(copies[0])
 				var saved struct{ Release forge.NewRelease }
-				if err != nil || json.Unmarshal(data, &saved) != nil || saved.Release.Name != name || saved.Release.Notes != notes || saved.Release.Tag != "v1.2.3" {
+				if err != nil || json.Unmarshal(data, &saved) != nil || saved.Release.Target != target || saved.Release.Name != name || saved.Release.Notes != notes || saved.Release.Tag != "v1.2.3" {
 					t.Fatal("lost original notes")
 				}
 				return
@@ -145,10 +164,10 @@ func TestRecreateRelease(t *testing.T) {
 				t.Fatal("release identity changed")
 			}
 			if kind == forge.GitLab {
-				if posted["description"] != notes || posted["released_at"] != fixture["released_at"] || posted["ref"] != "original" {
+				if posted["description"] != notes || posted["released_at"] != fixture["released_at"] || posted["ref"] != target {
 					t.Fatal("lost GitLab settings")
 				}
-			} else if posted["body"] != notes || posted["target_commitish"] != "release" || posted["draft"] != true || posted["prerelease"] != true || posted["generate_release_notes"] != false {
+			} else if posted["body"] != notes || posted["target_commitish"] != target || posted["draft"] != true || posted["prerelease"] != true || posted["generate_release_notes"] != false {
 				t.Fatal("lost GitHub settings")
 			}
 		})
