@@ -1,3 +1,4 @@
+<!-- Adapted for Cloudflare hosting with local fonts. See site-notices.txt. -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,9 +10,9 @@
 <meta name="theme-color" content="#0D0C0B" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F5F3EF" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="img/icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+
+
 <style>
   /* Night orchard: warm charcoal and honey, the app's dark palette. */
   :root {
@@ -299,7 +300,27 @@
     .keys div { flex-direction: column; align-items: flex-start; gap: 6px; }
   }
 </style>
-</head>
+<style>@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-ext-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-ext-500-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-ext-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-ext-700-normal.woff2) format('woff2')}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-ext-800-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-400-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-600-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-700-normal.woff2) format('woff2')}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-800-normal.woff2) format('woff2')}
+</style></head>
 <body>
 
 <header class="top">
@@ -508,7 +529,7 @@ giode build linux windows</pre>
           <p>Removing an account in Orchard deletes its token from the credential store. Deleting the <code>Orchard</code> folder in your configuration folder removes everything else. Your repositories themselves are never uploaded anywhere by Orchard.</p>
         </div>
       </div>
-      <p class="policy-meta">This website is hosted on GitHub Pages and loads its fonts from Google Fonts; it sets no cookies and has no analytics. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 17 December 2026.</p>
+      <p class="policy-meta">The hosting provider processes request data including IP addresses. Fonts are served locally. Questions: <a href="https://github.com/xmhrnx/orchard/issues">open an issue</a>. Last updated 17 December 2026.</p>
     </div>
   </section>
 </main>
