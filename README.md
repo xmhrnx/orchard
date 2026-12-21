@@ -207,7 +207,7 @@ giode test -race -tags=integration -vet=all ./...
 ```
 main.go              wiring only: window config, workspace, root view
 giode.toml           app metadata for the Giode CLI
-site/                the one-page website (published by .github/workflows/site.yml)
+site/                the one-page website at orchard.giode.dev
 assets/              app icon (brand/icon.svg is the source), UI glyphs, fonts
 internal/
   gitx/              the git engine: runs the git CLI (status, log, sync, branches, tags,
