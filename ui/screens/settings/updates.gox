@@ -9,25 +9,17 @@ import (
 
 func (u *Updates) bindControls() {
 	u.check = <components.Button label="Check for updates" icon="fetch" kind={components.Secondary} onClick={u.Check} />
-	u.update = <components.Button label="Update now" icon="download" kind={components.Primary} onClick={u.handleUpdate} />
-	u.open = <components.Button label="View release" icon="external" kind={components.Secondary} onClick={u.openRelease} />
 	u.auto = <giode.Input.Switch label="" onChange={u.toggle} />
 }
 
-func (u *Updates) view(status string, showUpdate bool, showLink bool) giode.Element {
+func (u *Updates) view() giode.Element {
 	return <components.Section title="Orchard updates" trailing={u.check}>
 		       <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <stack style={{FlexGrow: 1, Gap: 3}}>
 				       <text style={theme.Strong}>{u.installed}</text>
-				       <text style={theme.Caption}>{status}</text>
+				       <text style={theme.Caption}>{u.status}</text>
 			       </stack>
-			       <visible if={showUpdate}>
-				       {u.update}
-			       </visible>
-			       <visible if={showLink}>
-				       {u.open}
-			       </visible>
 		       </row>
-		       <SettingRow title="Automatic updates" about="Check at launch and every six hours. Direct copies install verified updates automatically." control={u.auto} />
+		       <SettingRow title="Automatic updates" about="Check at launch and every six hours. Direct installs update automatically. Store installs only check for new releases." control={u.auto} />
 	       </components.Section>
 }

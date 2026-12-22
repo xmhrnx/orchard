@@ -78,7 +78,6 @@ func main() {
 				root.Env().Done("Added dropped repositories", err)
 			})
 		},
-		OnCloseRequest: func() bool { return root.CanClose() },
 		OnShutdown: func() {
 			runner.StopAll()
 			ws.Close()

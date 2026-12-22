@@ -6,7 +6,7 @@ require (
 	gioui.org v0.10.2
 	github.com/BurntSushi/toml v1.6.0
 	github.com/creack/pty v1.1.24
-	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222191039-7c8752d5f83e
 	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
 	golang.org/x/mod v0.41.0
 	golang.org/x/sys v0.49.0

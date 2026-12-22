@@ -67,8 +67,6 @@ func (r *Root) Start() {
 	r.settings.Updates.Start()
 }
 
-func (r *Root) CanClose() bool { return r.settings.Updates.CanClose() }
-
 func (r *Root) Stop() {
 	r.coffer.Stop()
 	r.settings.Updates.Stop()
