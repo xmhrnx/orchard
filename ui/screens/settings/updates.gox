@@ -28,6 +28,6 @@ func (u *Updates) view(status string, showUpdate bool, showLink bool) giode.Elem
 				       {u.open}
 			       </visible>
 		       </row>
-		       <SettingRow title="Automatically check for updates" about="Check at launch and every 24 hours. You choose when to download and install." control={u.auto} />
+		       <SettingRow title="Automatic updates" about="Check at launch and every six hours. Direct copies install verified updates automatically." control={u.auto} />
 	       </components.Section>
 }

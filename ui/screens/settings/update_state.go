@@ -4,6 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/notification"
 	"github.com/xmhrnx/giode/v2/ui/components/toggle"
+	"orchard/internal/selfupdate"
 
 	"orchard/internal/store"
 	"orchard/internal/updates"
@@ -44,7 +45,7 @@ func newUpdates(e *env.Env, current string) *Updates {
 	return u
 }
 
-func (u *Updates) Start() { u.checker.SetAutomatic(u.auto.Checked()) }
+func (u *Updates) Start() { selfupdate.SetEnabled(u.auto.Checked()) }
 
 func (u *Updates) Check() {
 	if !u.inProgress() {
@@ -55,7 +56,9 @@ func (u *Updates) Check() {
 func (u *Updates) toggle(enabled bool) {
 	err := u.env.WS.UpdateSettings(func(s *store.Settings) { s.CheckForUpdates = enabled })
 	u.env.Fail("Saving settings", err)
-	u.checker.SetAutomatic(enabled)
+	if err == nil {
+		selfupdate.SetEnabled(enabled)
+	}
 }
 
 func (u *Updates) openRelease() {

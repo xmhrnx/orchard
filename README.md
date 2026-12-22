@@ -13,15 +13,12 @@ Website: [xmhrnx.github.io/orchard](https://xmhrnx.github.io/orchard/)
 
 ## Keeping Orchard up to date
 
-Orchard checks GitHub for stable releases at launch and every 24 hours while open.
-Turn off **Automatically check for updates** in **Settings → Orchard updates** to
-disable background checks. You can still use **Check for updates** there or in the
+Orchard checks GitHub at launch and every six hours. Direct installations
+download and verify the matching package and install it for the next launch.
+Store copies check for releases and leave installation to the store.
+Turn off **Automatic updates** in **Settings → Orchard updates** to disable
+background checks. Manual checks remain available in Settings and the
 command palette.
-
-Choose **Update now** in the notification or Settings to download the package for
-your computer. Orchard checks the size and SHA-256 digest published by GitHub.
-Save your work, then choose **Install & restart** on macOS or Linux, or **Run
-installer** on Windows. Orchard waits for you to approve installation.
 
 - macOS checks the app bundle, signature and signing team before replacing the
   installed copy. Run Orchard from a writable Applications folder.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"orchard/internal/selfupdate"
 	"time"
 
 	"github.com/xmhrnx/giode/v2"
@@ -141,6 +142,7 @@ func (u *Updates) CanClose() bool {
 
 // Giode releases its single-instance lock before calling OnShutdown.
 func (u *Updates) Stop() {
+	selfupdate.SetEnabled(false)
 	u.checker.Stop()
 	if t := u.transfer; t != nil {
 		u.transfer = nil
