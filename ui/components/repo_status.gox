@@ -14,7 +14,7 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       <visible if={r.Busy != ""}>
 			       <row style={{Gap: 6, Align: giode.AlignCenter}}>
-				       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+				       <Glyph name="fetch" size={14} color={theme.Primary} />
 				       <text style={{FontSize: 12, Color: theme.Primary}}>{r.Busy + "…"}</text>
 			       </row>
 		       </visible>

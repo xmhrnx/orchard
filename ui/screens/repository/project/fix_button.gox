@@ -3,11 +3,12 @@ package project
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
-func fixButtonSpinner() giode.Element {
-	return <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+func setupInProgress() giode.Element {
+	return <components.Glyph name="download" size={14} color={theme.Primary} />
 }
 
 func fixButtonBox() giode.Element {

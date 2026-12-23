@@ -24,13 +24,13 @@ func RefBadge(ref gitx.Ref) giode.Element {
 	return branchBadge(ref)
 }
 
-// RunBadge is a CI run's state as a tinted round glyph; a running run
-// spins.
+// RunBadge reflects the last service response. A remote job may run for
+// hours, so its badge must not request continuous frames.
 func RunBadge(s forge.RunState) giode.Element {
 	icon, fg := "circle", theme.Muted
 	switch s {
 	case forge.RunRunning:
-		return runBadgeBox()
+		icon, fg = "play", theme.Info
 	case forge.RunQueued:
 		icon, fg = "history", theme.Muted
 	case forge.RunWaiting:

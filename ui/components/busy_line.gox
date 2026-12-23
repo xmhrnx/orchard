@@ -1,11 +1,16 @@
 package components
 
-import "github.com/xmhrnx/giode/v2"
+import (
+	"github.com/xmhrnx/giode/v2"
 
-func busyLineBox() giode.Element {
-	return <box style={{Width: -1, Height: 2}} />
-}
+	"orchard/ui/theme"
+)
 
-func busyLineView(draw func(p *giode.Painter)) giode.Element {
-	return <giode.Canvas style={{Width: -1, Height: 2}} draw={draw} />
+// BusyLine highlights background work without driving the window's frame loop.
+func BusyLine(active bool) giode.Element {
+	color := giode.Color("transparent")
+	if active {
+		color = theme.Primary
+	}
+	return <box style={{Width: -1, Height: 2, Background: color}} />
 }

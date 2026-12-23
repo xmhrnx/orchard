@@ -70,8 +70,5 @@ func (h *RepoHeader) Layout(gtx giode.Context) giode.Dimensions {
 	for _, b := range []*giode.ButtonElement{h.fetch, h.pull, h.push} {
 		b.Disabled(busy)
 	}
-	h.pull.Loading(r.Busy == core.OpPull.Label())
-	h.fetch.Loading(r.Busy == core.OpFetch.Label())
-	h.push.Loading(r.Busy == core.OpPush.Label())
 	return h.view(r).Layout(gtx)
 }

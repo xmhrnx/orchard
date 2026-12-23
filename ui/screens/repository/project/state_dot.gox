@@ -7,8 +7,8 @@ import (
 	"orchard/ui/theme"
 )
 
-func stateDotSpinner() giode.Element {
-	return <giode.Spinner style={{Width: 11, Height: 11, Color: theme.Info}} />
+func runningIcon() giode.Element {
+	return <components.Glyph name="play" size={12} color={theme.Info} />
 }
 
 func successIcon() giode.Element {

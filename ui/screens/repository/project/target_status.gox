@@ -3,12 +3,13 @@ package project
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
 func checkingTargets() giode.Element {
 	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+		       <components.Glyph name="history" size={12} color={theme.Primary} />
 		       <text style={theme.Caption}>Asking giode doctor what this computer can build…</text>
 	       </row>
 }
@@ -19,7 +20,7 @@ func doctorError(msg string) giode.Element {
 
 func (p *BuildTargetsPanel) statusRow() giode.Element {
 	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+		       <components.Glyph name="history" size={12} color={theme.Primary} />
 		       <text style={theme.Caption}>{"Setting up " + p.settingUp() + "; progress is in the console below."}</text>
 	       </row>
 }

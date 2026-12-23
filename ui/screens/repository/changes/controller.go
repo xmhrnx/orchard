@@ -68,7 +68,7 @@ func (v *View) Layout(gtx giode.Context) giode.Dimensions {
 		v.resync()
 	}
 	busy := v.repo().Busy != ""
-	v.commit.Loading(v.repo().Busy == "Committing").Disabled(busy)
+	v.commit.Disabled(busy)
 	v.commitPush.Disabled(busy)
 	return v.view().Layout(gtx)
 }

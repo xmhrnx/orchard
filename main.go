@@ -6,6 +6,8 @@ import (
 	"image"
 	"log"
 	"runtime/debug"
+	"runtime/metrics"
+	"sync/atomic"
 	"time"
 
 	"github.com/xmhrnx/giode/v2"
@@ -89,9 +91,21 @@ func main() {
 	// timer leaves a quiet window asleep and keeps GC off the UI goroutine.
 	const idle = 4 * time.Second
 	var trim *time.Timer
+	var lastTrim atomic.Uint64
+	trimIdle := func() {
+		// The watcher also wakes the window every few seconds. Don't force
+		// a full GC after each check when little has been allocated.
+		const minAllocated = 8 << 20
+		samples := []metrics.Sample{{Name: "/gc/heap/allocs:bytes"}}
+		metrics.Read(samples)
+		allocated, last := samples[0].Value.Uint64(), lastTrim.Load()
+		if (last == 0 || allocated >= last+minAllocated) && lastTrim.CompareAndSwap(last, allocated) {
+			debug.FreeOSMemory()
+		}
+	}
 	view := func() giode.Element {
 		if trim == nil {
-			trim = time.AfterFunc(idle, debug.FreeOSMemory)
+			trim = time.AfterFunc(idle, trimIdle)
 		} else {
 			trim.Reset(idle)
 		}

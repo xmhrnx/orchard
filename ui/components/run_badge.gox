@@ -6,12 +6,6 @@ import (
 	"orchard/ui/theme"
 )
 
-func runBadgeBox() giode.Element {
-	return <box style={{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: theme.InfoSoft}}>
-		       <giode.Spinner style={{Width: 16, Height: 16, Color: theme.Info}} />
-	       </box>
-}
-
 func runBadgeView(fg giode.Color, icon string) giode.Element {
 	return <box style={{Padding: giode.UniformInset(6), BorderRadius: theme.RadiusPill, Background: giode.Mix(string(fg), "theme.surface", 0.14)}}>
 		       <Glyph name={icon} size={16} color={fg} />

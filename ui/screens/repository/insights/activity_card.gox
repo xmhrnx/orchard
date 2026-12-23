@@ -14,7 +14,7 @@ func activityCardBars() *giode.ChartElement {
 
 func activityCardBody() giode.Element {
 	return <row style={{Width: -1, Height: 150, Gap: 8, Justify: giode.JustifyCenter, Align: giode.AlignCenter}}>
-		       <giode.Spinner style={{Width: 14, Height: 14, Color: theme.Primary}} />
+		       <components.Glyph name="history" size={14} color={theme.Primary} />
 		       <text style={theme.Caption}>GitHub is still counting; this fills in shortly.</text>
 	       </row>
 }

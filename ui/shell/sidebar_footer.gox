@@ -5,6 +5,7 @@ import (
 
 	"github.com/xmhrnx/giode/v2"
 
+	"orchard/ui/components"
 	"orchard/ui/theme"
 )
 
@@ -17,7 +18,7 @@ func idleStatus() giode.Element {
 
 func busyStatus(busy int) giode.Element {
 	return <row style={{Gap: 8, Align: giode.AlignCenter}}>
-		       <giode.Spinner style={{Width: 12, Height: 12, Color: theme.Primary}} />
+		       <components.Glyph name="fetch" size={12} color={theme.Primary} />
 		       <text style={{FontSize: 12, Color: theme.Primary}}>{fmt.Sprintf("Working on %d…", busy)}</text>
 	       </row>
 }

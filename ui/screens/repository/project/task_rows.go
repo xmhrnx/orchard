@@ -34,7 +34,7 @@ func consoleLine(l tasks.Line) giode.Element {
 func stateDot(s tasks.State) giode.Element {
 	switch s {
 	case tasks.Running:
-		return stateDotSpinner()
+		return runningIcon()
 	case tasks.Succeeded:
 		return successIcon()
 	case tasks.Failed:

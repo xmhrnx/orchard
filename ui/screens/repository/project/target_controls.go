@@ -74,7 +74,7 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 	}
 	if len(p.missing) > 0 {
 		busy := p.settingUp() != ""
-		p.fixAll.Label("Set up " + strings.Join(p.missing, ", ")).Loading(busy).Disabled(busy)
+		p.fixAll.Label("Set up " + strings.Join(p.missing, ", ")).Disabled(busy)
 	}
 	for _, t := range p.Targets() {
 		if p.env.CanSignWithCoffer() && signing.Supported(t) {
@@ -85,12 +85,12 @@ func (p *BuildTargetsPanel) Layout(gtx giode.Context) giode.Dimensions {
 	return p.view(status, rows, canSign).Layout(gtx)
 }
 
-// fixButton is a target's Set up link, or a spinner while its setup
+// fixButton is a target's Set up link, or a download icon while its setup
 // runs.
 func (p *BuildTargetsPanel) fixButton(t project.Target, fix giode.Element) giode.Element {
 	if running := p.settingUp(); running != "" {
 		if strings.Contains(" "+running+" ", " "+t.Setup+" ") || strings.Contains(" "+running+" ", " all ") {
-			return fixButtonSpinner()
+			return setupInProgress()
 		}
 		return fixButtonBox()
 	}

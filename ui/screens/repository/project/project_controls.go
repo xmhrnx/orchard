@@ -92,13 +92,15 @@ func (b *ProjectBar) Layout(gtx giode.Context) giode.Dimensions {
 		return noProject().Layout(gtx)
 	}
 	busy := b.running(taskBuild)
-	b.build.Loading(busy)
+	b.build.Disabled(busy)
 	b.signedBuild.Disabled(busy)
 	badge := p.Kind.Title()
 	if p.Kind == project.Node {
 		badge = p.Manager
 	}
-	if p.Kind == project.Giode {
+	if busy {
+		b.build.Label("Building…")
+	} else {
 		b.build.Label("Build")
 	}
 	return b.view(badge, p).Layout(gtx)
