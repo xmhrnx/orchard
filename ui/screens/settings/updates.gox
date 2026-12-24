@@ -8,18 +8,18 @@ import (
 )
 
 func (u *Updates) bindControls() {
-	u.check = <components.Button label="Check for updates" icon="fetch" kind={components.Secondary} onClick={u.Check} />
+	u.step = <components.Button label="Check for updates" icon="fetch" kind={components.Secondary} onClick={u.runStep} />
 	u.auto = <giode.Input.Switch label="" onChange={u.toggle} />
 }
 
-func (u *Updates) view() giode.Element {
-	return <components.Section title="Orchard updates" trailing={u.check}>
+func (u *Updates) view(status string) giode.Element {
+	return <components.Section title="Orchard updates" trailing={u.step}>
 		       <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 			       <stack style={{FlexGrow: 1, Gap: 3}}>
 				       <text style={theme.Strong}>{u.installed}</text>
-				       <text style={theme.Caption}>{u.status}</text>
+				       <text style={theme.Caption}>{status}</text>
 			       </stack>
 		       </row>
-		       <SettingRow title="Automatic updates" about="Check at launch and every six hours. Direct installs update automatically. Store installs only check for new releases." control={u.auto} />
+		       <SettingRow title="Automatic updates" about="Check at launch and every six hours. Direct installs ask before downloading and installing. Store installs only check for new releases." control={u.auto} />
 	       </components.Section>
 }

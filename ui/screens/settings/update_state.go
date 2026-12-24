@@ -2,34 +2,35 @@ package settings
 
 import (
 	"context"
+
+	"github.com/xmhrnx/giode/autoupdate"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/toggle"
-	"orchard/internal/selfupdate"
 
+	"orchard/internal/selfupdate"
 	"orchard/internal/store"
 	"orchard/ui/env"
 )
 
 // Updates lives for the lifetime of the app, even when Settings is closed.
 type Updates struct {
-	env               *env.Env
-	check             *giode.ButtonElement
-	auto              *toggle.Switch
-	installed, status string
-	ctx               context.Context
-	cancel            context.CancelFunc
-	checking          bool
+	env       *env.Env
+	step      *giode.ButtonElement
+	shown     autoupdate.Action // the step the button offers
+	auto      *toggle.Switch
+	installed string
+	dev       bool
+	ctx       context.Context
+	cancel    context.CancelFunc
 }
 
 func newUpdates(e *env.Env, current string) *Updates {
 	ctx, cancel := context.WithCancel(context.Background())
-	u := &Updates{env: e, ctx: ctx, cancel: cancel, installed: "Orchard " + current, status: "Check for a newer stable release on GitHub."}
+	u := &Updates{env: e, ctx: ctx, cancel: cancel, installed: "Orchard " + current, dev: current == ""}
 	u.bindControls()
-	if current == "" {
+	if u.dev {
 		u.installed = "Development build"
-		u.status = "Updates are disabled for development builds."
 		u.auto.Disabled(true)
-		u.check.Disabled(true)
 	} else {
 		u.auto.SetChecked(e.WS.Settings().CheckForUpdates)
 	}
@@ -39,28 +40,29 @@ func newUpdates(e *env.Env, current string) *Updates {
 func (u *Updates) Start() { selfupdate.Updates.SetEnabled(u.auto.Checked()) }
 func (u *Updates) Stop()  { u.cancel(); selfupdate.Updates.Stop() }
 
+// Check runs from the command palette. A release that is already waiting
+// keeps its place, so report that instead of checking again.
 func (u *Updates) Check() {
-	if u.checking || u.ctx.Err() != nil {
+	if u.dev || u.ctx.Err() != nil {
 		return
 	}
-	u.checking = true
-	u.status = "Checking for updates…"
 	go func() {
 		message, err := selfupdate.Updates.Check(u.ctx)
 		u.env.App.Post(func() {
 			if u.ctx.Err() != nil {
 				return
 			}
-			u.checking = false
-			u.status = message
+			kind := giode.ToastInfo
 			if err != nil {
-				u.env.Toasts.Show(giode.ToastError, message)
-			} else {
-				u.env.Toasts.Show(giode.ToastInfo, message)
+				kind = giode.ToastError
 			}
+			u.env.Toasts.Show(kind, message)
 		})
 	}()
 }
+
+// runStep starts the step on the button, never one that replaced it since.
+func (u *Updates) runStep() { selfupdate.Updates.Begin(u.shown) }
 
 func (u *Updates) toggle(enabled bool) {
 	err := u.env.WS.UpdateSettings(func(s *store.Settings) { s.CheckForUpdates = enabled })
@@ -71,6 +73,12 @@ func (u *Updates) toggle(enabled bool) {
 }
 
 func (u *Updates) Layout(gtx giode.Context) giode.Dimensions {
-	u.check.Loading(u.checking)
-	return u.view().Layout(gtx)
+	state := selfupdate.Updates.Status()
+	u.shown = state.Action
+	u.step.Label(state.Action.Label()).Loading(state.Busy).Disabled(u.dev || state.Action == autoupdate.Done)
+	status := state.Message
+	if u.dev {
+		status = "Updates are disabled for development builds."
+	}
+	return u.view(status).Layout(gtx)
 }

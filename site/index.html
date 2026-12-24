@@ -518,7 +518,7 @@ giode build linux windows</pre>
           <h3>What goes over the network</h3>
           <p>Orchard runs the git installed on your computer, which talks to the remotes of your repositories when you fetch, pull, push or clone, and, if you turn on background fetch in Settings (it is off by default), on the interval you choose. git uses your own SSH keys and credential helpers; for HTTPS repositories on the host of an account you connected, Orchard gives git that account's token, which is sent only to that host.</p>
           <p>When you connect a GitHub, GitLab, Gitea/Forgejo or Bitbucket account, Orchard calls that service's API with your token to show and manage repositories, releases, pull requests and workflows.</p>
-          <p>The app checks GitHub for releases. GitHub receives your IP address and the name of the project. Direct installs download and install verified updates automatically, subject to system approval. Store copies only check for updates. You can disable automatic updates in Settings. The check sends no tokens or repository details.</p>
+          <p>The app checks GitHub for releases. GitHub receives your IP address and the name of the project. Direct installs ask before downloading a verified update and again before installing it. Store copies only check for updates. You can disable automatic updates in Settings. The check sends no tokens or repository details.</p>
         </div>
         <div>
           <h3>What is shared</h3>

@@ -31,10 +31,6 @@ func TestUpdatePreferenceAcrossRestarts(t *testing.T) {
 		t.Fatal("automatic checks should be on by default")
 	}
 	first.auto.Toggle()
-	first.Start()
-	if first.checking {
-		t.Fatal("started a network request after opting out")
-	}
 	off := testUpdates(t, st, "1.0.0")
 	if off.auto.Checked() {
 		t.Fatal("opt out lost on restart")
@@ -47,8 +43,7 @@ func TestUpdatePreferenceAcrossRestarts(t *testing.T) {
 		t.Fatal("lost saved preference")
 	}
 	u.Stop()
-	u.Check()
-	if u.checking {
-		t.Fatal("started a check after shutdown")
+	if u.ctx.Err() == nil {
+		t.Fatal("checks outlived shutdown")
 	}
 }

@@ -15,6 +15,7 @@ import (
 
 	"orchard/assets"
 	"orchard/internal/core"
+	"orchard/internal/selfupdate"
 	"orchard/internal/store"
 	"orchard/internal/tasks"
 	"orchard/ui"
@@ -111,7 +112,7 @@ func main() {
 		}
 		return root.View()
 	}
-	if err := app.Run(view); err != nil {
+	if err := app.Run(selfupdate.Updates.Wrap(app, view)); err != nil {
 		log.Fatal(err)
 	}
 }
