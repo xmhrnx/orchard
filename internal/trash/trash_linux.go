@@ -3,6 +3,8 @@
 package trash
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -17,16 +19,18 @@ import (
 // folder is on another filesystem than the home trash, gio (part of
 // every GNOME and many other desktops) handles it.
 func move(abs string) error {
-	if err := moveToHomeTrash(abs); err == nil {
+	err := moveToHomeTrash(abs)
+	if err == nil {
 		return nil
-	} else if gio, lookErr := exec.LookPath("gio"); lookErr == nil {
-		if out, gioErr := exec.Command(gio, "trash", abs).CombinedOutput(); gioErr != nil {
-			return fmt.Errorf("%v (%s)", gioErr, out)
-		}
-		return nil
-	} else {
+	}
+	gio, lookErr := exec.LookPath("gio")
+	if lookErr != nil {
 		return err
 	}
+	if out, gioErr := exec.Command(gio, "trash", abs).CombinedOutput(); gioErr != nil {
+		return errors.Join(err, fmt.Errorf("gio trash: %w (%s)", gioErr, bytes.TrimSpace(out)))
+	}
+	return nil
 }
 
 func moveToHomeTrash(abs string) error {
@@ -55,7 +59,7 @@ func moveToHomeTrash(abs string) error {
 		return err
 	}
 	if err := os.Rename(abs, filepath.Join(files, name)); err != nil {
-		os.Remove(infoPath)
+		_ = os.Remove(infoPath)
 		return err
 	}
 	return nil

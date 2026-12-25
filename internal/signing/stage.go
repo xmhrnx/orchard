@@ -19,7 +19,7 @@ func decodeMapping(value string) ([]byte, error) {
 
 func stageData(dir, name string, raw []byte) (string, error) {
 	path := filepath.Join(dir, name)
-	if err := os.WriteFile(path, raw, 0600); err != nil {
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		return "", err
 	}
 	return path, nil

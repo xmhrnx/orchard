@@ -2,6 +2,7 @@ package tag
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 
@@ -95,7 +96,7 @@ func (v *View) merge() {
 		}
 	}
 	sort.Slice(remoteOnly, func(i, j int) bool { return remoteOnly[i].Name > remoteOnly[j].Name })
-	v.tags = append(remoteOnly, entries...)
+	v.tags = slices.Concat(remoteOnly, entries)
 	names := make([]string, len(v.tags))
 	for i, t := range v.tags {
 		names[i] = t.Name

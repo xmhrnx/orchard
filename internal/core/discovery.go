@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -60,7 +61,7 @@ func (w *Workspace) importLogins(found []forge.Account) (int, error) {
 		return 0, nil
 	}
 	previous := w.state.Accounts
-	w.state.Accounts = append(previous, added...)
+	w.state.Accounts = slices.Concat(previous, added)
 	if err := w.save(); err != nil {
 		w.state.Accounts = previous
 		return 0, err

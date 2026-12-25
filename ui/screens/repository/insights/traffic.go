@@ -19,10 +19,7 @@ type TrafficCard struct {
 
 // NewTrafficCard creates the card. Create it once.
 func NewTrafficCard() *TrafficCard {
-	newChart := func() *chart.Chart {
-		return trafficCardChart()
-	}
-	return &TrafficCard{views: newChart(), clones: newChart()}
+	return &TrafficCard{views: trafficCardChart(), clones: trafficCardChart()}
 }
 
 // Set shows t; nil hides the card.

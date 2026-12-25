@@ -30,19 +30,18 @@ func webURL(remote string) string {
 }
 
 func (v *View) row(r gitx.Remote) giode.Element {
-
-	return rowView(r, []components.MenuItem{components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() {
+	return rowView(r, []components.MenuItem{{Icon: "external", Label: "Open in browser", Run: func() {
 		if u := webURL(r.FetchURL); u != "" {
 			v.env.OpenURL(u)
 		}
-	}}, components.MenuItem{Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }}, components.MenuItem{Icon: "link", Label: "Change URL…", Run: func() {
+	}}, {Icon: "copy", Label: "Copy URL", Run: func() { v.env.Copy("URL", r.FetchURL) }}, {Icon: "link", Label: "Change URL…", Run: func() {
 		id := v.repo.ID
 		v.prompt.Ask("Change "+r.Name+" URL", "URL", "", r.FetchURL, "Save", func(url string) {
 			v.act(id, "Updating remote", "Remote updated", func(ctx context.Context, path string) error {
 				return gitx.SetRemoteURL(ctx, path, r.Name, strings.TrimSpace(url))
 			})
 		})
-	}}, components.MenuSeparator, components.MenuItem{Icon: "trash", Label: "Remove", Run: func() {
+	}}, components.MenuSeparator, {Icon: "trash", Label: "Remove", Run: func() {
 		id := v.repo.ID
 		v.confirm.Ask("Remove "+r.Name+"?", "The remote and its tracking branches are removed from this repository. Nothing changes on the server.", "Remove", true, func() {
 			v.act(id, "Removing remote", "Removed "+r.Name, func(ctx context.Context, path string) error { return gitx.RemoveRemote(ctx, path, r.Name) })

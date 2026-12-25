@@ -33,7 +33,7 @@ func TestRecreateTag(t *testing.T) {
 	log := filepath.Join(origin, ".git", "tag-changes")
 	if runtime.GOOS != "windows" {
 		hook := filepath.Join(origin, ".git", "hooks", "post-receive")
-		if err := os.WriteFile(hook, []byte("#!/bin/sh\ncat >>tag-changes\n"), 0755); err != nil {
+		if err := os.WriteFile(hook, []byte("#!/bin/sh\ncat >>tag-changes\n"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -142,7 +142,7 @@ func TestRecreateSignedTag(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(key+".allowed", append([]byte("test@example.org "), pub...), 0600); err != nil {
+	if err := os.WriteFile(key+".allowed", append([]byte("test@example.org "), pub...), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	git := func(args ...string) string {

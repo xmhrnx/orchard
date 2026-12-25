@@ -121,7 +121,7 @@ func flatten(v any) string {
 	case string:
 		return v
 	case []any:
-		return joinNonEmpty(v, func(e any) string { return flatten(e) })
+		return joinNonEmpty(v, flatten)
 	case map[string]any:
 		if msg, ok := v["message"]; ok {
 			return flatten(msg)

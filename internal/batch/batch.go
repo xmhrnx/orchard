@@ -17,9 +17,7 @@ func Each[T any](ctx context.Context, items []T, workers int, fn func(context.Co
 	queue := make(chan T)
 	var wg sync.WaitGroup
 	for range min(workers, len(items)) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for item := range queue {
 				err := ctx.Err()
 				if err == nil {
@@ -27,7 +25,7 @@ func Each[T any](ctx context.Context, items []T, workers int, fn func(context.Co
 				}
 				done(item, err)
 			}
-		}()
+		})
 	}
 	for _, item := range items {
 		queue <- item

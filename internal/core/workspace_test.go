@@ -214,7 +214,7 @@ func TestStatusDetailFollowsActiveRepository(t *testing.T) {
 	if out, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "changed.txt"), []byte("test"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "changed.txt"), []byte("test"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	l := make(loop, 64)

@@ -57,7 +57,7 @@ func Tags(ctx context.Context, dir string) ([]Tag, error) {
 		return nil, err
 	}
 	var tags []Tag
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 		f := strings.Split(line, fieldSep)
 		if len(f) < 6 {
 			continue
@@ -197,7 +197,7 @@ func RemoteTags(ctx context.Context, dir, remote string) ([]RemoteTag, error) {
 func parseRemoteTags(out string) []RemoteTag {
 	byName := map[string]int{}
 	var tags []RemoteTag
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 		f := strings.Fields(line)
 		if len(f) != 2 || !strings.HasPrefix(f[1], "refs/tags/") {
 			continue

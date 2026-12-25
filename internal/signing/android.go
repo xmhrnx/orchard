@@ -154,8 +154,10 @@ func buildAndroid(ctx context.Context, x Executor, src Source, project, selected
 		return err
 	}
 	if target == "android" {
-		if err := x.Run("Signing Android APK", jdk("java"), []string{"-jar", jar, "sign", "--ks", key, "--ks-key-alias", alias,
-			"--ks-pass", "env:" + keystoreEnv, "--key-pass", "env:" + keyPassEnv, "--out", out, draft}, env, false, nil); err != nil {
+		if err := x.Run("Signing Android APK", jdk("java"), []string{
+			"-jar", jar, "sign", "--ks", key, "--ks-key-alias", alias,
+			"--ks-pass", "env:" + keystoreEnv, "--key-pass", "env:" + keyPassEnv, "--out", out, draft,
+		}, env, false, nil); err != nil {
 			return err
 		}
 		return x.Run("Verifying Android APK", jdk("java"), []string{"-jar", jar, "verify", out}, nil, false, nil)
@@ -164,8 +166,10 @@ func buildAndroid(ctx context.Context, x Executor, src Source, project, selected
 	if err := removeJarSignatures(draft, unsigned); err != nil {
 		return err
 	}
-	if err := x.Run("Signing Android App Bundle", jdk("jarsigner"), []string{"-keystore", key, "-storepass:env", keystoreEnv,
-		"-keypass:env", keyPassEnv, "-signedjar", out, unsigned, alias}, env, false, nil); err != nil {
+	if err := x.Run("Signing Android App Bundle", jdk("jarsigner"), []string{
+		"-keystore", key, "-storepass:env", keystoreEnv,
+		"-keypass:env", keyPassEnv, "-signedjar", out, unsigned, alias,
+	}, env, false, nil); err != nil {
 		return err
 	}
 	var report bytes.Buffer

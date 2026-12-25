@@ -86,13 +86,13 @@ func (w *Workspace) scan(last map[string]*watchState) []watchChange {
 			last[id] = state
 		}
 		before := state.last
-		print := state.reader.Read(path)
-		state.last = print
+		now := state.reader.Read(path)
+		state.last = now
 		switch {
 		case !known:
-		case before.Refs != print.Refs:
+		case before.Refs != now.Refs:
 			changes = append(changes, watchChange{id: id, refs: true})
-		case before.Index != print.Index:
+		case before.Index != now.Index:
 			changes = append(changes, watchChange{id: id})
 		}
 	}

@@ -20,8 +20,10 @@ func TestGithubInsightsWithoutPushAccess(t *testing.T) {
 			}
 			reply(map[string]any{"total_count": 3})
 		case path == "":
-			reply(map[string]any{"stargazers_count": 42, "forks_count": 7, "subscribers_count": 5, "open_issues_count": 10,
-				"license": map[string]any{"spdx_id": "MIT"}, "topics": []string{"git"}})
+			reply(map[string]any{
+				"stargazers_count": 42, "forks_count": 7, "subscribers_count": 5, "open_issues_count": 10,
+				"license": map[string]any{"spdx_id": "MIT"}, "topics": []string{"git"},
+			})
 		case path == "/languages":
 			reply(map[string]int{"Go": 300, "Shell": 100})
 		case path == "/contributors":

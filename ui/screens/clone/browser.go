@@ -56,7 +56,6 @@ func (b *RemoteBrowser) Layout(gtx giode.Context) giode.Dimensions {
 
 func (b *RemoteBrowser) row(r forge.RemoteRepo) giode.Element {
 	return b.rowView(r, func() giode.Element {
-
 		about := r.Description
 		if about == "" {
 			about = "No description"

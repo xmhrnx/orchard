@@ -94,7 +94,7 @@ func ReleasesOf(c Client) (Releases, bool) {
 func creationResult(resp *http.Response, err error, r Release) (Release, error) {
 	if resp != nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		if err != nil || r.ID == "" || r.ID == "0" || r.Tag == "" {
-			return Release{}, nil
+			return Release{}, nil //nolint:nilerr // The release exists; only its description is unreadable.
 		}
 		return r, nil
 	}

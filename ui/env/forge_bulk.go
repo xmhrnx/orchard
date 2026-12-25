@@ -15,7 +15,8 @@ import (
 // a time, off the UI goroutine. done runs on the UI goroutine with how
 // many succeeded and the failures, each named by name.
 func ForgeBulk[T any](e *Env, acc forge.Account, items []T, name func(T) string,
-	fn func(ctx context.Context, c forge.Client, item T) error, done func(ok int, err error)) {
+	fn func(ctx context.Context, c forge.Client, item T) error, done func(ok int, err error),
+) {
 	core.Query(e.WS, func(ctx context.Context) (int, error) {
 		client, err := e.WS.Client(acc)
 		if err != nil {

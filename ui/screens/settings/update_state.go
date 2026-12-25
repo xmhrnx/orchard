@@ -37,8 +37,11 @@ func newUpdates(e *env.Env, current string) *Updates {
 	return u
 }
 
+// Start checks for updates now and then, if the user wants that.
 func (u *Updates) Start() { selfupdate.Updates.SetEnabled(u.auto.Checked()) }
-func (u *Updates) Stop()  { u.cancel(); selfupdate.Updates.Stop() }
+
+// Stop ends the checks.
+func (u *Updates) Stop() { u.cancel(); selfupdate.Updates.Stop() }
 
 // Check runs from the command palette. A release that is already waiting
 // keeps its place, so report that instead of checking again.
@@ -72,6 +75,7 @@ func (u *Updates) toggle(enabled bool) {
 	}
 }
 
+// Layout draws the update card.
 func (u *Updates) Layout(gtx giode.Context) giode.Dimensions {
 	state := selfupdate.Updates.Status()
 	u.shown = state.Action

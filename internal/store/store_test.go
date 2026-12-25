@@ -33,7 +33,7 @@ func TestUpdateChecksDefaultAndOptOut(t *testing.T) {
 	s := OpenAt(path)
 	for _, legacy := range []string{"", `{"settings":{"theme":"light"}}`} {
 		if legacy != "" {
-			if err := os.WriteFile(path, []byte(legacy), 0600); err != nil {
+			if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}

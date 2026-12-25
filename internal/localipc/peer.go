@@ -8,13 +8,16 @@ import (
 	"path/filepath"
 )
 
+// The apps allowed on either end.
 const (
 	Orchard = "Orchard"
 	Coffer  = "Coffer"
 )
 
+// ErrPeer is returned when the other end is not the installed app.
 var ErrPeer = errors.New("could not verify the installed local app")
 
+// Path is the socket both apps use, in a folder only this user can open.
 func Path() (string, error) {
 	dir, err := privateDir()
 	if err != nil {

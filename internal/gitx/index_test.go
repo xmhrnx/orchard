@@ -17,7 +17,7 @@ func TestFileActionsUseLiteralNames(t *testing.T) {
 	write := func(text string) {
 		t.Helper()
 		for _, name := range []string{selected, other} {
-			if err := os.WriteFile(filepath.Join(dir, name), []byte(text+name+"\n"), 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(text+name+"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -84,7 +84,7 @@ func TestUnstageBeforeFirstCommit(t *testing.T) {
 	if err := Init(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "first.txt"), []byte("first"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "first.txt"), []byte("first"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := Stage(ctx, dir); err != nil {
@@ -104,7 +104,7 @@ func TestDiscardRechecksUntrackedPaths(t *testing.T) {
 	ctx, dir := t.Context(), newRepo(t)
 	const keep, remove = "staged.txt", "remove.txt"
 	for _, name := range []string{keep, remove} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

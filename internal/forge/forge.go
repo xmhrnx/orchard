@@ -157,8 +157,9 @@ func (a Account) GitUser() string {
 		return "x-access-token"
 	case GitLab:
 		return "oauth2"
+	default:
+		return a.Username
 	}
-	return a.Username
 }
 
 // TokenKey is the secure-store entry holding the account's token.

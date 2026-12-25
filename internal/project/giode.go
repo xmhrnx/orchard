@@ -107,6 +107,7 @@ func (d Doctor) Available(t Target) Availability {
 	return d.availableOn(t, runtime.GOOS)
 }
 
+//nolint:unparam // Tests ask about other systems.
 func (d Doctor) availableOn(t Target, goos string) Availability {
 	if t.OS != "" && t.OS != goos {
 		return Availability{Reason: "builds on " + osName(t.OS) + " only"}

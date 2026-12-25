@@ -25,8 +25,5 @@ func (s *Screen) about() giode.Element {
 	if version == "" {
 		version = "development build"
 	}
-	line := func(k, v string) giode.Element {
-		return aboutRow(k, v)
-	}
-	return s.aboutView(line, version, filterRepo)
+	return s.aboutView(aboutRow, version, filterRepo)
 }

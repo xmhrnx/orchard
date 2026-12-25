@@ -52,12 +52,12 @@ func New(e *env.Env) *Screen {
 		insights.New(e),
 		rewrite.New(e),
 	}
-	s.tabs = s.newTabs([]components.Tab{components.Tab{Label: "History", Icon: "history"}, components.Tab{Label: "Changes", Icon: "file", Count: func() int {
+	s.tabs = s.newTabs([]components.Tab{{Label: "History", Icon: "history"}, {Label: "Changes", Icon: "file", Count: func() int {
 		if r := e.WS.Repo(s.id); r != nil {
 			return r.Status.ChangeCount()
 		}
 		return 0
-	}}, components.Tab{Label: "Branches", Icon: "branch"}, components.Tab{Label: "Tags", Icon: "tag"}, components.Tab{Label: "Releases", Icon: "release"}, components.Tab{Label: "Stashes", Icon: "stash"}, components.Tab{Label: "Remotes", Icon: "globe"}, components.Tab{Label: "Pull requests", Icon: "pull-request"}, components.Tab{Label: "Workflows", Icon: "workflow"}, components.Tab{Label: "Insights", Icon: "chart"}, components.Tab{Label: "Rewrite", Icon: "scissors"}})
+	}}, {Label: "Branches", Icon: "branch"}, {Label: "Tags", Icon: "tag"}, {Label: "Releases", Icon: "release"}, {Label: "Stashes", Icon: "stash"}, {Label: "Remotes", Icon: "globe"}, {Label: "Pull requests", Icon: "pull-request"}, {Label: "Workflows", Icon: "workflow"}, {Label: "Insights", Icon: "chart"}, {Label: "Rewrite", Icon: "scissors"}})
 	return s
 }
 

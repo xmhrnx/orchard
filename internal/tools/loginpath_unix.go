@@ -40,6 +40,7 @@ func askLoginShell() []string {
 	defer cancel()
 	// Interactive and login, so both profile and rc files run; env
 	// prints PATH colon-separated whatever the shell (fish included).
+	//nolint:gosec // The user's own login shell.
 	cmd := exec.CommandContext(ctx, shell, "-i", "-l", "-c", "env")
 	cmd.Env = append(os.Environ(), "TERM=dumb")
 	out, err := cmd.Output()
@@ -53,7 +54,7 @@ func askLoginShell() []string {
 // print other lines first, so the last PATH line wins.
 func pathFromEnv(out string) []string {
 	var path string
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		if v, ok := strings.CutPrefix(strings.TrimRight(line, "\r"), "PATH="); ok {
 			path = v
 		}

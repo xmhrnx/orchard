@@ -22,8 +22,9 @@ func (k Kind) CLI() string {
 		return "gh"
 	case GitLab:
 		return "glab"
+	default:
+		return ""
 	}
-	return ""
 }
 
 // CLIToken reads the signed-in account without touching the CLI's config files.

@@ -1,8 +1,10 @@
 package gitx
 
 import (
-	"fmt"
+	"encoding/binary"
+	"hash"
 	"hash/fnv"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -55,9 +57,9 @@ func (r *FingerprintReader) Read(dir string) Fingerprint {
 	refs := fnv.New64a()
 	stamp := func(path string) {
 		if info, err := os.Stat(path); err == nil {
-			fmt.Fprintf(refs, "%s:%d:%d;", path, info.ModTime().UnixNano(), info.Size())
+			hashFile(refs, path, info)
 		} else {
-			fmt.Fprintf(refs, "%s:-;", path)
+			hashText(refs, path)
 		}
 	}
 	for _, f := range refFiles {
@@ -66,10 +68,10 @@ func (r *FingerprintReader) Read(dir string) Fingerprint {
 	for _, f := range sharedFiles {
 		stamp(filepath.Join(common, f))
 	}
-	fmt.Fprintf(refs, "%d", r.looseRefs(filepath.Join(common, "refs")))
+	hashNumber(refs, r.looseRefs(filepath.Join(common, "refs")))
 	index := fnv.New64a()
 	if info, err := os.Stat(filepath.Join(gitDir, "index")); err == nil {
-		fmt.Fprintf(index, "%d:%d", info.ModTime().UnixNano(), info.Size())
+		hashFile(index, "", info)
 	}
 	return Fingerprint{Refs: refs.Sum64(), Index: index.Sum64()}
 }
@@ -96,7 +98,7 @@ func (r *FingerprintReader) looseRefs(root string) uint64 {
 		if d.IsDir() {
 			r.dirs[path] = info.ModTime()
 		}
-		fmt.Fprintf(h, "%s:%d:%d;", path, info.ModTime().UnixNano(), info.Size())
+		hashFile(h, path, info)
 		return nil
 	})
 	if err != nil {
@@ -106,6 +108,26 @@ func (r *FingerprintReader) looseRefs(root string) uint64 {
 	}
 	r.loose = h.Sum64()
 	return r.loose
+}
+
+// These run for every repository every couple of seconds, so they feed the
+// hash without formatting anything. Hash writes never fail.
+
+func hashFile(h hash.Hash64, path string, info fs.FileInfo) {
+	hashText(h, path)
+	hashNumber(h, uint64(info.ModTime().UnixNano()))
+	hashNumber(h, uint64(info.Size()))
+}
+
+func hashText(h hash.Hash64, s string) {
+	hashNumber(h, uint64(len(s)))
+	_, _ = io.WriteString(h, s)
+}
+
+func hashNumber(h hash.Hash64, n uint64) {
+	var b [8]byte
+	binary.LittleEndian.PutUint64(b[:], n)
+	_, _ = h.Write(b[:])
 }
 
 func (r *FingerprintReader) unchanged() bool {

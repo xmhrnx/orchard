@@ -33,7 +33,10 @@ func verifyPeer(fd uintptr, name string) bool {
 func trustedImage(image os.FileInfo, path string) bool {
 	for current := path; ; current = filepath.Dir(current) {
 		info, err := os.Lstat(current)
-		if err != nil || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+		if err != nil || info.Mode().Perm()&0o022 != 0 {
+			return false
+		}
+		if owner, ok := info.Sys().(*syscall.Stat_t); !ok || owner.Uid != 0 {
 			return false
 		}
 		if current == path {

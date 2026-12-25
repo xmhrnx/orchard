@@ -36,13 +36,13 @@ func LargestFiles(ctx context.Context, dir string, limit int) ([]BlobInfo, error
 		err = cat.Start()
 	}
 	// Close our copy so rev-list sees a broken pipe if cat-file exits early.
-	objects.Close()
+	_ = objects.Close()
 	if err != nil {
-		rev.Wait()
+		_ = rev.Wait()
 		return nil, err
 	}
 	blobs, scanErr := topBlobs(out, limit)
-	out.Close()
+	_ = out.Close()
 	catWait, revWait := cat.Wait(), rev.Wait()
 	if scanErr != nil {
 		return nil, scanErr

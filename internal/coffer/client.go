@@ -9,6 +9,7 @@ import (
 	"regexp"
 )
 
+// What can go wrong between Orchard and Coffer, worded for the user.
 var (
 	ErrUntrusted   = errors.New("could not verify the installed Coffer app")
 	ErrOffline     = errors.New("open and unlock Coffer and check Orchard access in Settings")
@@ -20,15 +21,18 @@ var (
 	namePattern    = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 )
 
+// Vault reads the operating system's secret store.
 type Vault interface {
 	Get(string) ([]byte, error)
 }
 
+// Service talks to the Coffer app running on this computer.
 type Service struct {
 	vault Vault
 	post  func(context.Context, string, any, any) error
 }
 
+// New returns a service whose legacy local passwords are read from v.
 func New(v Vault) *Service { return &Service{vault: v, post: localRequest} }
 
 // Check verifies the local process and protocol without touching vault data.
@@ -45,6 +49,7 @@ func (s *Service) Check(ctx context.Context) error {
 	return nil
 }
 
+// Lookup finds the app matching project and lists what it stores.
 func (s *Service) Lookup(ctx context.Context, project Project) (Metadata, error) {
 	var reply Metadata
 	err := s.post(ctx, "/v3/lookup", project, &reply)
@@ -102,7 +107,7 @@ func unique(values []string, valid func(string) bool) bool {
 	return true
 }
 
-// Local Android keys created by Orchard have a separate OS-store password.
+// LocalPassword reads the OS-store password of an Android key Orchard created.
 // This does not add any credentials to Coffer or modify its matched app.
 func (s *Service) LocalPassword(projectKey string) (string, error) {
 	b, err := s.vault.Get(androidKey(projectKey))

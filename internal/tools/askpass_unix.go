@@ -9,6 +9,8 @@ import (
 )
 
 // askpassMac shows sudo's question in a macOS dialog.
+//
+//nolint:gosec // A prompt, not a password.
 const askpassMac = `#!/bin/sh
 exec /usr/bin/osascript \
   -e 'on run argv' \
@@ -18,6 +20,8 @@ exec /usr/bin/osascript \
 
 // askpassLinux shows sudo's question with whichever dialog tool the
 // desktop has.
+//
+//nolint:gosec // A prompt, not a password.
 const askpassLinux = `#!/bin/sh
 msg="Setting up build tools needs your password.
 ${1:-Password:}"
@@ -50,6 +54,7 @@ func AskpassEnv() []string {
 	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
 		return nil
 	}
+	//nolint:gosec // sudo has to run it; only this user can.
 	if err := os.Chmod(path, 0o700); err != nil {
 		return nil
 	}

@@ -61,7 +61,7 @@ func (p *Recreation) loadRecovery(dir string) error {
 }
 
 func (p Recreation) backup(dir string) (string, error) {
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	f, err := os.CreateTemp(dir, "release-recovery-*.json")

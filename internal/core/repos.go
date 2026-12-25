@@ -75,7 +75,10 @@ func (w *Workspace) Scan(root string, done func(found []string, err error)) {
 // Remove stops tracking repositories. Files on disk are left alone.
 func (w *Workspace) Remove(ids ...string) error {
 	for _, id := range ids {
-		delete(w.repos, id)
+		if r := w.repos[id]; r != nil {
+			w.creds.release(r.Path)
+			delete(w.repos, id)
+		}
 	}
 	w.notePaths()
 	return w.save()

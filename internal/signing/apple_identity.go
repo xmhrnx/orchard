@@ -57,7 +57,7 @@ func identityAsset(m coffer.Metadata, role, team string, appleMap ...string) (it
 
 func mentionsOtherTeam(detail, team string) bool {
 	// Coffer's parsed detail uses “certificate kind · TEAMID”.
-	for _, part := range strings.Split(detail, "·") {
+	for part := range strings.SplitSeq(detail, "·") {
 		if part = strings.TrimSpace(part); apiID.MatchString(part) && part != team {
 			return true
 		}
@@ -119,7 +119,7 @@ func temporaryKeychain(x Executor, parent string, ids ...identity) (signingKeych
 		return signingKeychain{}, err
 	}
 	chain := filepath.Join(dir, "release.keychain-db")
-	close := func() {
+	remove := func() {
 		// A stopped build's executor is cancelled. Remove the keychain
 		// using a separate, bounded call before deleting its private folder.
 		if runtime.GOOS == "darwin" {
@@ -132,7 +132,7 @@ func temporaryKeychain(x Executor, parent string, ids ...identity) (signingKeych
 	success := false
 	defer func() {
 		if !success {
-			close()
+			remove()
 		}
 	}()
 	var random [24]byte
@@ -191,12 +191,12 @@ for arg in "$@"; do
 done
 exec /usr/bin/codesign "$@"
 `
-	if err := os.WriteFile(filepath.Join(dir, "codesign"), []byte(shim), 0700); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "codesign"), []byte(shim), 0o700); err != nil {
 		return signingKeychain{}, err
 	}
 	success = true
 	return signingKeychain{path: chain, env: map[string]string{
 		"PATH":                     dir + string(os.PathListSeparator) + tools.SearchPath(),
 		"ORCHARD_SIGNING_KEYCHAIN": chain,
-	}, close: close}, nil
+	}, close: remove}, nil
 }

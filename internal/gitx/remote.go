@@ -20,7 +20,7 @@ func Remotes(ctx context.Context, dir string) ([]Remote, error) {
 	}
 	byName := map[string]*Remote{}
 	var order []string
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
 		f := strings.Fields(line)
 		if len(f) < 3 {
 			continue

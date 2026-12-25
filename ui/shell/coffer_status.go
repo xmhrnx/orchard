@@ -8,8 +8,10 @@ import (
 	"orchard/internal/coffer"
 )
 
+// Start begins polling Coffer.
 func (c *CofferConnection) Start() { c.check() }
 
+// Stop ends the polling.
 func (c *CofferConnection) Stop() {
 	c.stopped = true
 	if c.stopPoll != nil {

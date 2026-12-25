@@ -88,7 +88,7 @@ func Log(ctx context.Context, dir string, opts LogOptions) ([]Commit, error) {
 
 func parseLog(out string) []Commit {
 	var commits []Commit
-	for _, rec := range strings.Split(out, recordSep) {
+	for rec := range strings.SplitSeq(out, recordSep) {
 		rec = strings.TrimLeft(rec, "\n")
 		f := strings.Split(rec, fieldSep)
 		if len(f) < 7 {
@@ -115,7 +115,7 @@ func splitRefs(s string) []Ref {
 		return nil
 	}
 	var refs []Ref
-	for _, r := range strings.Split(s, ", ") {
+	for r := range strings.SplitSeq(s, ", ") {
 		r = strings.TrimPrefix(r, "HEAD -> ")
 		switch {
 		case r == "HEAD":

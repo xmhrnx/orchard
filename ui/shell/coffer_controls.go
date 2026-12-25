@@ -30,6 +30,7 @@ type CofferConnection struct {
 
 func (c *CofferConnection) handleBadge(giode.ClickEvent) { c.Open() }
 
+// NewCofferConnection creates the connection. Create it once.
 func NewCofferConnection(e *env.Env) *CofferConnection {
 	c := &CofferConnection{env: e}
 	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
@@ -38,6 +39,7 @@ func NewCofferConnection(e *env.Env) *CofferConnection {
 	return c
 }
 
+// Open shows the connection's dialog.
 func (c *CofferConnection) Open() {
 	c.open = true
 	c.check()
@@ -45,6 +47,7 @@ func (c *CofferConnection) Open() {
 
 func (c *CofferConnection) close() { c.open = false }
 
+// Layout draws the dialog while it is open.
 func (c *CofferConnection) Layout(gtx giode.Context) giode.Dimensions {
 	return c.dialog.Layout(gtx)
 }
@@ -55,6 +58,7 @@ func (c *CofferConnection) content() giode.Element {
 	return c.contentView(label, detail)
 }
 
+// Badge is the button showing whether Coffer answers.
 func (c *CofferConnection) Badge() giode.Element {
 	label, _ := c.status()
 	return c.badge.Label("Coffer: " + label)

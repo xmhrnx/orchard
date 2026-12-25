@@ -61,12 +61,14 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	return r
 }
 
+// Start begins the background checks. Call it once the window is up.
 func (r *Root) Start() {
 	r.discoverAccounts()
 	r.coffer.Start()
 	r.settings.Updates.Start()
 }
 
+// Stop ends them when the app quits.
 func (r *Root) Stop() {
 	r.coffer.Stop()
 	r.settings.Updates.Stop()
@@ -82,6 +84,7 @@ func (r *Root) View() giode.Element {
 	return r
 }
 
+// Layout draws the whole window.
 func (r *Root) Layout(gtx giode.Context) giode.Dimensions {
 	r.pointerFocus(gtx)
 	defer elements.RegisterOverlay(r.listenForClicks)

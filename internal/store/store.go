@@ -59,6 +59,8 @@ type State struct {
 type Store struct {
 	path string
 	mu   sync.Mutex
+	// unread is set when a state file exists that Load could not use.
+	unread bool
 }
 
 // Open returns the store at the default location for this user.
@@ -86,16 +88,25 @@ func (s *Store) Load() (State, error) {
 		return st, nil
 	}
 	if err != nil {
+		s.unread = true
 		return st, err
 	}
 	if err := json.Unmarshal(data, &st); err != nil {
+		s.unread = true
 		return State{Settings: DefaultSettings()}, err
 	}
+	s.unread = false
 	st.Settings = st.Settings.withDefaults()
 	return st, nil
 }
 
+// BackupSuffix is added to a state file Load could not use, before Save
+// writes a new one in its place.
+const BackupSuffix = ".unreadable"
+
 // Save writes the state atomically, so a crash never leaves half a file.
+// A state file that failed to load is moved aside first: it may be the
+// only record of the user's repositories.
 func (s *Store) Save(st State) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -107,8 +118,28 @@ func (s *Store) Save(st State) error {
 		return err
 	}
 	tmp := s.path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	if err := writeSynced(tmp, data); err != nil {
 		return err
 	}
+	if s.unread {
+		if err := os.Rename(s.path, s.path+BackupSuffix); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		s.unread = false
+	}
 	return os.Rename(tmp, s.path)
+}
+
+// writeSynced waits for the disk, so the rename that follows never
+// outlives the contents after a power cut.
+func writeSynced(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	return errors.Join(err, f.Close())
 }

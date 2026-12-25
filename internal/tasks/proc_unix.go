@@ -21,6 +21,6 @@ func killTree(cmd *exec.Cmd) {
 		return
 	}
 	if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM); err != nil {
-		cmd.Process.Kill()
+		_ = cmd.Process.Kill()
 	}
 }

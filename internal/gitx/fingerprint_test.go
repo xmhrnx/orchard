@@ -60,7 +60,7 @@ func TestFingerprintReaderTracksNestedDirectories(t *testing.T) {
 		t.Fatal("unchanged repository moved")
 	}
 	nested := filepath.Join(dir, ".git", "refs", "tags", "series")
-	if err := os.MkdirAll(nested, 0755); err != nil {
+	if err := os.MkdirAll(nested, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// Make the directory timestamps distinct even on coarse filesystems.
@@ -77,7 +77,7 @@ func TestFingerprintReaderTracksNestedDirectories(t *testing.T) {
 		t.Fatal("new nested directory missed")
 	}
 	tag := filepath.Join(nested, "v1")
-	if err := os.WriteFile(tag, []byte("first"), 0600); err != nil {
+	if err := os.WriteFile(tag, []byte("first"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	setTime(nested)
@@ -85,7 +85,7 @@ func TestFingerprintReaderTracksNestedDirectories(t *testing.T) {
 	if after.Refs == before.Refs {
 		t.Fatal("new tag in nested directory missed")
 	}
-	if err := os.WriteFile(tag, []byte("updated"), 0600); err != nil {
+	if err := os.WriteFile(tag, []byte("updated"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	reader.scanned = time.Now().Add(-2 * time.Minute)

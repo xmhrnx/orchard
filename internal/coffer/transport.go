@@ -40,7 +40,7 @@ func dialCoffer(ctx context.Context, socket string, verify func(net.Conn, string
 		return nil, err
 	}
 	if verify(c, localipc.Coffer) != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, ErrUntrusted
 	}
 	return c, nil

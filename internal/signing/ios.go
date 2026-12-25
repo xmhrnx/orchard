@@ -74,7 +74,7 @@ func buildIOS(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 			identities = append(identities, shareID)
 		}
 	}
-	k, err := temporaryKeychain(x, tmp, identities...)
+	k, err := temporaryKeychain(x, tmp, identities...) //nolint:contextcheck // Cleanup outlives a cancelled build.
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func buildIOS(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 		return err
 	}
 	unpacked := filepath.Join(tmp, "ipa-check")
-	if err := os.Mkdir(unpacked, 0700); err != nil {
+	if err := os.Mkdir(unpacked, 0o700); err != nil {
 		return err
 	}
 	if err := x.Run("Opening IPA to verify its signature", "/usr/bin/ditto", []string{"-x", "-k", out, unpacked}, nil, false, nil); err != nil {

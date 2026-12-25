@@ -111,8 +111,5 @@ func (p *CommitPanel) meta() giode.Element {
 	for i, h := range c.Parents {
 		parents[i] = h[:min(8, len(h))]
 	}
-	line := func(icon, text string) giode.Element {
-		return metadataRow(icon, text)
-	}
-	return p.metaView(line, c, parents)
+	return p.metaView(metadataRow, c, parents)
 }

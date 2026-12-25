@@ -113,6 +113,7 @@ func PinTag(ctx context.Context, dir string, t TagSnapshot) (string, error) {
 	return backup, err
 }
 
+// UnpinTag drops the backup ref PinTag made.
 func UnpinTag(ctx context.Context, dir, backup string, t TagSnapshot) error {
 	_, err := run(ctx, dir, "update-ref", "-d", backup, t.Object)
 	return err

@@ -124,8 +124,10 @@ func prepareNotary(ctx context.Context, x Executor, src Source, p coffer.Project
 	// k.path belongs to this build only. Its normal cleanup removes the
 	// stored credentials along with the signing identity.
 	err = prompt.RunWithPassword("Preparing Apple ID notarization credentials", "/usr/bin/xcrun",
-		[]string{"notarytool", "store-credentials", profile, "--apple-id", login, "--team-id", team,
-			"--keychain", k.path, "--no-validate"}, pass)
+		[]string{
+			"notarytool", "store-credentials", profile, "--apple-id", login, "--team-id", team,
+			"--keychain", k.path, "--no-validate",
+		}, pass)
 	if err != nil {
 		return nil, nil, err
 	}

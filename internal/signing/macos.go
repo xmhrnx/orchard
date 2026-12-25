@@ -22,7 +22,7 @@ func macIdentity(ctx context.Context, x Executor, src Source, p coffer.Project, 
 	if !strings.HasPrefix(id.leaf.Subject.CommonName, "Developer ID Application:") || !matchesTeam(id.leaf, m.TeamID) {
 		return signingKeychain{}, "", errors.New("the Coffer .p12 is not a Developer ID Application identity for this team")
 	}
-	keychain, err := temporaryKeychain(x, tmp, id)
+	keychain, err := temporaryKeychain(x, tmp, id) //nolint:contextcheck // Cleanup outlives a cancelled build.
 	for _, team := range id.leaf.Subject.OrganizationalUnit {
 		if apiID.MatchString(team) {
 			keychain.team = team
@@ -99,7 +99,7 @@ func buildMac(ctx context.Context, x Executor, src Source, p coffer.Project, m c
 		return err
 	}
 	stage := filepath.Join(tmp, "disk-image")
-	if err := os.Mkdir(stage, 0700); err != nil {
+	if err := os.Mkdir(stage, 0o700); err != nil {
 		return err
 	}
 	if err := x.Run("Staging notarized app", "/usr/bin/ditto", []string{app, filepath.Join(stage, filepath.Base(app))}, nil, false, nil); err != nil {

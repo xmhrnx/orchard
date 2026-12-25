@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,6 +15,7 @@ import (
 	"orchard/internal/coffer"
 )
 
+// Names of the build inputs Orchard asks Coffer for.
 const (
 	AndroidPassword = coffer.GiodeKeystorePass
 	AndroidFile     = coffer.KeystoreFileMapping
@@ -32,6 +34,7 @@ type Executor interface {
 	Run(label, bin string, args []string, env map[string]string, show bool, output io.Writer) error
 }
 
+// Source supplies the signing inputs of a build.
 type Source interface {
 	Lookup(context.Context, coffer.Project) (coffer.Metadata, error)
 	Fetch(context.Context, coffer.Project, []string, []string) (coffer.Bundle, error)
@@ -91,7 +94,7 @@ func Build(ctx context.Context, x Executor, src Source, dir string, project coff
 	}
 	defer os.RemoveAll(tmp)
 	artifacts := filepath.Join(tmp, "artifacts")
-	if err := os.Mkdir(artifacts, 0700); err != nil {
+	if err := os.Mkdir(artifacts, 0o700); err != nil {
 		return err
 	}
 	base := artifactName(c.App.Name)
@@ -125,9 +128,7 @@ func signingEnv(overrides map[string]string) map[string]string {
 		AndroidPassword: "", AndroidAlias: "", AndroidFile: "", keystoreEnv: "",
 		NotaryKey: "", NotaryKeyID: "", NotaryIssuer: "", IOSProfile: "", IOSShare: "",
 	}
-	for k, v := range overrides {
-		env[k] = v
-	}
+	maps.Copy(env, overrides)
 	return env
 }
 

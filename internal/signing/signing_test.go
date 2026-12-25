@@ -25,12 +25,14 @@ type fakeSource struct {
 func (f *fakeSource) Lookup(_ context.Context, _ coffer.Project) (coffer.Metadata, error) {
 	return f.meta, nil
 }
+
 func (f *fakeSource) Fetch(_ context.Context, p coffer.Project, names, assets []string) (coffer.Bundle, error) {
 	if f.fetch == nil {
 		return coffer.Bundle{}, errors.New("unexpected secrets fetch")
 	}
 	return f.fetch(p, names, assets)
 }
+
 func (f *fakeSource) LocalPassword(string) (string, error) {
 	if f.password == "" {
 		return "", errors.New("missing local password")
@@ -86,7 +88,7 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	dir := filepath.Join(tmp, "app")
-	if err := os.Mkdir(dir, 0700); err != nil {
+	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmp, "settings"))
@@ -99,7 +101,7 @@ func TestCreateKeystoreAndSignBundleWithJDK(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "giode.toml"), []byte("[app]\nname='Example'\nid='com.example.app'\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "giode.toml"), []byte("[app]\nname='Example'\nid='com.example.app'\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	project := coffer.Project{Repository: "github.com/example/app", BundleID: "com.example.app"}

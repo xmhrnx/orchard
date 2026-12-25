@@ -7,9 +7,10 @@ import (
 	"strings"
 )
 
+// Names of the stored keystore and its password, and the size limit.
 const (
 	addSecretPath       = "/v3/secrets"
-	GiodeKeystorePass   = "GIODE_KEYSTORE_PASS"
+	GiodeKeystorePass   = "GIODE_KEYSTORE_PASS" //nolint:gosec // A variable name, not its value.
 	prepareKeystorePath = "/v3/keystores/prepare"
 	storeKeystorePath   = "/v3/keystores/store"
 	MaxKeystoreBytes    = 8 << 20
@@ -17,6 +18,7 @@ const (
 	KeystorePassMapping = "ANDROID_KEYSTORE_PASSWORD"
 )
 
+// Why Coffer did not import a keystore, worded for the user.
 var (
 	ErrWriteDenied      = errors.New("Coffer refused to import the keystore")
 	ErrImportConflict   = errors.New("Coffer already has a conflicting secret or file; nothing was replaced")
@@ -31,6 +33,7 @@ type KeystorePreparation struct {
 	Password string `json:"password"`
 }
 
+// PrepareKeystore asks Coffer to reserve an import and choose a password.
 func (s *Service) PrepareKeystore(ctx context.Context, project Project) (KeystorePreparation, error) {
 	var reply KeystorePreparation
 	err := s.post(ctx, prepareKeystorePath, struct {

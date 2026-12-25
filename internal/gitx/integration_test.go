@@ -2,6 +2,7 @@ package gitx
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -125,7 +126,7 @@ func TestSquashLastCombinesCommits(t *testing.T) {
 
 func TestPullWithoutUpstreamSaysSo(t *testing.T) {
 	dir := newRepo(t)
-	if err := Pull(context.Background(), dir, PullFastForward, true); err != ErrNoUpstream {
+	if err := Pull(context.Background(), dir, PullFastForward, true); !errors.Is(err, ErrNoUpstream) {
 		t.Fatalf("Pull = %v, want ErrNoUpstream", err)
 	}
 }
@@ -336,7 +337,7 @@ func TestLargestFilesPipeline(t *testing.T) {
 func TestLargeUntrackedPreview(t *testing.T) {
 	dir := newRepo(t)
 	const name = "big.txt"
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(strings.Repeat("abcd\n", maxDiffBytes)), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(strings.Repeat("abcd\n", maxDiffBytes)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	lines, err := FileDiff(t.Context(), dir, FileChange{Kind: Untracked, Path: name}, false)

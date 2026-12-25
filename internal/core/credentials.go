@@ -133,6 +133,15 @@ func (c *credentialStore) assign(dir, origin string, accounts []forge.Account) {
 	}
 }
 
+// release forgets repositories that are no longer tracked.
+func (c *credentialStore) release(dirs ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, dir := range dirs {
+		delete(c.repos, dir)
+	}
+}
+
 // matchCredential finds the account for an HTTPS origin. SSH origins
 // use the user's keys, so they get none.
 func matchCredential(origin string, accounts []forge.Account) (repoCredential, bool) {

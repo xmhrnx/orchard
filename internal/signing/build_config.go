@@ -46,6 +46,7 @@ func targetExt(target string) string {
 	return ""
 }
 
+// Supported reports whether Orchard can sign builds for target.
 func Supported(target string) bool { return targetExt(target) != "" }
 
 func apple(target string) bool { return target == "ios" || target == "macos" || target == "dmg" }

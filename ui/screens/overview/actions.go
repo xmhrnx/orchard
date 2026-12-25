@@ -42,11 +42,12 @@ func (s *Screen) runOn(op core.Operation, ids []string) {
 func (s *Screen) addFolder() {
 	s.env.PickFolder("Add a repository", s.env.WS.Settings().CloneDir, func(dir string) {
 		s.env.WS.AddPaths([]string{dir}, func(added int, err error) {
-			if err != nil {
+			switch {
+			case err != nil:
 				s.env.Fail("Adding", err)
-			} else if added == 0 {
+			case added == 0:
 				s.env.Toasts.Show(giode.ToastInfo, "That repository is already in your orchard")
-			} else {
+			default:
 				s.env.Toasts.Show(giode.ToastSuccess, "Repository added")
 			}
 		})

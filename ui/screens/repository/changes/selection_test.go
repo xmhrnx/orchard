@@ -24,7 +24,7 @@ func TestLatestDiffOwnsPane(t *testing.T) {
 	var repos []store.Repo
 	for _, id := range []string{"first", "second"} {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte(id+"\n"), 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte(id+"\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		repos = append(repos, store.Repo{ID: id, Path: dir})

@@ -22,9 +22,11 @@ func jdk(name string) string {
 
 func apkSigner() (string, error) {
 	home, _ := os.UserHomeDir()
-	for _, root := range []string{os.Getenv("ANDROID_HOME"), os.Getenv("ANDROID_SDK_ROOT"),
+	for _, root := range []string{
+		os.Getenv("ANDROID_HOME"), os.Getenv("ANDROID_SDK_ROOT"),
 		filepath.Join(home, "Library", "Android", "sdk"), filepath.Join(home, "Android", "Sdk"),
-		filepath.Join(home, ".android", "sdk"), filepath.Join(os.Getenv("LOCALAPPDATA"), "Android", "Sdk")} {
+		filepath.Join(home, ".android", "sdk"), filepath.Join(os.Getenv("LOCALAPPDATA"), "Android", "Sdk"),
+	} {
 		if !filepath.IsAbs(root) {
 			continue
 		}
@@ -48,7 +50,7 @@ func apkSigner() (string, error) {
 func sdkVersion(name string) []int {
 	var numbers []int
 	base, _, _ := strings.Cut(name, "-")
-	for _, s := range strings.Split(base, ".") {
+	for s := range strings.SplitSeq(base, ".") {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < 0 {
 			return nil

@@ -11,7 +11,7 @@ import (
 func TestRejectUnsafeDirectories(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "private")
-	if err := os.Mkdir(dir, 0700); err != nil {
+	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if !privateDirectory(dir) {
@@ -24,7 +24,7 @@ func TestRejectUnsafeDirectories(t *testing.T) {
 	if privateDirectory(link) {
 		t.Fatal("accepted symlink")
 	}
-	if err := os.Chmod(dir, 0755); err != nil {
+	if err := os.Chmod(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if privateDirectory(dir) {

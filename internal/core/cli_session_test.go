@@ -43,7 +43,7 @@ func TestCLIAccount(t *testing.T) {
 				default:
 					return nil, errors.New("unexpected API request")
 				}
-				return &http.Response{StatusCode: 200, Request: r, Body: io.NopCloser(strings.NewReader(body))}, nil
+				return &http.Response{StatusCode: http.StatusOK, Request: r, Body: io.NopCloser(strings.NewReader(body))}, nil
 			})
 			l := make(loop, 8)
 			st := store.OpenAt(filepath.Join(t.TempDir(), "state.json"))

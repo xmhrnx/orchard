@@ -94,7 +94,7 @@ func readStatus(ctx context.Context, dir string, summary bool) (Status, error) {
 	}
 	st, scanErr := scanStatus(out, summary)
 	if scanErr != nil {
-		out.Close()
+		_ = out.Close()
 	}
 	err = cmd.Wait()
 	if scanErr != nil {

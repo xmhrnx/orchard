@@ -56,6 +56,7 @@ type Task struct {
 	lines          []Line
 	kept, logBytes int
 	dropped        int
+	version        uint64
 	stop           func()
 	stopped        bool
 }
@@ -85,6 +86,21 @@ func (t *Task) State() State {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.state
+}
+
+// logSize is how many bytes of output the task holds, and whether it is
+// still adding to them.
+func (t *Task) logSize() (int, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.logBytes, t.state == Running
+}
+
+// Version changes whenever the task's output or state does.
+func (t *Task) Version() uint64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.version
 }
 
 // Stop ends the task and every process it started.
@@ -125,6 +141,7 @@ func (t *Task) appendLocked(l Line) {
 		t.lines[i] = l
 	}
 	t.kept++
+	t.version++
 	t.logBytes += len(l.Text)
 }
 

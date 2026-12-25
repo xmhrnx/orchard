@@ -36,15 +36,19 @@ type BuildTargetsPanel struct {
 // lack, and settingUp names the setups running ("" when none). Create
 // it once.
 func NewBuildTargetsPanel(e *env.Env, doctor *doctorCache, repoID func() string, build, signed func(), setup func(...string), settingUp func() string) *BuildTargetsPanel {
-	p := &BuildTargetsPanel{env: e, repoID: repoID, doctor: doctor, setup: setup, settingUp: settingUp,
-		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{}}
+	p := &BuildTargetsPanel{
+		env: e, repoID: repoID, doctor: doctor, setup: setup, settingUp: settingUp,
+		boxes: map[string]*checkbox.Checkbox{}, fixes: map[string]*giode.PressableElement{},
+	}
 	for _, t := range project.Targets {
 		id, need := t.ID, t.Setup
 		p.boxes[id] = targetCheckbox(func(on bool) { p.set(id, on) })
 		if t.Settable() {
 			p.fixes[id] = newSetupLink(need, func(s giode.PressState) giode.Element {
-				st := giode.Styles{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary,
-					Padding: giode.SymmetricInset(8, 3), BorderRadius: 6}
+				st := giode.Styles{
+					FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary,
+					Padding: giode.SymmetricInset(8, 3), BorderRadius: 6,
+				}
 				if s.Hovered {
 					st.Background = giode.Mix("theme.primary", "transparent", 0.85)
 				}

@@ -106,7 +106,7 @@ func TestLocalConnectionAcrossProjects(t *testing.T) {
 		t.Fatalf("status check failed: %v", err)
 	}
 	status.Store(1)
-	if err := s.Check(t.Context()); err != ErrUntrusted {
+	if err := s.Check(t.Context()); !errors.Is(err, ErrUntrusted) {
 		t.Fatalf("wrong version accepted: %v", err)
 	}
 	status.Store(2)
@@ -174,7 +174,7 @@ func TestNoRedirect(t *testing.T) {
 // can exhaust sockaddr_un.sun_path before we even append the socket name.
 func socketFixture(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "ipc-")
+	dir, err := os.MkdirTemp("", "ipc-") //nolint:usetesting // See above.
 	if err != nil {
 		t.Fatal(err)
 	}

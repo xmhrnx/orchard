@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"orchard/internal/tools"
@@ -46,9 +47,9 @@ func run(ctx context.Context, dir string, args ...string) (string, error) {
 }
 
 // runInput executes git with stdin fed from input.
-func runInput(ctx context.Context, dir, input string, args ...string) (string, error) {
-	out, err := runBytes(ctx, dir, strings.NewReader(input), args...)
-	return string(out), err
+func runInput(ctx context.Context, dir, input string, args ...string) error {
+	_, err := runBytes(ctx, dir, strings.NewReader(input), args...)
+	return err
 }
 
 func runBytes(ctx context.Context, dir string, stdin *strings.Reader, args ...string) ([]byte, error) {
@@ -141,8 +142,8 @@ func lastLine(s string) string {
 			return strings.TrimPrefix(strings.TrimPrefix(l, "fatal: "), "error: ")
 		}
 	}
-	for i := len(lines) - 1; i >= 0; i-- {
-		if l := strings.TrimSpace(lines[i]); l != "" && !strings.HasPrefix(l, "hint:") {
+	for _, line := range slices.Backward(lines) {
+		if l := strings.TrimSpace(line); l != "" && !strings.HasPrefix(l, "hint:") {
 			return l
 		}
 	}

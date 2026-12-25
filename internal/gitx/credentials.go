@@ -92,7 +92,7 @@ func IsAuthError(err error) bool {
 		return true
 	}
 	msg := strings.ToLower(err.Error())
-	if ge, ok := err.(*Error); ok {
+	if ge, ok := errors.AsType[*Error](err); ok {
 		msg += " " + strings.ToLower(ge.Stderr)
 	}
 	for _, s := range authErrorSigns {

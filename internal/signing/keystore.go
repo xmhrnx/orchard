@@ -18,6 +18,8 @@ type keystoreSource interface {
 	StoreKeystore(context.Context, string, []byte) (string, error)
 }
 
+// CreateKeystore generates an Android upload key for project and stores it
+// in the matched Coffer app.
 func CreateKeystore(ctx context.Context, x Executor, src keystoreSource, dir string, project coffer.Project) error {
 	if err := recheck(ctx, dir, project); err != nil {
 		return err
@@ -84,10 +86,12 @@ func CreateKeystore(ctx context.Context, x Executor, src keystoreSource, dir str
 	}
 	defer os.RemoveAll(tmp)
 	staged := filepath.Join(tmp, "keystore.release")
-	args := []string{"-genkeypair", "-storetype", "PKCS12", "-keystore", staged,
+	args := []string{
+		"-genkeypair", "-storetype", "PKCS12", "-keystore", staged,
 		"-alias", "release", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
 		"-storepass:env", keystoreEnv, "-keypass:env", keystoreEnv,
-		"-dname", "CN=" + artifactName(c.App.Name)}
+		"-dname", "CN=" + artifactName(c.App.Name),
+	}
 	if err := x.Run("Generating keystore.release", jdk("keytool"), args, map[string]string{keystoreEnv: pass}, false, nil); err != nil {
 		return err
 	}

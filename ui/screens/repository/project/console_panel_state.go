@@ -21,6 +21,8 @@ type ConsolePanel struct {
 	newest   map[string]int
 	hidden   map[string]bool
 	snap     tasks.Snapshot
+	shown    *tasks.Task
+	version  uint64
 	list     *giode.LazyListElement
 	stop     *giode.ButtonElement
 	again    *giode.ButtonElement
@@ -60,10 +62,15 @@ func NewConsolePanel(e *env.Env, repoID func() string) *ConsolePanel {
 func (c *ConsolePanel) Layout(gtx giode.Context) giode.Dimensions {
 	c.follow()
 	if !c.Visible() {
+		c.snap, c.shown = tasks.Snapshot{}, nil
 		return consolePanelView().Layout(gtx)
 	}
 	t := c.task()
-	c.snap = t.Snapshot()
+	// Copying the output on every frame would allocate it all over again
+	// while the user scrolls.
+	if v := t.Version(); c.shown != t || c.version != v {
+		c.snap, c.shown, c.version = t.Snapshot(), t, v
+	}
 	chips := []giode.Element{}
 	for _, x := range c.env.Tasks.Tasks(c.repoID()) {
 		chips = append(chips, c.chip(x))

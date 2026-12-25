@@ -15,8 +15,10 @@ func TestAPIMessage(t *testing.T) {
 	}{
 		{"github message", `{"message":"Not Found","documentation_url":"x"}`, "Not Found"},
 		{"gitlab message array", `{"message":["first","second"]}`, "first; second"},
-		{"gitlab message object", `{"message":{"name":["has already been taken"],"base":["is invalid"]}}`,
-			"base is invalid; name has already been taken"},
+		{
+			"gitlab message object", `{"message":{"name":["has already been taken"],"base":["is invalid"]}}`,
+			"base is invalid; name has already been taken",
+		},
 		{"oauth error", `{"error":"invalid_token","error_description":"Token expired"}`, "Token expired"},
 		{"plain error", `{"error":"insufficient_scope"}`, "insufficient_scope"},
 		{"bitbucket error object", `{"type":"error","error":{"message":"Repository not found"}}`, "Repository not found"},

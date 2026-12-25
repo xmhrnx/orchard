@@ -32,7 +32,7 @@ func (s *ScrubSecretsCard) Reset() { s.secrets.SetText("") }
 
 func (s *ScrubSecretsCard) confirm() {
 	var secrets []string
-	for _, l := range strings.Split(s.secrets.Text(), "\n") {
+	for l := range strings.SplitSeq(s.secrets.Text(), "\n") {
 		if l = strings.TrimSpace(l); l != "" {
 			secrets = append(secrets, l)
 		}

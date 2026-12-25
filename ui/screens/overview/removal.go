@@ -1,6 +1,7 @@
 package overview
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
@@ -28,7 +29,7 @@ func (d *RemoveReposDialog) removeFromList() {
 			return
 		}
 		d.env.Toasts.Show(giode.ToastSuccess, "Removed "+components.Plural(len(ids), "repository", "repositories")+" from the list")
-		d.removed(ids)
+		d.forget(ids)
 	})
 }
 
@@ -38,10 +39,18 @@ func (d *RemoveReposDialog) moveToTrash() {
 	d.env.WS.Trash(ids, func(trashed int, err error) {
 		if trashed > 0 {
 			d.env.Toasts.Show(giode.ToastSuccess, "Moved "+components.Plural(trashed, "repository", "repositories")+" to the trash")
-			d.removed(ids)
+			d.forget(ids)
 		}
 		d.env.Fail("Deleting", err)
 	})
+}
+
+// forget drops what the app still holds of the repositories that went.
+func (d *RemoveReposDialog) forget(ids []string) {
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return d.env.WS.Repo(id) != nil })
+	d.env.Tasks.Forget(ids...)
+	d.env.Nav.Forget(ids...)
+	d.removed(ids)
 }
 
 // atRisk lists the work in these repositories that deleting would lose.

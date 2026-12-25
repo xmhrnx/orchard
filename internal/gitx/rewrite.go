@@ -63,8 +63,10 @@ func ReplaceText(ctx context.Context, dir string, secrets []string) error {
 	}
 	defer os.Remove(f.Name())
 	for _, s := range secrets {
-		if _, err := fmt.Fprintln(f, s); err != nil {
-			f.Close()
+		// Spell the rule out: a bare line starting with "regex:" or
+		// "glob:", or containing "==>", means something else to filter-repo.
+		if _, err := fmt.Fprintf(f, "literal:%s==>***REMOVED***\n", s); err != nil {
+			_ = f.Close()
 			return err
 		}
 	}
@@ -110,8 +112,7 @@ func SquashLast(ctx context.Context, dir string, n int, message string) error {
 
 // RewordHead changes the message of the latest commit.
 func RewordHead(ctx context.Context, dir, message string) error {
-	_, err := runInput(ctx, dir, message, "commit", "--amend", "--only", "-F", "-")
-	return err
+	return runInput(ctx, dir, message, "commit", "--amend", "--only", "-F", "-")
 }
 
 // ForcePushAll replaces every branch and tag on remote with the local
@@ -159,7 +160,7 @@ func purgeBackups(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	for _, ref := range strings.Fields(out) {
+	for ref := range strings.FieldsSeq(out) {
 		if _, err := run(ctx, dir, "update-ref", "-d", ref); err != nil {
 			return err
 		}

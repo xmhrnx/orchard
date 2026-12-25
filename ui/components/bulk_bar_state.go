@@ -23,7 +23,6 @@ func NewBulkBar(sel *Selection, one, many string, actions ...giode.Element) *Bul
 }
 
 func (b *BulkBar) layoutBar(gtx giode.Context) giode.Dimensions {
-
 	return b.layoutBarView().Layout(gtx)
 }
 

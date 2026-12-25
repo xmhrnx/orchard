@@ -1,0 +1,123 @@
+# golangci-lint run ./internal/... checks everything without a window.
+# The ui packages are .gox views, which only compile through the giode
+# command; `giode test -vet=all ./...` covers those.
+version: "2"
+
+run:
+  timeout: 5m
+  build-tags:
+    - integration
+
+linters:
+  default: standard
+  enable:
+    - asciicheck
+    - bidichk
+    - contextcheck
+    - durationcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - forcetypeassert
+    - gocritic
+    - gosec
+    - intrange
+    - makezero
+    - misspell
+    - modernize
+    - nilerr
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - reassign
+    - revive
+    - rowserrcheck
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - usetesting
+    - wastedassign
+  settings:
+    errcheck:
+      exclude-functions:
+        # Closing something only read from, or removing a temporary file
+        # on the way out, has no failure worth reporting.
+        - (*os.File).Close
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+        - (net.Conn).Close
+        - (net.Listener).Close
+        - (*os.Process).Kill
+        - os.Remove
+        - os.RemoveAll
+    exhaustive:
+      default-signifies-exhaustive: true
+    gosec:
+      excludes:
+        # Orchard runs git and build tools on folders the user picks:
+        # a variable path or command is the point of the app.
+        - G204
+        - G304
+        - G703
+        # Cloned folders and shared build outputs follow the user's umask.
+        - G301
+        - G306
+        # Bounded file descriptors and user IDs.
+        - G115
+        # SHA-1 names repositories and matches Apple's certificate
+        # fingerprints. It protects nothing.
+        - G401
+        - G505
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    perfsprint:
+      strconcat: false
+      string-format: false
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: error-naming
+        - name: error-return
+        - name: errorf
+        - name: exported
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: var-declaration
+    staticcheck:
+      checks:
+        - all
+        # Several messages start with a product name (Coffer, Xcode).
+        - -ST1005
+        # Style rewrites that read no better.
+        - -QF1001
+        - -QF1002
+  exclusions:
+    presets:
+      - common-false-positives
+    rules:
+      - path: _test\.go
+        linters:
+          - contextcheck
+          - errcheck
+          - forcetypeassert
+          - gosec
+          - prealloc
+          - unparam
+
+formatters:
+  enable:
+    - gofumpt
+  settings:
+    gofumpt:
+      module-path: orchard
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

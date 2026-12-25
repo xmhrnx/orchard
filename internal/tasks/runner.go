@@ -20,8 +20,13 @@ type Runner struct {
 	pending bool
 }
 
-// keepFinished is how many finished tasks a repository keeps.
-const keepFinished = 6
+const (
+	// keepFinished is how many finished tasks a repository keeps.
+	keepFinished = 6
+	// maxFinishedBytes is how much output finished tasks keep between
+	// them, over all repositories. The oldest go first.
+	maxFinishedBytes = 2 << 20
+)
 
 // NewRunner returns a runner reporting changes to changed.
 func NewRunner(changed func()) *Runner { return &Runner{changed: changed} }
@@ -63,6 +68,7 @@ func (r *Runner) start(repoID, dir, kind, title string, steps []project.Command,
 	}
 	r.tasks = append(r.tasks, t)
 	r.prune(repoID)
+	r.trim()
 	r.mu.Unlock()
 	go func() {
 		defer close(t.done)
@@ -118,6 +124,17 @@ func (r *Runner) Remove(t *Task) {
 	r.notify()
 }
 
+// Forget drops the finished tasks of repositories no longer tracked.
+// Running ones carry on until they end or Orchard quits.
+func (r *Runner) Forget(repoIDs ...string) {
+	r.mu.Lock()
+	r.tasks = slices.DeleteFunc(r.tasks, func(t *Task) bool {
+		return slices.Contains(repoIDs, t.RepoID) && t.State() != Running
+	})
+	r.mu.Unlock()
+	r.notify()
+}
+
 // StopAll stops every running task, when the app quits.
 func (r *Runner) StopAll() {
 	r.mu.Lock()
@@ -144,14 +161,31 @@ func (r *Runner) StopAll() {
 // prune drops a repository's oldest finished tasks beyond keepFinished.
 func (r *Runner) prune(repoID string) {
 	finished := 0
-	for i := len(r.tasks) - 1; i >= 0; i-- {
-		t := r.tasks[i]
+	for i, t := range slices.Backward(r.tasks) {
+
 		if t.RepoID != repoID || t.State() == Running {
 			continue
 		}
 		if finished++; finished > keepFinished {
 			r.tasks = slices.Delete(r.tasks, i, i+1)
 		}
+	}
+}
+
+// trim drops the oldest finished tasks once finished output is over
+// budget. The newest finished task always stays.
+func (r *Runner) trim() {
+	total := 0
+	for i, t := range slices.Backward(r.tasks) {
+		size, running := t.logSize()
+		if running {
+			continue
+		}
+		if total > 0 && total+size > maxFinishedBytes {
+			r.tasks = slices.Delete(r.tasks, i, i+1)
+			continue
+		}
+		total += size
 	}
 }
 

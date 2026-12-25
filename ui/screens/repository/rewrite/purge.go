@@ -54,7 +54,7 @@ func (p *PurgePathsCard) findLargest() {
 func (p *PurgePathsCard) targets() []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, l := range strings.Split(p.paths.Text(), "\n") {
+	for l := range strings.SplitSeq(p.paths.Text(), "\n") {
 		if l = strings.TrimSpace(l); l != "" && !seen[l] {
 			seen[l] = true
 			out = append(out, l)

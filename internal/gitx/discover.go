@@ -17,7 +17,8 @@ var skippedDirs = map[string]bool{
 
 // Discover walks root up to maxDepth folders deep and returns every work
 // tree it finds. It does not descend into a repository once found, so
-// nested submodules are left to their parent.
+// nested submodules are left to their parent. Only root itself has to be
+// readable.
 func Discover(ctx context.Context, root string, maxDepth int) ([]string, error) {
 	root = filepath.Clean(root)
 	baseDepth := strings.Count(root, string(os.PathSeparator))
@@ -26,7 +27,14 @@ func Discover(ctx context.Context, root string, maxDepth int) ([]string, error) 
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if err != nil || !d.IsDir() {
+		if err != nil {
+			if path == root {
+				return err
+			}
+			// Leave out folders this user can't read.
+			return nil
+		}
+		if !d.IsDir() {
 			return nil
 		}
 		name := d.Name()

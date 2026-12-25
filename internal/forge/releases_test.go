@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -18,9 +19,11 @@ func TestSortReleasesMarksTheNewestStableAsLatest(t *testing.T) {
 		{Tag: "v4", Draft: true},
 	})
 	order := ""
+	var orderSb21 strings.Builder
 	for _, r := range list {
-		order += r.Tag + " "
+		orderSb21.WriteString(r.Tag + " ")
 	}
+	order += orderSb21.String()
 	if order != "v4 v3-rc v2 v1 " {
 		t.Errorf("order = %q, want drafts first then newest", order)
 	}

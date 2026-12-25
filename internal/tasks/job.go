@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -21,10 +22,12 @@ type Job struct {
 	runner *Runner
 }
 
+// StartJob runs work as a task, for steps that a command line can't express.
 func (r *Runner) StartJob(repoID, dir, kind, title string, work func(context.Context, *Job) error) *Task {
 	return r.start(repoID, dir, kind, title, nil, work)
 }
 
+// Log adds a line written by Orchard itself.
 func (j *Job) Log(text string) {
 	j.task.append(Line{Text: text, Info: true})
 	j.runner.notify()
@@ -93,7 +96,7 @@ func (j *Job) command(bin string, args []string) *exec.Cmd {
 // runStep runs ordinary project commands whose arguments can be logged.
 func (j *Job) runStep(step project.Command) error {
 	if len(step.Args) == 0 {
-		return fmt.Errorf("project command is empty")
+		return errors.New("project command is empty")
 	}
 	display := "$ " + strings.Join(step.Args, " ")
 	bin, err := tools.Find(step.Args[0])

@@ -18,8 +18,7 @@ func CreateCommit(ctx context.Context, dir string, opts CommitOptions) error {
 	if opts.All {
 		args = append(args, "--all")
 	}
-	_, err := runInput(ctx, dir, opts.Message, args...)
-	return err
+	return runInput(ctx, dir, opts.Message, args...)
 }
 
 // UndoLastCommit moves HEAD back one commit, keeping its changes staged.

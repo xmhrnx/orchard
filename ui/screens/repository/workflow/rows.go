@@ -44,7 +44,7 @@ func (v *View) row(r forge.WorkflowRun) giode.Element {
 		if title == "" {
 			title = r.Workflow
 		}
-		return runRowContent(r, title, meta, []components.MenuItem{components.MenuItem{Icon: "external", Label: "Open in browser", Run: func() { v.env.OpenURL(r.WebURL) }}, components.MenuItem{Icon: "copy", Label: "Copy link", Run: func() { v.env.Copy("Link", r.WebURL) }}, components.MenuSeparator, components.MenuItem{Icon: "fetch", Label: "Re-run", Run: func() { v.confirmBulk(actRerun, []string{r.ID}) }}, components.MenuItem{Icon: "stop", Label: "Cancel", Run: func() { v.confirmBulk(actCancel, []string{r.ID}) }}, components.MenuItem{Icon: "trash", Label: "Delete", Run: func() { v.confirmBulk(actDelete, []string{r.ID}) }}})
+		return runRowContent(r, title, meta, []components.MenuItem{{Icon: "external", Label: "Open in browser", Run: func() { v.env.OpenURL(r.WebURL) }}, {Icon: "copy", Label: "Copy link", Run: func() { v.env.Copy("Link", r.WebURL) }}, components.MenuSeparator, {Icon: "fetch", Label: "Re-run", Run: func() { v.confirmBulk(actRerun, []string{r.ID}) }}, {Icon: "stop", Label: "Cancel", Run: func() { v.confirmBulk(actCancel, []string{r.ID}) }}, {Icon: "trash", Label: "Delete", Run: func() { v.confirmBulk(actDelete, []string{r.ID}) }}})
 	})
 }
 

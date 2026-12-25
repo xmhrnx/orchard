@@ -1,6 +1,9 @@
 package gitx
 
-import "testing"
+import (
+	"maps"
+	"testing"
+)
 
 func TestParseRemoteTagsKeepsObjectAndCommit(t *testing.T) {
 	out := "aaa\trefs/tags/v1\nbbb\trefs/tags/v2\nccc\trefs/tags/v2^{}\nddd\trefs/heads/main\n"
@@ -25,9 +28,7 @@ func TestPlanTagDeletions(t *testing.T) {
 		KeepLocal:  {Name: "clash", RemoteObject: "o2"},
 	} {
 		want := map[string]TagDeletion{"clash": clash}
-		for k, d := range common {
-			want[k] = d
-		}
+		maps.Copy(want, common)
 		checkPlan(t, PlanTagDeletions(local, remote, names, conflict), want)
 	}
 }

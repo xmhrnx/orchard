@@ -32,7 +32,7 @@ func copyExclusive(src, dst string, mode os.FileMode) (err error) {
 
 func publish(ctx context.Context, x Executor, dir, artifacts string) error {
 	parent := filepath.Join(dir, "dist", "signed")
-	if err := os.MkdirAll(parent, 0755); err != nil {
+	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return err
 	}
 	stage, err := os.MkdirTemp(parent, ".staging-")
@@ -55,7 +55,7 @@ func publish(ctx context.Context, x Executor, dir, artifacts string) error {
 				return err
 			}
 		} else {
-			if err := copyExclusive(from, to, 0644); err != nil {
+			if err := copyExclusive(from, to, 0o644); err != nil {
 				return err
 			}
 		}

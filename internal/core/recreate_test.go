@@ -2,12 +2,13 @@ package core
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -96,15 +97,16 @@ func TestRecreateRelease(t *testing.T) {
 					t.Error("missing login")
 				}
 				switch r.Method {
-				case "GET":
-					if missing {
+				case http.MethodGet:
+					switch {
+					case missing:
 						body = []byte("[]")
-					} else if kind == forge.GitLab {
+					case kind == forge.GitLab:
 						body, _ = json.Marshal(fixture)
-					} else {
+					default:
 						body, _ = json.Marshal([]any{fixture})
 					}
-				case "DELETE":
+				case http.MethodDelete:
 					events = append(events, "delete")
 					id := "42"
 					if kind == forge.GitLab {
@@ -117,7 +119,7 @@ func TestRecreateRelease(t *testing.T) {
 					if scenario == "delete-refused" {
 						status = 403
 					}
-				case "POST":
+				case http.MethodPost:
 					events = append(events, "create")
 					if err := json.NewDecoder(r.Body).Decode(&posted); err != nil {
 						t.Fatal(err)
@@ -142,7 +144,7 @@ func TestRecreateRelease(t *testing.T) {
 				default:
 					t.Errorf("unexpected method %s", r.Method)
 				}
-				return &http.Response{StatusCode: status, Status: fmt.Sprint(status), Body: io.NopCloser(strings.NewReader(string(body))), Request: r}, nil
+				return &http.Response{StatusCode: status, Status: strconv.Itoa(status), Body: io.NopCloser(strings.NewReader(string(body))), Request: r}, nil
 			})
 			ctx := t.Context()
 			before, err := gitx.SnapshotTag(ctx, dir, origin, "v1.2.3")
@@ -294,7 +296,7 @@ func TestRecreateRequiresReleaseAccess(t *testing.T) {
 		if r.Method != http.MethodGet {
 			t.Errorf("unexpected write during failed lookup: %s", r.Method)
 		}
-		return nil, fmt.Errorf("release service unavailable")
+		return nil, errors.New("release service unavailable")
 	})
 	for _, account := range []forge.Account{{}, {ID: "unsupported", Kind: forge.Bitbucket}, {ID: "missing", Kind: forge.GitHub}} {
 		if _, err := w.PrepareRecreation(ctx, dir, origin, snap.Name, account, "me/app"); err == nil {
