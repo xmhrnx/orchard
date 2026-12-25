@@ -1,0 +1,74 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/internal/core"
+	"orchard/ui/theme"
+)
+
+func (c *RepoRow) bindControls(id string, act *RepoActions) {
+	c.box = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={c.handleSelect} />
+	c.pull = <NewIconAction icon="pull" hint="Pull" onClick={c.action(act.Pull)} />
+	c.menu = <giode.Menu>
+		         <iconItem icon={GlyphSource("pull")} label="Pull" onClick={c.action(act.Pull)} />
+		         <iconItem icon={GlyphSource("fetch")} label="Fetch" onClick={c.action(act.Fetch)} />
+		         <iconItem icon={GlyphSource("push")} label="Push" onClick={c.action(act.Push)} />
+		         <separator />
+		         <iconItem icon={GlyphSource("folder")} label="Show in file manager" onClick={c.action(act.Reveal)} />
+		         <iconItem icon={GlyphSource("terminal")} label="Open terminal here" onClick={c.action(act.Terminal)} />
+		         <iconItem icon={GlyphSource("copy")} label="Copy path" onClick={c.action(act.CopyPath)} />
+		         <iconItem icon={GlyphSource("pin")} label="Pin / unpin" onClick={c.action(act.TogglePin)} />
+		         <separator />
+		         <iconItem icon={GlyphSource("trash")} label="Remove…" onClick={c.action(act.Remove)} />
+	         </giode.Menu>
+	c.press = <giode.Pressable content={c.content} label={"Open " + id} onClick={c.handleOpen} context={c.menu} />
+}
+
+func repoRowMore(onClick func()) *IconAction {
+	return <NewIconAction icon="dots" hint="More" onClick={onClick} />
+}
+
+func (c *RepoRow) view() giode.Element {
+	return <box style={{Width: -1}}>
+		       {c.press}
+		       {c.menu}
+	       </box>
+}
+
+func (c *RepoRow) contentView(bg giode.Color, r *core.RepoState) giode.Element {
+	return <stack style={{Width: -1}}>
+		       <row style={{
+			       Width: -1, Height: repoRowHeight, Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+			       Padding: giode.SymmetricInset(8, 0), Background: bg, BorderRadius: theme.Radius, Transition: theme.HoverFade,
+		       }}>
+			       {c.box}
+			       <row style={{FlexGrow: 1, Gap: 12, MinWidth: 160, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+				       <text style={theme.Ellipsis(theme.Strong)}>{r.Name}</text>
+				       <visible if={r.Pinned}>
+					       <Glyph name="pin" size={12} color={theme.Muted} />
+				       </visible>
+				       <visible if={r.Group != ""}>
+					       <text style={theme.Caption}>{r.Group}</text>
+				       </visible>
+				       <box style={{FlexGrow: 1}}>
+					       <visible if={r.Err != nil && r.Busy == ""}>
+						       <text style={theme.Ellipsis(theme.Tinted(theme.Caption, theme.Danger))}>{errorText(r)}</text>
+					       </visible>
+					       <visible if={r.Err == nil || r.Busy != ""}>
+						       <text style={theme.Ellipsis(theme.CodeDim)}>{ShortPath(r.Path)}</text>
+					       </visible>
+				       </box>
+			       </row>
+			       <box style={{Width: 190}}>
+				       <BranchLabel st={r.Status} />
+			       </box>
+			       <box style={{Width: 210}}>
+				       <RepoStatus r={r} />
+			       </box>
+			       {c.pull}
+			       {c.more}
+		       </row>
+		       <box style={{Width: -1, Height: 1, Background: giode.Mix("theme.border", "theme.background", 0.7)}} />
+	       </stack>
+}

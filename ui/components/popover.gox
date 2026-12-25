@@ -16,9 +16,8 @@ func (p *Popover) newOutside(content2 func(giode.PressState) giode.Element) *gio
 
 func (p *Popover) newPopoverView() giode.Element {
 	return <box style={{
-		       Padding: giode.UniformInset(14), BorderRadius: 14, Background: theme.Raised,
-		       BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.border", 0.25),
-		       BoxShadow: giode.BoxShadow{Y: 16, Blur: 40, Color: "#00000088"},
+		       Padding: giode.UniformInset(14), BorderRadius: theme.RadiusLarge, Background: theme.Raised,
+		       BorderWidth: 1, BorderColor: theme.Edge,
 	       }}>
 		       <p.content />
 	       </box>

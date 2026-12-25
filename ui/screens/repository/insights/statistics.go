@@ -60,7 +60,7 @@ func CommunityCard(c *forge.Community) giode.Element {
 		communityHealth(c),
 	}
 	for _, f := range c.Files {
-		icon, color, state := "check", theme.Primary, "present"
+		icon, color, state := "check", theme.Success, "present"
 		if !f.Present {
 			icon, color, state = "minus", theme.Faint, "missing"
 		}

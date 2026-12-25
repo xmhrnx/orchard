@@ -149,7 +149,10 @@ command palette.
 - Shortcuts: `Ctrl/⌘+Shift+U` update all, `Ctrl/⌘+Shift+F` fetch all, `F5` refresh,
   `Ctrl/⌘+1/2/3/,` for the pages, `Alt+←` back.
 - Open a repository in the file manager or a terminal, copy paths and hashes.
-- Dark ("night orchard") and light ("morning orchard") themes in honey and charcoal, the
+- The top bar shows the orchard as a row of trees, one per repository: green tips are clean,
+  orange ones are changed files, amber ones commits to push, and pink roots commits to pull.
+  Click a tree to open its repository. The filters over the list use the same colours.
+- Dark ("night orchard") and light ("morning orchard") themes in bark, leaf and bone, the
   system's own window frame styled to match (on a Mac the content runs under the title bar, with
   the native traffic lights), and animated transitions.
 
@@ -225,8 +228,8 @@ ui/                  GOX views and their Go state and event handlers
   app.gox            the root view and page transitions
   theme/             palettes, fonts and shared style tokens
   env/               what screens share: window, workspace, toasts, navigation
-  shell/             window bar, sidebar, command palette and Coffer connection
-  components/        controls, cards and dialogs shared across features
+  shell/             window bar, top bar, command palette and Coffer connection
+  components/        controls, trees, rows and dialogs shared across features
   screens/
     overview/        repository list, scanning and removal
     account/         connected hosting accounts
@@ -259,5 +262,5 @@ in memory. It needs no hosting account or display server.
 
 ## Fonts
 
-Inter and JetBrains Mono are bundled under the SIL Open Font License; their licenses are in
+Inter, JetBrains Mono and Bricolage Grotesque are bundled under the SIL Open Font License; their licenses are in
 `assets/fonts`.

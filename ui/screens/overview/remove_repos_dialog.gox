@@ -16,7 +16,7 @@ func (d *RemoveReposDialog) bindControls() {
 
 func removalHeading(title string) giode.Element {
 	return <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       <box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: theme.DangerSoft}}>
+		       <box style={{Padding: giode.UniformInset(9), BorderRadius: theme.RadiusLarge, Background: theme.DangerSoft}}>
 			       <components.Glyph name="trash" size={20} color={theme.Danger} />
 		       </box>
 		       <text style={theme.Heading}>{title}</text>
@@ -39,7 +39,7 @@ func warningLine(l string) giode.Element {
 }
 
 func removeReposDialogContentStack(lines []giode.Element) giode.Element {
-	return <stack style={{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.AccentSoft}}>
+	return <stack style={{Width: -1, Gap: 4, Padding: giode.UniformInset(12), BorderRadius: theme.Radius, Background: theme.WarningSoft}}>
 		       {...lines}
 	       </stack>
 }

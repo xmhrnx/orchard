@@ -13,9 +13,7 @@ func rowView(s gitx.Stash, items []components.MenuItem) giode.Element {
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(12, 10), BorderRadius: theme.Radius, Background: theme.Raised,
 	       }}>
-		       <box style={{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.AccentSoft}}>
-			       <components.Glyph name="stash" size={16} color={theme.Accent} />
-		       </box>
+		       <components.Glyph name="stash" size={16} color={theme.Muted} />
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
 			       <text style={theme.Ellipsis(theme.Strong)}>{s.Message}</text>
 			       <text style={theme.CodeDim}>{s.Ref + " · " + components.Ago(s.When)}</text>

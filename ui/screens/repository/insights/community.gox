@@ -15,12 +15,12 @@ func communityHeading(c *forge.Community) giode.Element {
 		       <box style={{FlexGrow: 1}}>
 			       <text style={theme.Overline}>Community standards</text>
 		       </box>
-		       <text style={{FontSize: 15, FontWeight: giode.FontWeightBold, Color: theme.Primary}}>{fmt.Sprintf("%d%%", c.Health)}</text>
+		       <text style={{FontSize: 15, FontWeight: giode.FontWeightSemiBold, Color: theme.Primary}}>{fmt.Sprintf("%d%%", c.Health)}</text>
 	       </row>
 }
 
 func communityHealth(c *forge.Community) giode.Element {
-	return <components.ShareBar label="Health" value="" share={float64(c.Health) / 100} color={theme.Primary} />
+	return <components.ShareBar label="Health" value="" share={float64(c.Health) / 100} color={theme.Success} />
 }
 
 func communityFileRow(icon string, color giode.Color, f forge.CommunityFile, state string) giode.Element {

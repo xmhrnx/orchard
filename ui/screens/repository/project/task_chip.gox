@@ -10,7 +10,7 @@ import (
 func taskLabel(bg giode.Color, t *tasks.Task, fg giode.Color) giode.Element {
 	return <row style={{
 		       Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(10, 5), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+		       Padding: giode.SymmetricInset(10, 5), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
 	       }}>
 		       {stateDot(t.State())}
 		       <text style={theme.Ellipsis(giode.Styles{FontSize: 12.5, Color: fg, MaxWidth: 220})}>{t.Title}</text>

@@ -2,7 +2,6 @@ package components
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"orchard/ui/theme"
 )
@@ -25,40 +24,21 @@ func CardPairs(cards []giode.Element) []giode.Element {
 	return rows
 }
 
-// frameBox builds a frame; fillInner makes the surface fill the frame
-// even when the content is shorter, for frames sized by their parent.
+// frameBox builds a frame; fillInner makes it fill the space its parent
+// gives it even when the content is shorter.
 func frameBox(st giode.Styles, fillInner bool, kids []giode.Element) giode.Element {
-	radius := st.BorderRadius
-	if radius == 0 {
-		radius = theme.RadiusLarge
+	if st.BorderRadius == 0 {
+		st.BorderRadius = theme.RadiusLarge
 	}
-	inner := st
-	inner.BorderRadius = radius - 1
-	if inner.Background == "" {
-		inner.Background = theme.Surface
+	if st.Background == "" {
+		st.Background = theme.Surface
 	}
-	if inner.FlexDirection == "" {
-		inner.FlexDirection = giode.FlexDirectionColumn
+	if st.FlexDirection == "" {
+		st.FlexDirection = giode.FlexDirectionColumn
 	}
-	inner.Width, inner.Height, inner.FlexGrow = properties.Width(fill(int(st.Width))), properties.Height(fill(int(st.Height))), 0
-	if fillInner {
-		inner.Width, inner.Height = -1, -1
+	if fillInner && st.Height == 0 && st.FlexGrow == 0 {
+		st.Height = -1
 	}
-	inner.Margin = giode.Inset{}
-	return frameBoxView(st, radius, inner, kids)
-}
-
-// Keep the rim to two stops. Giode clips each extra gradient segment
-// with a path covering the panel, which grows the GPU texture atlas.
-var frameRim = giode.Linear(180,
-	giode.Mix("theme.primary", "theme.border", 0.28),
-	giode.Mix("theme.border", "theme.background", 0.5),
-)
-
-// fill makes the inner surface fill a frame with a fixed or filling size.
-func fill(v int) int {
-	if v != 0 {
-		return -1
-	}
-	return 0
+	st.BorderWidth, st.BorderColor = 1, theme.Hairline
+	return frameBoxView(st, kids)
 }

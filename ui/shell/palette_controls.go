@@ -71,7 +71,12 @@ func (c *CommandPalette) content() giode.Element {
 }
 
 // Layout draws the palette while open.
-func (c *CommandPalette) Layout(gtx giode.Context) giode.Dimensions { return c.dlg.Layout(gtx) }
+func (c *CommandPalette) Layout(gtx giode.Context) giode.Dimensions {
+	if !c.open {
+		c.all = nil // Two commands a repository; nothing needs them until it opens.
+	}
+	return c.dlg.Layout(gtx)
+}
 
 func (c *CommandPalette) row(i int) giode.Element {
 	return giode.Keyed("palette-row", i, func() *giode.PressableElement {

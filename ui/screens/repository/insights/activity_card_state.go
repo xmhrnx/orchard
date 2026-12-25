@@ -8,7 +8,6 @@ import (
 
 	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/theme"
 )
 
 func weekdayRows(weeks []forge.WeekCount) []rankRow {
@@ -51,7 +50,7 @@ func (c *ActivityCard) Set(weeks []forge.WeekCount, pending bool) {
 	c.weeks, c.pending = weeks, pending
 	// Bars are drawn on a category axis, one category per week.
 	labels := make([]string, len(weeks))
-	s := chart.Series{Name: "Commits", Color: theme.Primary, Values: make([]float64, len(weeks))}
+	s := chart.Series{Name: "Commits", Color: "theme.chart1", Values: make([]float64, len(weeks))}
 	for i, w := range weeks {
 		labels[i] = w.Week.Format("Jan 2")
 		s.Values[i] = float64(w.Count)

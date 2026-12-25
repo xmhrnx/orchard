@@ -16,7 +16,7 @@ func (d *ConfirmDialog) bindControls(run func()) {
 func (d *ConfirmDialog) contentView(soft giode.Color, icon string, tint giode.Color, ok *giode.ButtonElement) giode.Element {
 	return <stack style={{Gap: 14, Width: 420}}>
 		       <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       <box style={{Padding: giode.UniformInset(9), BorderRadius: 12, Background: soft}}>
+			       <box style={{Padding: giode.UniformInset(9), BorderRadius: theme.RadiusLarge, Background: soft}}>
 				       <Glyph name={icon} size={20} color={tint} />
 			       </box>
 			       <text style={theme.Heading}>{d.title}</text>

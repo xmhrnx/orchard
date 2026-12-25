@@ -31,11 +31,11 @@ func accountList(cards []giode.Element) giode.Element {
 }
 
 func (s *Screen) view(body giode.Element) giode.Element {
-	return <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
+	return <components.Page>
 		       <components.PageHeader title="Accounts" subtitle="Hosting services you're signed in to.">{s.add}</components.PageHeader>
 		       <s.note />
 		       {body}
 		       {s.dialog}
 		       {s.confirm}
-	       </stack>
+	       </components.Page>
 }

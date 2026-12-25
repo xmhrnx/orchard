@@ -9,22 +9,13 @@ import (
 	"orchard/ui/theme"
 )
 
-func connectionBadge(bg giode.Color, mark image.Image, fg giode.Color, statusColor giode.Color, subtitle string) giode.Element {
-	return <row style={{
-		       Width: -1, Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Background: bg, BorderWidth: 1, BorderColor: theme.Hairline, BorderRadius: 12,
-		       Padding: giode.SymmetricInset(7, 5), Cursor: giode.CursorPointer, Transition: theme.HoverFade,
-	       }}>
+func connectionBadge(bg giode.Color, mark image.Image) giode.Element {
+	return <box style={{Padding: giode.UniformInset(3), Background: bg, BorderRadius: theme.Radius, Transition: theme.HoverFade}}>
 		       <visible if={mark == nil}>
-			       <components.Glyph name="lock" size={22} color={theme.Faint} />
+			       <components.Glyph name="lock" size={20} color={theme.Muted} />
 		       </visible>
 		       <visible if={mark != nil}>
-			       <image image={mark} style={{Width: 36, Height: 36}} />
+			       <image image={mark} style={{Width: 28, Height: 28}} />
 		       </visible>
-		       <stack style={{Gap: 1, FlexGrow: 1}}>
-			       <text style={theme.Tinted(theme.Strong, fg)}>Coffer</text>
-			       <text style={theme.Tinted(theme.Caption, statusColor)}>{subtitle}</text>
-		       </stack>
-		       <components.Glyph name="chevron-right" size={13} color={theme.Faint} />
-	       </row>
+	       </box>
 }

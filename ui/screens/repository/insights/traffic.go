@@ -6,7 +6,6 @@ import (
 
 	"orchard/internal/forge"
 	"orchard/ui/components"
-	"orchard/ui/theme"
 )
 
 // TrafficCard charts a repository's daily views and clones, each with
@@ -34,8 +33,8 @@ func (c *TrafficCard) Set(t *forge.Traffic) {
 
 // trafficSeries turns days into a total and, when known, a uniques line.
 func trafficSeries(total, uniques string, days []forge.DayCount, withUniques bool) []chart.Series {
-	all := chart.Series{Name: total, Color: theme.Primary}
-	people := chart.Series{Name: uniques, Color: theme.Info, Kind: chart.Line}
+	all := chart.Series{Name: total, Color: "theme.chart1"}
+	people := chart.Series{Name: uniques, Color: "theme.chart2", Kind: chart.Line}
 	for _, d := range days {
 		x := chart.TimeX(d.Day)
 		all.Points = append(all.Points, chart.Point{X: x, Y: float64(d.Count)})

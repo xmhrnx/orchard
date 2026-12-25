@@ -34,18 +34,6 @@ func (s *Screen) item(i int) giode.Element {
 		}
 	}
 	key := sec.Key
-	info := components.SectionInfo{Icon: sectionIcon(sec.Kind), Title: sec.Title, Count: len(sec.Repos), Behind: behind, Collapsed: s.collapsed[key]}
+	info := components.SectionInfo{Title: sec.Title, Count: len(sec.Repos), Behind: behind, Collapsed: s.collapsed[key]}
 	return itemView(key, info, func() { s.collapsed[key] = !s.collapsed[key] }, func() { s.runOn(core.OpPull, ids) })
-}
-
-func sectionIcon(kind string) string {
-	switch kind {
-	case core.SectionHost:
-		return "server"
-	case core.SectionGroup:
-		return "layers"
-	case core.SectionLocal:
-		return "folder"
-	}
-	return "link"
 }

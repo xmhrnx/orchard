@@ -18,7 +18,7 @@ func runRowContent(r forge.WorkflowRun, title string, meta []string, items []com
 			       <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>
 		       </stack>
 		       <stack style={{Width: 110, Gap: 3, Align: giode.AlignEnd}}>
-			       <text style={{FontSize: 12, FontWeight: giode.FontWeightMedium, Color: runColor(r.State)}}>{r.State.Title()}</text>
+			       <text style={{FontSize: 12, Color: runColor(r.State)}}>{r.State.Title()}</text>
 			       <text style={theme.Caption}>{strings.TrimSpace(components.Duration(r.Duration()) + "  " + components.Ago(r.Created))}</text>
 		       </stack>
 		       <components.RowMenu scope="run" key={r.ID} items={items} />

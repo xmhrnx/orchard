@@ -13,7 +13,7 @@ import (
 func commitRowView(bg giode.Color, row graph.Row, lanes int, c gitx.Commit, subjectStyle giode.Styles, maxRefBadges int, st CommitRowState) giode.Element {
 	return <row style={{
 		       Width: -1, Height: GraphRowH, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Right: 14}, Background: bg, BorderRadius: 8, Transition: theme.HoverFade,
+		       Padding: giode.Inset{Right: 14}, Background: bg, BorderRadius: theme.Radius, Transition: theme.HoverFade,
 	       }}>
 		       <GraphCell row={row} lanes={lanes} head={st.Head} merge={c.IsMerge()} />
 		       <row style={{FlexGrow: 1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>

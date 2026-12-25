@@ -14,7 +14,7 @@ func commandRowBox() giode.Element {
 func commandRowContent(bg giode.Color, cur Command, fg giode.Color) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(12, 9), BorderRadius: 10, Background: bg,
+		       Padding: giode.SymmetricInset(12, 9), BorderRadius: theme.RadiusLarge, Background: bg,
 	       }}>
 		       <components.Glyph name={cur.Icon} size={16} color={fg} />
 		       <box style={{FlexGrow: 1}}>

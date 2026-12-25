@@ -10,12 +10,7 @@ import (
 // action that fills it; action may be nil.
 func EmptyState(icon, title, body string, action giode.Element) giode.Element {
 	return <stack style={{Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.SymmetricInset(24, 48)}}>
-		       <box style={{
-			       Padding: giode.UniformInset(18), BorderRadius: theme.RadiusPill,
-			       Background: theme.PrimarySoft, BorderWidth: 1, BorderColor: giode.Mix("theme.primary", "theme.surface", 0.3),
-		       }}>
-			       <Glyph name={icon} size={30} color={theme.Primary} />
-		       </box>
+		       <Glyph name={icon} size={28} color={theme.Muted} />
 		       <text style={theme.Heading}>{title}</text>
 		       <text style={{FontSize: 13, Color: theme.Muted, TextAlign: giode.TextAlignCenter, MaxWidth: 380}}>{body}</text>
 		       <visible if={action != nil}>

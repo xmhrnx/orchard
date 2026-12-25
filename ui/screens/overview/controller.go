@@ -4,7 +4,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/checkbox"
 	"github.com/xmhrnx/giode/v2/ui/components/dropdown"
-	"github.com/xmhrnx/giode/v2/ui/components/segmented"
 
 	"orchard/internal/core"
 	"orchard/internal/store"
@@ -17,18 +16,22 @@ var groupByOptions = []struct {
 	by    core.GroupBy
 	label string
 }{
-	{core.GroupByHost, "Group by host"},
-	{core.GroupByGroup, "Group by my groups"},
+	{core.GroupByHost, "By host"},
+	{core.GroupByGroup, "By group"},
 	{core.GroupByNone, "No grouping"},
 }
 
-// Screen is the overview of every tracked repository: headline
-// numbers, filters, and the list with bulk update controls.
+// Screen is the overview of every tracked repository: the treeline,
+// filters that count each state, and the list with bulk controls.
 type Screen struct {
 	env        *env.Env
 	sel        *components.Selection
 	search     *components.SearchBox
-	filter     *segmented.Control
+	filter     *components.FilterBar
+	counts     [filterIssues + 1]int
+	trees      *components.Treeline
+	lit        map[string]bool
+	narrow     bool // too narrow for one row of controls
 	selectAll  *checkbox.Checkbox
 	list       *giode.LazyListElement
 	rows       []*core.RepoState
@@ -70,7 +73,7 @@ func (s *Screen) handleRemove() { s.confirmRemove(s.sel.Keys()) }
 
 // New creates the overview. Create it once.
 func New(e *env.Env) *Screen {
-	s := &Screen{env: e, sel: components.NewSelection(), collapsed: map[string]bool{}}
+	s := &Screen{env: e, sel: components.NewSelection(), collapsed: map[string]bool{}, lit: map[string]bool{}}
 	labels := make([]string, len(groupByOptions))
 	current := 0
 	for i, o := range groupByOptions {
@@ -84,6 +87,7 @@ func New(e *env.Env) *Screen {
 	})
 	s.groupBy.SetSelected(current)
 	s.bindSearchControls()
+	s.trees = components.NewTreeline(e.WS.Repos, e.Nav.OpenRepo, func(r *core.RepoState) bool { return s.lit[r.ID] })
 	s.scan = NewScanDialog(e)
 	s.prompt = newPrompt()
 	s.remove = NewRemoveReposDialog(e, func(ids []string) { s.sel.SetAll(ids, false) })
@@ -94,6 +98,7 @@ func New(e *env.Env) *Screen {
 
 // Layout draws the screen.
 func (s *Screen) Layout(gtx giode.Context) giode.Dimensions {
+	s.narrow = gtx.Constraints.Max.X < gtx.Dp(1240)
 	s.collectRows()
 	s.buildItems()
 	return s.view().Layout(gtx)

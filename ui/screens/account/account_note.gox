@@ -9,10 +9,10 @@ import (
 
 func (s *Screen) note() giode.Element {
 	return <row style={{
-		       Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(14), BorderRadius: 12,
-		       Background: theme.InfoSoft, Wrap: giode.WrapNoWrap,
+		       Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(14), BorderRadius: theme.RadiusLarge,
+		       Background: theme.Surface, BorderWidth: 1, BorderColor: theme.Hairline, Wrap: giode.WrapNoWrap,
 	       }}>
-		       <components.Glyph name="lock" size={16} color={theme.Info} />
+		       <components.Glyph name="lock" size={16} color={theme.Muted} />
 		       <text style={{FontSize: 12.5, Color: theme.Text, LineHeight: 18}}>Orchard connects signed-in gh and glab accounts automatically. To use a different login or an access token, choose Connect account.</text>
 	       </row>
 }

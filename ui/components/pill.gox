@@ -10,11 +10,11 @@ import (
 func Pill(icon, text string, fg, bg giode.Color) giode.Element {
 	return <row style={{
 		       Gap: 4, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(8, 3), BorderRadius: theme.RadiusPill, Background: bg,
+		       Padding: giode.SymmetricInset(7, 2), BorderRadius: theme.RadiusSmall, Background: bg,
 	       }}>
 		       <visible if={icon != ""}>
 			       <Glyph name={icon} size={12} color={fg} />
 		       </visible>
-		       <text style={{FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg, MaxWidth: pillMaxText, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{text}</text>
+		       <text style={{FontSize: 11.5, Color: fg, MaxWidth: pillMaxText, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}}>{text}</text>
 	       </row>
 }

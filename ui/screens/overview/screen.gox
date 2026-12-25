@@ -10,9 +10,9 @@ import (
 
 func (s *Screen) bindListControls() {
 	s.list = <giode.LazyList count={s.listCount} key={s.listKey} item={s.item} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, TrackColor: "transparent"}}} />
-	s.add = <components.Button label="Add folder" icon="folder-plus" kind={components.Secondary} onClick={s.addFolder} />
-	s.scanBtn = <components.Button label="Scan" icon="search" kind={components.Secondary} onClick={s.scanFolder} />
-	s.fetchAll = <components.Button label="Fetch all" icon="fetch" kind={components.Secondary} onClick={s.handleFetchAll} />
+	s.add = <components.Button label="Add" icon="plus" kind={components.Secondary} onClick={s.addFolder} />
+	s.scanBtn = <components.Button label="Scan" icon="" kind={components.Secondary} onClick={s.scanFolder} />
+	s.fetchAll = <components.Button label="Fetch all" icon="" kind={components.Secondary} onClick={s.handleFetchAll} />
 	s.updateAll = <components.Button label="Update all" icon="pull" kind={components.Primary} onClick={s.handleUpdateAll} />
 	s.addFirst = <components.Button label="Add a folder" icon="folder-plus" kind={components.Primary} onClick={s.addFolder} />
 	s.cloneFirst = <components.Button label="Clone a repository" icon="clone" kind={components.Secondary} onClick={s.handleCloneFirst} />
@@ -26,13 +26,13 @@ func (s *Screen) bindListControls() {
 }
 
 func (s *Screen) bindSearchControls() {
-	s.search = <components.NewSearchBox placeholder="Filter by name, path, branch or group" />
-	s.filter = <giode.Input.Segmented options={repoFilterNames} />
+	s.search = <components.NewSearchBox placeholder="Name, path, branch…" />
+	s.filter = <components.NewFilterBar filters={s.filters()} />
 	s.selectAll = <giode.Input.Checkbox label="" style={{Background: theme.Primary, BorderColor: theme.Muted}} onChange={s.handleSelectAllChange} />
 }
 
 func newGroupBy(labels []string, onChange func(i int)) *dropdown.Select {
-	return <giode.Input.Select style={components.FieldStyle(giode.Styles{Width: 190})} options={labels} onChange={onChange} />
+	return <giode.Input.Select style={components.FieldStyle(giode.Styles{Width: 150, FontSize: 13, Padding: giode.SymmetricInset(10, 7)})} options={labels} onChange={onChange} />
 }
 
 func newPrompt() *components.PromptDialog {
@@ -41,15 +41,7 @@ func newPrompt() *components.PromptDialog {
 
 func (s *Screen) view() giode.Element {
 	return <box style={{Width: -1, Height: -1}}>
-		       <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
-			       <components.PageHeader title="Repositories" subtitle={repoSummary(s.env.WS.Repos())}>
-				       {s.add}
-				       {s.scanBtn}
-				       {s.fetchAll}
-				       {s.updateAll}
-			       </components.PageHeader>
-			       <s.body />
-		       </stack>
+		       <s.body />
 		       <box style={{Position: giode.PositionAbsolute, Bottom: 24, Left: giode.Flush, Right: giode.Flush, Justify: giode.JustifyCenter, ZIndex: 5}}>
 			       {s.bulk}
 		       </box>

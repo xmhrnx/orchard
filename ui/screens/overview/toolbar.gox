@@ -3,12 +3,50 @@ package overview
 import "github.com/xmhrnx/giode/v2"
 
 func (s *Screen) toolbar() giode.Element {
-	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 14}}}>
-		       {s.selectAll}
-		       <box style={{FlexGrow: 1, MinWidth: 220}}>
-			       {s.search}
-		       </box>
-		       {s.filter}
+	if s.narrow {
+		return s.narrowToolbar()
+	}
+	return <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <s.filterControls />
+		       <s.searchControl />
 		       {s.groupBy}
+		       <s.orchardActions />
+	       </row>
+}
+
+func (s *Screen) narrowToolbar() giode.Element {
+	return <stack style={{Width: -1, Gap: 8}}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <s.filterControls />
+			       </box>
+			       {s.groupBy}
+		       </row>
+		       <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <s.searchControl />
+			       <s.orchardActions />
+		       </row>
+	       </stack>
+}
+
+func (s *Screen) filterControls() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 8}}}>
+		       {s.selectAll}
+		       {s.filter}
+	       </row>
+}
+
+func (s *Screen) searchControl() giode.Element {
+	return <box style={{FlexGrow: 1}}>
+		       {s.search}
+	       </box>
+}
+
+func (s *Screen) orchardActions() giode.Element {
+	return <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       {s.add}
+		       {s.scanBtn}
+		       {s.fetchAll}
+		       {s.updateAll}
 	       </row>
 }

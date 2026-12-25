@@ -13,18 +13,20 @@ import (
 
 // Font families registered by LoadFonts.
 const (
-	Sans = "Inter"
-	Mono = "JetBrains Mono"
+	Sans  = "Inter"
+	Mono  = "JetBrains Mono"
+	Title = "Bricolage Grotesque"
 )
 
-// LoadFonts registers the bundled Inter and JetBrains Mono faces.
+// LoadFonts registers the bundled faces. Each one parsed costs over a
+// megabyte for as long as the app runs, so text is set in two weights of
+// Inter, one of JetBrains Mono, and one of Bricolage Grotesque for titles.
 func LoadFonts() error {
 	// Register only Orchard's faces. RegisterFont would append them to the
 	// complete Go font collection, keeping both sets parsed for the window.
 	var faces []font.FontFace
 	for _, name := range []string{
-		"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
-		"JetBrainsMono-Regular.ttf", "JetBrainsMono-Medium.ttf",
+		"Inter-Regular.ttf", "Inter-SemiBold.ttf", "JetBrainsMono-Regular.ttf", "BricolageGrotesque-SemiBold.ttf",
 	} {
 		data, err := fs.ReadFile(assets.Fonts, "fonts/"+name)
 		if err != nil {

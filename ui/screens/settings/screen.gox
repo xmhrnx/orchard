@@ -61,10 +61,10 @@ func (s *Screen) newScroll() *scroll.Scroll {
 }
 
 func (s *Screen) view() giode.Element {
-	return <stack style={{Width: -1, Height: -1, Gap: 22, Padding: giode.Inset{Top: 26, Left: 32, Right: 32}}}>
+	return <components.Page>
 		       <components.PageHeader title="Settings" subtitle="Make Orchard work the way you do." />
 		       <box style={{Width: -1, FlexGrow: 1}}>
 			       {s.scroll}
 		       </box>
-	       </stack>
+	       </components.Page>
 }

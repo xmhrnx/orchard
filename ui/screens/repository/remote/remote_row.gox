@@ -13,9 +13,7 @@ func rowView(r gitx.Remote, items []components.MenuItem) giode.Element {
 		       Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
 		       Padding: giode.SymmetricInset(14, 12), BorderRadius: theme.Radius, Background: theme.Raised,
 	       }}>
-		       <box style={{Padding: giode.UniformInset(8), BorderRadius: 9, Background: theme.InfoSoft}}>
-			       <components.Glyph name="globe" size={16} color={theme.Info} />
-		       </box>
+		       <components.Glyph name="globe" size={16} color={theme.Muted} />
 		       <stack style={{FlexGrow: 1, Gap: 4}}>
 			       <text style={theme.Strong}>{r.Name}</text>
 			       <stack style={{Gap: 2}}>

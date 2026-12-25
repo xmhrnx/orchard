@@ -4,6 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
+	"orchard/ui/theme"
 )
 
 func (s *Screen) newTabs(tabs []components.Tab) *components.TabStrip {
@@ -15,7 +16,7 @@ func repositoryNotFound() giode.Element {
 }
 
 func (s *Screen) view() giode.Element {
-	return <stack style={{Width: -1, Height: -1, Gap: 18, Padding: giode.Inset{Top: 22, Left: 28, Right: 28, Bottom: 20}}}>
+	return <stack style={{Width: -1, Height: -1, Gap: 14, Padding: giode.Inset{Top: 14, Left: theme.Gutter, Right: theme.Gutter, Bottom: 16}}}>
 		       {s.header}
 		       {s.tabs}
 		       <box style={{Width: -1, FlexGrow: 1}}>

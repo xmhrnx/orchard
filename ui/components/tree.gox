@@ -1,0 +1,29 @@
+package components
+
+import "github.com/xmhrnx/giode/v2"
+
+func emblemView(draw func(p *giode.Painter)) giode.Element {
+	return <canvas style={{Width: 64, Height: 64}} draw={draw} />
+}
+
+func saplingView(draw func(p *giode.Painter)) giode.Element {
+	return <canvas style={{Width: 220, Height: 110}} draw={draw} />
+}
+
+func groundView(height int, draw func(p *giode.Painter)) giode.Element {
+	return <canvas style={{FlexGrow: 1, Height: groundHeight(height)}} draw={draw} />
+}
+
+func (t *treeSlot) canvas(width, height int, draw func(p *giode.Painter)) giode.Element {
+	return <canvas style={{Width: slotWidth(width), Height: groundHeight(height)}} draw={draw} />
+}
+
+func (t *treeSlot) newPress(name string) *giode.PressableElement {
+	return <giode.Pressable content={t.content} label={"Open " + name} onClick={t.handleOpen} />
+}
+
+func treelineView(slots []giode.Element) giode.Element {
+	return <row style={{Width: -1, Wrap: giode.WrapNoWrap}}>
+		       {...slots}
+	       </row>
+}

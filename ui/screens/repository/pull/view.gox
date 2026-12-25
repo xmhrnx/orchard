@@ -59,7 +59,7 @@ func (v *View) view() giode.Element {
 				       </box>
 				       <visible if={v.linked}>
 					       <visible if={v.loadErr != nil && len(v.pulls) > 0}>
-						       <components.Pill icon="alert" text="Couldn't refresh: showing the last list" fg={theme.Warning} bg={theme.AccentSoft} />
+						       <components.Pill icon="alert" text="Couldn't refresh: showing the last list" fg={theme.Warning} bg={theme.WarningSoft} />
 					       </visible>
 					       <components.Pill icon="server" text={v.account.Kind.Title()} fg={theme.Info} bg={theme.InfoSoft} />
 					       {v.reload}

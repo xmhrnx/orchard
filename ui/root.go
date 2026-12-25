@@ -1,5 +1,5 @@
 // Package ui is Orchard's interface: the root view wiring the window
-// frame, sidebar, screens and overlays together.
+// frame, top bar, screens and overlays together.
 package ui
 
 import (
@@ -22,7 +22,7 @@ type Root struct {
 	discovering bool
 	env         *env.Env
 	bar         *shell.WindowBar
-	sidebar     *shell.Sidebar
+	top         *shell.TopBar
 	palette     *shell.CommandPalette
 	repos       *overview.Screen
 	repo        *repository.Screen
@@ -46,7 +46,7 @@ func New(app *giode.App, ws *core.Workspace, runner *tasks.Runner) *Root {
 	r.coffer = shell.NewCofferConnection(e)
 	e.OpenCoffer = r.coffer.Open
 	e.CofferConnected = r.coffer.Connected
-	r.sidebar = shell.NewSidebar(e, r.openPalette, r.toggleTheme, r.coffer.Badge)
+	r.top = shell.NewTopBar(e, r.openPalette, r.coffer.Badge)
 	r.palette = shell.NewCommandPalette(r.commands)
 	r.repos = overview.New(e)
 	r.repo = repository.New(e)

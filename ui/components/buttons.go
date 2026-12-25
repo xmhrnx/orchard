@@ -21,12 +21,11 @@ const (
 // Button makes a themed button with an optional leading glyph. Create
 // it once and lay it out every frame.
 func Button(label, icon string, kind ButtonKind, onClick func()) *giode.ButtonElement {
-	st := giode.Styles{BorderRadius: theme.Radius, FontSize: 13, Padding: giode.SymmetricInset(14, 8)}
+	st := giode.Styles{BorderRadius: theme.Radius, FontSize: 13, Padding: giode.SymmetricInset(12, 7)}
 	variant := giode.VariantContained
 	switch kind {
 	case Primary:
-		st.BackgroundGradient = giode.Linear(135, "theme.primary", giode.Mix("theme.primary", "theme.secondary", 0.45))
-		st.Color = theme.OnPrimary
+		st.Background, st.Color = theme.Action, theme.Text
 	case Secondary:
 		st.Background, st.Color = theme.Raised, theme.Text
 		st.BorderColor, st.BorderWidth = theme.Hairline, 1

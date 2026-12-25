@@ -1,0 +1,66 @@
+package shell
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/components"
+	"orchard/ui/theme"
+)
+
+func (t *TopBar) bindControls(openPalette func()) {
+	t.home = <giode.Pressable content={t.brand} label="Orchard, all repositories" onClick={t.handleHome} />
+	t.search = <components.SearchTrigger onClick={openPalette} />
+}
+
+func (t *TopBar) brand(ps giode.PressState) giode.Element {
+	return <row style={{Gap: 9, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <components.LogoMark size={26} />
+		       <text style={{FontSize: 18, FontFamily: theme.Title, FontWeight: giode.FontWeightSemiBold, Color: theme.Text}}>Orchard</text>
+	       </row>
+}
+
+func (l *navLink) newPress(label string) *giode.PressableElement {
+	return <giode.Pressable content={l.content} label={label} onClick={l.handleClick} />
+}
+
+func (l *navLink) view(fg giode.Color, weight giode.FontWeight, bg giode.Color) giode.Element {
+	return <box style={{Padding: giode.SymmetricInset(10, 6), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade}}>
+		       <text style={{FontSize: 13, FontWeight: weight, Color: fg}}>{l.label}</text>
+	       </box>
+}
+
+func working(n int) giode.Element {
+	return <text style={theme.Caption}>{fmt.Sprintf("Working on %d…", n)}</text>
+}
+
+func (t *TopBar) view(links []giode.Element, middle giode.Element, horizon bool, busy int) giode.Element {
+	return <stack style={{Width: -1}}>
+		       <row style={{Width: -1, Height: topBarHeight, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: theme.Canvas}}>
+			       <row style={{Gap: 18, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: theme.Gutter}}}>
+				       {t.home}
+				       <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+					       {...links}
+				       </row>
+			       </row>
+			       <box style={{FlexGrow: 1}}>
+				       <visible if={middle != nil}>
+					       {middle}
+				       </visible>
+			       </box>
+			       <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Right: theme.Gutter - 6}}}>
+				       <visible if={busy > 0}>
+					       {working(busy)}
+				       </visible>
+				       <box style={{Width: 172}}>
+					       {t.search}
+				       </box>
+				       <t.coffer />
+			       </row>
+		       </row>
+		       <visible if={horizon}>
+			       <box style={{Width: -1, Height: 1, Background: theme.Hairline}} />
+		       </visible>
+	       </stack>
+}

@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"github.com/xmhrnx/giode/v2"
+
 	"orchard/internal/core"
 	"orchard/ui/env"
 	"orchard/ui/shell"
@@ -15,12 +17,12 @@ func (r *Root) commands() []shell.Command {
 		ids = append(ids, repo.ID)
 	}
 	cmds := []shell.Command{
-		{Icon: "pull", Title: "Update all repositories", Hint: "Mod+Shift+U", Run: func() { e.WS.Run(core.OpPull, ids, e.Report) }},
-		{Icon: "fetch", Title: "Fetch all repositories", Hint: "Mod+Shift+F", Run: func() { e.WS.Run(core.OpFetch, ids, e.Report) }},
-		{Icon: "grid", Title: "Go to repositories", Hint: "Mod+1", Run: func() { e.Nav.Open(env.PageRepos) }},
-		{Icon: "clone", Title: "Clone a repository", Hint: "Mod+2", Run: func() { e.Nav.Open(env.PageClone) }},
-		{Icon: "user", Title: "Manage accounts", Hint: "Mod+3", Run: func() { e.Nav.Open(env.PageAccounts) }},
-		{Icon: "settings", Title: "Open settings", Hint: "Mod+,", Run: func() { e.Nav.Open(env.PageSettings) }},
+		{Icon: "pull", Title: "Update all repositories", Hint: giode.FormatShortcut("Mod+Shift+U"), Run: func() { e.WS.Run(core.OpPull, ids, e.Report) }},
+		{Icon: "fetch", Title: "Fetch all repositories", Hint: giode.FormatShortcut("Mod+Shift+F"), Run: func() { e.WS.Run(core.OpFetch, ids, e.Report) }},
+		{Icon: "grid", Title: "Go to repositories", Hint: giode.FormatShortcut("Mod+1"), Run: func() { e.Nav.Open(env.PageRepos) }},
+		{Icon: "clone", Title: "Clone a repository", Hint: giode.FormatShortcut("Mod+2"), Run: func() { e.Nav.Open(env.PageClone) }},
+		{Icon: "user", Title: "Manage accounts", Hint: giode.FormatShortcut("Mod+3"), Run: func() { e.Nav.Open(env.PageAccounts) }},
+		{Icon: "settings", Title: "Open settings", Hint: giode.FormatShortcut("Mod+,"), Run: func() { e.Nav.Open(env.PageSettings) }},
 		{Icon: "download", Title: "Check for Orchard updates", Run: r.settings.Updates.Check},
 		{Icon: "sun", Title: "Toggle light / dark theme", Run: r.toggleTheme},
 	}

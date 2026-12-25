@@ -4,13 +4,20 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/ui/components"
+	"orchard/ui/theme"
 )
 
 func (s *Screen) plantYourFirstTree() giode.Element {
-	return <components.EmptyState icon="branch" title="Plant your first tree" body="Add repositories already on this computer, scan a folder for all of them at once, or clone new ones from GitHub, GitLab and friends." action={<row style={{Gap: 10}}>
-		                                                                                                                                                                                                                              {s.addFirst}
-		                                                                                                                                                                                                                              {s.cloneFirst}
-	                                                                                                                                                                                                                              </row>} />
+	return <stack style={{Width: -1, Align: giode.AlignCenter, Gap: 12, Padding: giode.Inset{Top: 72}}}>
+		       <components.Sapling />
+		       <text style={theme.Display}>Plant your first tree</text>
+		       <text style={{FontSize: 13.5, LineHeight: 20, Color: theme.Muted, TextAlign: giode.TextAlignCenter, MaxWidth: 430}}>Add repositories already on this computer, scan a folder for all of them at once, or clone new ones from GitHub, GitLab and friends.</text>
+		       <row style={{Gap: 8, Margin: giode.Inset{Top: 8}}}>
+			       {s.addFirst}
+			       {s.scanBtn}
+			       {s.cloneFirst}
+		       </row>
+	       </stack>
 }
 
 func (s *Screen) bodyBox() giode.Element {
@@ -24,8 +31,11 @@ func repoListNothingMatches() giode.Element {
 }
 
 func (s *Screen) bodyView(list giode.Element) giode.Element {
-	return <stack style={{Width: -1, Height: -1, Gap: 18}}>
-		       <s.toolbar />
-		       {list}
+	return <stack style={{Width: -1, Height: -1}}>
+		       {s.trees}
+		       <stack style={{Width: -1, FlexGrow: 1, Gap: 6, Padding: giode.Inset{Top: 6, Left: theme.Gutter, Right: theme.Gutter}}}>
+			       <s.toolbar />
+			       {list}
+		       </stack>
 	       </stack>
 }

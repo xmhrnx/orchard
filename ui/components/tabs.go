@@ -10,18 +10,15 @@ import (
 // Tab is one entry of a TabStrip. Count, when set, shows a number.
 type Tab struct {
 	Label string
-	Icon  string
 	Count func() int
 }
 
-// TabStrip is a row of tabs in a sunken track; the active tab rises out
-// of it as a raised chip with an underline. When the tabs don't fit,
-// only the active tab keeps its glyph, and past that the track scrolls
-// sideways instead of wrapping.
+// TabStrip is a row of plain words on a hairline, the active one
+// underlined. When they don't fit, the strip scrolls sideways instead of
+// wrapping.
 type TabStrip struct {
 	tabs     []Tab
 	active   int
-	compact  bool
 	items    []*giode.PressableElement
 	onChange func(int)
 	track    *scroll.Scroll
@@ -53,22 +50,8 @@ func (t *TabStrip) Select(i int) {
 	}
 }
 
-// fullWidth estimates the strip's width in dp with every glyph shown:
-// padding, glyph and gap, about 7dp a letter, and room for a count.
-func (t *TabStrip) fullWidth() float64 {
-	w := 8.0
-	for _, tab := range t.tabs {
-		w += 2 + 20 + 22 + 7.1*float64(len(tab.Label))
-		if tab.Count != nil && tab.Count() > 0 {
-			w += 30
-		}
-	}
-	return w
-}
-
 // Layout draws the strip.
 func (t *TabStrip) Layout(gtx giode.Context) giode.Dimensions {
-	t.compact = float64(gtx.Constraints.Max.X) < t.fullWidth()*float64(gtx.Dp(100))/100
 	return t.view().Layout(gtx)
 }
 
@@ -82,25 +65,15 @@ func (t *TabStrip) row() giode.Element {
 
 func (t *TabStrip) tab(i int, s giode.PressState) giode.Element {
 	tab := t.tabs[i]
-	on := i == t.active
-	fg, bg := theme.Muted, giode.Color("transparent")
-	switch {
-	case on:
-		fg, bg = theme.Text, theme.Surface
-	case s.Hovered:
+	fg, weight, underline := theme.Muted, giode.FontWeightNormal, giode.Color("transparent")
+	if i == t.active {
+		fg, weight, underline = theme.Text, giode.FontWeightSemiBold, theme.Primary
+	} else if s.Hovered {
 		fg = theme.Text
 	}
 	count := 0
 	if tab.Count != nil {
 		count = tab.Count()
 	}
-	underline := giode.Color("transparent")
-	if on {
-		underline = theme.Primary
-	}
-	st := giode.Styles{Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 7), BorderRadius: 8, Background: bg, Transition: theme.HoverFade}
-	if on {
-		st.BoxShadow = giode.BoxShadow{Y: 2, Blur: 8, Color: "#00000040"}
-	}
-	return tabView(st, tab, fg, on || !t.compact, count, underline)
+	return tabView(tab, fg, weight, count, underline)
 }

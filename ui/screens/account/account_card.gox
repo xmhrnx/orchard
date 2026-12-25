@@ -13,7 +13,7 @@ func remove(onClick func()) *components.IconAction {
 
 func (c *AccountCard) view(tint giode.Color) giode.Element {
 	return <components.Frame st={giode.Styles{FlexDirection: giode.FlexDirectionRow, Width: 340, Gap: 14, Align: giode.AlignCenter, Padding: giode.UniformInset(16), Wrap: giode.WrapNoWrap}}>
-		       <box style={{Padding: giode.UniformInset(11), BorderRadius: 12, Background: giode.Mix(string(tint), "theme.surface", 0.15)}}>
+		       <box style={{Padding: giode.UniformInset(11), BorderRadius: theme.Radius, Background: giode.Mix(string(tint), "theme.surface", 0.15)}}>
 			       <components.Glyph name="server" size={20} color={tint} />
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 4}}>

@@ -31,6 +31,9 @@ func main() {
 	if debug.SetMemoryLimit(-1) > goMemoryBudget {
 		debug.SetMemoryLimit(goMemoryBudget)
 	}
+	// Collect twice as often as the default: the live heap is small, so the
+	// extra work is slight and garbage no longer doubles it.
+	debug.SetGCPercent(50)
 	// Keep controls for nearby frames without retaining a long scroll history.
 	giode.SetKeyedRetention(8)
 

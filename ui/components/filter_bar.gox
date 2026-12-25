@@ -1,0 +1,32 @@
+package components
+
+import (
+	"strconv"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+func filterPress(label string, content func(s giode.PressState) giode.Element, onClick func(giode.ClickEvent)) *giode.PressableElement {
+	return <giode.Pressable content={content} label={label} onClick={onClick} />
+}
+
+func filterView(label string, count int, fg, bg, dot giode.Color) giode.Element {
+	return <row style={{
+		       Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		       Padding: giode.SymmetricInset(10, 7), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       <visible if={dot != ""}>
+			       <box style={{Width: 7, Height: 7, BorderRadius: 4, Background: dot}} />
+		       </visible>
+		       <text style={{FontSize: 13, Color: fg}}>{label}</text>
+		       <text style={{FontSize: 13, FontWeight: giode.FontWeightSemiBold, Color: fg}}>{strconv.Itoa(count)}</text>
+	       </row>
+}
+
+func filterBarView(items []giode.Element) giode.Element {
+	return <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       {...items}
+	       </row>
+}

@@ -8,7 +8,6 @@ import (
 
 // SectionInfo is what a list section header shows.
 type SectionInfo struct {
-	Icon      string
 	Title     string
 	Count     int
 	Behind    int
@@ -40,12 +39,12 @@ func SectionHeaderFor(key string, info SectionInfo, onToggle, onUpdate func()) *
 
 func (h *SectionHeader) content(s giode.PressState) giode.Element {
 	i := h.info
-	chevron, fg := "chevron-down", theme.Text
+	chevron, fg := "chevron-down", theme.Muted
 	if i.Collapsed {
 		chevron = "chevron-right"
 	}
 	if s.Hovered {
-		fg = theme.Primary
+		fg = theme.Text
 	}
 
 	return h.contentView(chevron, i, fg)

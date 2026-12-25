@@ -1,5 +1,5 @@
 // Package shell is the app chrome around the screens: the window's
-// title bar, the sidebar and the command palette.
+// title bar, the top bar and the command palette.
 package shell
 
 import (

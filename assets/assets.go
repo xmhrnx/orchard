@@ -3,7 +3,7 @@ package assets
 
 import "embed"
 
-// Logo is the runtime window and sidebar icon. Packaging uses icon.png.
+// Logo is the runtime window and top bar icon. Packaging uses icon.png.
 //
 //go:embed brand/icon-256.png
 var Logo []byte

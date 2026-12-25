@@ -8,17 +8,16 @@ import (
 	"orchard/ui/theme"
 )
 
-func tabView(st giode.Styles, tab Tab, fg giode.Color, showIcon bool, count int, underline giode.Color) giode.Element {
-	return <stack style={{Gap: 3, Align: giode.AlignCenter}}>
-		       <row style={st}>
-			       <visible if={showIcon}>
-				       <Glyph name={tab.Icon} size={15} color={fg} />
-			       </visible>
-			       <text style={{FontSize: 13, FontWeight: giode.FontWeightMedium, Color: fg}}>{tab.Label}</text>
+func tabView(tab Tab, fg giode.Color, weight giode.FontWeight, count int, underline giode.Color) giode.Element {
+	return <stack style={{Gap: 7, Align: giode.AlignStretch}}>
+		       <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 4}}}>
+			       <text style={{FontSize: 13, FontWeight: weight, Color: fg}}>{tab.Label}</text>
 			       <visible if={count > 0}>
-				       <Pill icon="" text={strconv.Itoa(count)} fg={theme.Primary} bg={theme.PrimarySoft} />
+				       <text style={{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: theme.Warning}}>{strconv.Itoa(count)}</text>
 			       </visible>
 		       </row>
-		       <box style={{Width: 22, Height: 2, BorderRadius: 2, Background: underline}} />
+		       <box style={{Height: 2}}>
+			       <box style={{Position: giode.PositionAbsolute, Left: giode.Flush, Right: giode.Flush, Height: 2, Background: underline}} />
+		       </box>
 	       </stack>
 }

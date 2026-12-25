@@ -8,7 +8,7 @@ socket. Protect these installations from modification. Never run an
 untrusted copy of either app.
 
 Open and unlock Coffer. Orchard checks the connection automatically.
-Click **Coffer** in the sidebar to check immediately. Legacy pairing codes
+Click the **Coffer** icon in the top bar to check immediately. Legacy pairing codes
 and tokens are unused, and both apps must support v3.
 
 Open a Git checkout and select targets in **Build targets**. After Coffer

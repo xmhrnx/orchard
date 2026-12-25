@@ -5,10 +5,10 @@ import (
 	"context"
 	"image"
 	"image/png"
-	"strings"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/dialog"
+	"github.com/xmhrnx/giode/v2/ui/components/tooltip"
 
 	"orchard/assets"
 	"orchard/ui/env"
@@ -22,6 +22,7 @@ type CofferConnection struct {
 	err                     error
 	dialog                  *dialog.Dialog
 	badge                   *giode.PressableElement
+	badgeTip                *tooltip.Tooltip
 	icon, mutedIcon         image.Image
 	refresh, closeButton    *giode.ButtonElement
 	stopPoll                context.CancelFunc
@@ -36,6 +37,7 @@ func NewCofferConnection(e *env.Env) *CofferConnection {
 	c.icon, _ = png.Decode(bytes.NewReader(assets.CofferIcon))
 	c.mutedIcon, _ = png.Decode(bytes.NewReader(assets.CofferMutedIcon))
 	c.bindControls()
+	c.badgeTip = giode.Tooltip(c.badge, "Coffer")
 	return c
 }
 
@@ -61,24 +63,19 @@ func (c *CofferConnection) content() giode.Element {
 // Badge is the button showing whether Coffer answers.
 func (c *CofferConnection) Badge() giode.Element {
 	label, _ := c.status()
-	return c.badge.Label("Coffer: " + label)
+	label = "Coffer: " + label
+	c.badge.Label(label)
+	c.badgeTip.SetContent(label)
+	return c.badgeTip
 }
 
 func (c *CofferConnection) badgeContent(ps giode.PressState) giode.Element {
-	status, _ := c.status()
-	fg, statusColor, bg := theme.Muted, theme.Muted, theme.Sunken
-	mark := c.mutedIcon
+	mark, bg := c.mutedIcon, giode.Color("transparent")
 	if c.Connected() {
-		if theme.IsDark() {
-			statusColor = "#83D8A1"
-		} else {
-			statusColor = "#20623B"
-		}
-		fg, mark = theme.Text, c.icon
+		mark = c.icon
 	}
 	if ps.Hovered || ps.Pressed {
 		bg = theme.Hover
 	}
-	subtitle := strings.ToUpper(status[:1]) + status[1:]
-	return connectionBadge(bg, mark, fg, statusColor, subtitle)
+	return connectionBadge(bg, mark)
 }

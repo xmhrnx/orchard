@@ -22,7 +22,7 @@ func (b *RemoteBrowser) remoteRowContent(r forge.RemoteRepo, about string) giode
 					       <components.Pill icon="branch" text="fork" fg={theme.Muted} bg={theme.Hover} />
 				       </visible>
 				       <visible if={b.cloned(r)}>
-					       <components.Pill icon="check" text="on this computer" fg={theme.Primary} bg={theme.PrimarySoft} />
+					       <components.Pill icon="check" text="on this computer" fg={theme.Success} bg={theme.SuccessSoft} />
 				       </visible>
 			       </row>
 			       <text style={theme.Ellipsis(theme.Caption)}>{about}</text>

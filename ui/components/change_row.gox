@@ -12,10 +12,10 @@ import (
 func changeRowView(bg giode.Color, fg giode.Color, c gitx.FileChange, dir string) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 10, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(10, 6), BorderRadius: 8, Background: bg, Transition: theme.HoverFade,
+		       Padding: giode.SymmetricInset(10, 6), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
 	       }}>
 		       <box style={{Width: 20, Height: 20, BorderRadius: 5, Background: giode.Mix(string(fg), "theme.surface", 0.16), Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-			       <text style={{FontSize: 11, FontWeight: giode.FontWeightBold, FontFamily: theme.Mono, Color: fg}}>{c.Kind.Letter()}</text>
+			       <text style={{FontSize: 11, FontWeight: giode.FontWeightSemiBold, FontFamily: theme.Mono, Color: fg}}>{c.Kind.Letter()}</text>
 		       </box>
 		       <text style={theme.Ellipsis(theme.Body)}>{filepath.Base(c.Path)}</text>
 		       <box style={{FlexGrow: 1}}>

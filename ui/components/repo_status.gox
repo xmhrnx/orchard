@@ -14,7 +14,7 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 		       <visible if={r.Busy != ""}>
 			       <row style={{Gap: 6, Align: giode.AlignCenter}}>
-				       <Glyph name="fetch" size={14} color={theme.Primary} />
+				       <Glyph name="fetch" size={14} color={theme.Muted} />
 				       <text style={{FontSize: 12, Color: theme.Primary}}>{r.Busy + "…"}</text>
 			       </row>
 		       </visible>
@@ -23,7 +23,7 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 		       </visible>
 		       <visible if={r.Loaded && r.Busy == ""}>
 			       <visible if={r.AuthFailed}>
-				       <Pill icon="lock" text="Needs sign-in" fg={theme.Warning} bg={theme.AccentSoft} />
+				       <Pill icon="lock" text="Needs sign-in" fg={theme.Warning} bg={theme.WarningSoft} />
 			       </visible>
 			       <visible if={!r.AuthFailed && r.Err != nil}>
 				       <Pill icon="alert" text="Needs attention" fg={theme.Danger} bg={theme.DangerSoft} />
@@ -35,7 +35,7 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 				       <Pill icon="arrow-up" text={fmt.Sprint(st.Ahead)} fg={theme.Accent} bg={theme.AccentSoft} />
 			       </visible>
 			       <visible if={changes > 0}>
-				       <Pill icon="file" text={fmt.Sprintf("%d changed", changes)} fg={theme.Warning} bg={theme.AccentSoft} />
+				       <Pill icon="file" text={fmt.Sprintf("%d changed", changes)} fg={theme.Warning} bg={theme.WarningSoft} />
 			       </visible>
 			       <visible if={st.Stashes > 0}>
 				       <Pill icon="stash" text={fmt.Sprint(st.Stashes)} fg={theme.Muted} bg={theme.Hover} />
@@ -44,7 +44,7 @@ func repoStatusView(r *core.RepoState, st gitx.Status, changes int, clean bool) 
 				       <Pill icon="link" text="no upstream" fg={theme.Muted} bg={theme.Hover} />
 			       </visible>
 			       <visible if={clean}>
-				       <Pill icon="check" text="Up to date" fg={theme.Primary} bg={theme.PrimarySoft} />
+				       <Pill icon="check" text="Up to date" fg={theme.Success} bg="transparent" />
 			       </visible>
 		       </visible>
 	       </row>

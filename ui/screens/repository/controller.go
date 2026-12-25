@@ -52,12 +52,12 @@ func New(e *env.Env) *Screen {
 		insights.New(e),
 		rewrite.New(e),
 	}
-	s.tabs = s.newTabs([]components.Tab{{Label: "History", Icon: "history"}, {Label: "Changes", Icon: "file", Count: func() int {
+	s.tabs = s.newTabs([]components.Tab{{Label: "History"}, {Label: "Changes", Count: func() int {
 		if r := e.WS.Repo(s.id); r != nil {
 			return r.Status.ChangeCount()
 		}
 		return 0
-	}}, {Label: "Branches", Icon: "branch"}, {Label: "Tags", Icon: "tag"}, {Label: "Releases", Icon: "release"}, {Label: "Stashes", Icon: "stash"}, {Label: "Remotes", Icon: "globe"}, {Label: "Pull requests", Icon: "pull-request"}, {Label: "Workflows", Icon: "workflow"}, {Label: "Insights", Icon: "chart"}, {Label: "Rewrite", Icon: "scissors"}})
+	}}, {Label: "Branches"}, {Label: "Tags"}, {Label: "Releases"}, {Label: "Stashes"}, {Label: "Remotes"}, {Label: "Pull requests"}, {Label: "Workflows"}, {Label: "Insights"}, {Label: "Rewrite"}})
 	return s
 }
 

@@ -14,7 +14,7 @@ func (v *View) overviewFacts() giode.Element {
 func reportContentRow(n string) giode.Element {
 	return <row style={{Width: -1, Gap: 8, Align: giode.AlignCenter, Padding: giode.SymmetricInset(14, 10),
 		       BorderRadius: theme.Radius, Background: theme.InfoSoft}}>
-		       <components.Glyph name="lock" size={14} color={theme.Info} />
+		       <components.Glyph name="lock" size={14} color={theme.Muted} />
 		       <text style={{FontSize: 12.5, Color: theme.Text}}>{n}</text>
 	       </row>
 }

@@ -7,11 +7,10 @@ import (
 	"github.com/xmhrnx/giode/v2"
 
 	"orchard/internal/core"
-	"orchard/ui/components"
 )
 
 // repoListItem is a row of the overview list: a section header or a
-// repository card.
+// repository.
 type repoListItem struct {
 	section *core.RepoSection
 	repo    *core.RepoState
@@ -33,12 +32,24 @@ func (s *Screen) visibleIDs() []string {
 	return ids
 }
 
+// collectRows applies the filter and search, and counts what every
+// filter would show.
 func (s *Screen) collectRows() {
-	f := repoFilter(s.filter.Selected())
-	s.rows = s.rows[:0]
+	f, query := repoFilter(s.filter.Active()), strings.ToLower(strings.TrimSpace(s.search.Query()))
+	s.rows, s.counts = s.rows[:0], [filterIssues + 1]int{}
+	clear(s.lit)
 	for _, r := range s.env.WS.Repos() {
-		if f.matches(r, s.search.Query()) {
+		if !matchesQuery(r, query) {
+			continue
+		}
+		for i := range s.counts {
+			if repoFilter(i).includes(r) {
+				s.counts[i]++
+			}
+		}
+		if f.includes(r) {
 			s.rows = append(s.rows, r)
+			s.lit[r.ID] = true
 		}
 	}
 	s.sel.Retain(s.allIDs())
@@ -46,10 +57,10 @@ func (s *Screen) collectRows() {
 }
 
 // buildItems lays the filtered repositories out in sections, leaving out
-// the cards of folded sections.
+// the rows of folded sections.
 func (s *Screen) buildItems() {
 	// Sections reshuffle as remotes are read; a list showing its top
-	// stays at the top rather than following the card it showed first.
+	// stays at the top rather than following the row it showed first.
 	first, _ := s.list.VisibleRange()
 	atTop := first <= 0
 	before := ""
@@ -81,37 +92,4 @@ func (s *Screen) itemKey(i int) any {
 		return "section:" + it.section.Key
 	}
 	return s.items[i].repo.ID
-}
-
-// repoSummary is the one-line state of the whole orchard.
-func repoSummary(repos []*core.RepoState) string {
-	if len(repos) == 0 {
-		return "Everything you grow, in one place."
-	}
-	var behind, dirty, ahead int
-	for _, r := range repos {
-		if r.Status.Behind > 0 {
-			behind++
-		}
-		if r.Status.Dirty() {
-			dirty++
-		}
-		if r.Status.Ahead > 0 {
-			ahead++
-		}
-	}
-	parts := []string{components.Plural(len(repos), "repository", "repositories")}
-	if behind > 0 {
-		parts = append(parts, fmt.Sprintf("%d need updating", behind))
-	}
-	if dirty > 0 {
-		parts = append(parts, fmt.Sprintf("%d with local changes", dirty))
-	}
-	if ahead > 0 {
-		parts = append(parts, fmt.Sprintf("%d with unpushed commits", ahead))
-	}
-	if len(parts) == 1 {
-		parts = append(parts, "all up to date")
-	}
-	return strings.Join(parts, " · ")
 }

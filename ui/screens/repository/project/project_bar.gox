@@ -11,7 +11,7 @@ import (
 
 func (b *ProjectBar) bindControls(e *env.Env) {
 	b.popover = <components.NewPopover content={b.handlePopoverContent} />
-	b.run = <components.Button label="Run" icon="play" kind={components.Primary} onClick={b.handleRun} />
+	b.run = <components.Button label="Run" icon="play" kind={components.Secondary} onClick={b.handleRun} />
 	b.dev = <components.Button label="Dev" icon="terminal" kind={components.Secondary} onClick={b.handleDev} />
 	b.build = <components.Button label="Build" icon="release" kind={components.Secondary} onClick={b.startBuild} />
 	b.signedBuild = <components.Button label="Build signed" icon="lock" kind={components.Secondary} onClick={b.startSignedBuild} />

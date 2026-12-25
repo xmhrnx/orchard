@@ -1,25 +1,9 @@
 package components
 
-import (
-	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+import "github.com/xmhrnx/giode/v2"
 
-	"orchard/ui/theme"
-)
-
-func frameBoxView(st giode.Styles, radius properties.BorderRadius, inner giode.Styles, kids []giode.Element) giode.Element {
-	return <box style={{
-		       Width:              st.Width,
-		       Height:             st.Height,
-		       FlexGrow:           st.FlexGrow,
-		       Margin:             st.Margin,
-		       Padding:            giode.UniformInset(1),
-		       BorderRadius:       radius,
-		       BackgroundGradient: frameRim,
-		       BoxShadow:          giode.BoxShadow{Y: 10, Blur: 30, Color: theme.Shadow},
-	       }}>
-		       <box style={inner}>
-			       {...kids}
-		       </box>
+func frameBoxView(st giode.Styles, kids []giode.Element) giode.Element {
+	return <box style={st}>
+		       {...kids}
 	       </box>
 }

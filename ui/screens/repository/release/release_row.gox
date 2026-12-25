@@ -19,10 +19,8 @@ func recreateReleaseAction(onClick func()) *components.IconAction {
 }
 
 func releaseRowContent(bg giode.Color, r forge.Release, meta []string, recreate, show *components.IconAction) giode.Element {
-	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: 8}}>
-		       <box style={{Padding: giode.UniformInset(7), BorderRadius: 9, Background: theme.PrimarySoft}}>
-			       <components.Glyph name="release" size={16} color={theme.Primary} />
-		       </box>
+	return <row style={{Width: -1, Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: theme.Radius}}>
+		       <components.Glyph name="release" size={16} color={theme.Muted} />
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
 			       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
 				       <text style={theme.Ellipsis(theme.Strong)}>{releaseTitle(r)}</text>
@@ -33,7 +31,7 @@ func releaseRowContent(bg giode.Color, r forge.Release, meta []string, recreate,
 					       <components.Pill icon="" text="draft" fg={theme.Muted} bg={theme.Hover} />
 				       </visible>
 				       <visible if={!r.Latest && !r.Draft && r.Prerelease}>
-					       <components.Pill icon="" text="pre-release" fg={theme.Warning} bg={theme.AccentSoft} />
+					       <components.Pill icon="" text="pre-release" fg={theme.Warning} bg={theme.WarningSoft} />
 				       </visible>
 			       </row>
 			       <text style={theme.Ellipsis(theme.Caption)}>{strings.Join(meta, " · ")}</text>

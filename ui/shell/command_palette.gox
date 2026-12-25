@@ -13,15 +13,14 @@ func (c *CommandPalette) bindControls() {
 		          Background: "transparent", BorderColor: "transparent", FontSize: 15, Color: theme.Text, Padding: giode.SymmetricInset(4, 10),
 	          }} submit={c.handleFieldSubmit} onKeys={c.onKey, key.NameUpArrow, key.NameDownArrow} />
 	c.dlg = <giode.Dialog open={&c.open} content={c.content} style={{
-		        Background: theme.Surface, BorderRadius: 18, BorderWidth: 1,
-		        BorderColor: giode.Mix("theme.primary", "theme.border", 0.3),
-		        BoxShadow:   giode.BoxShadow{Y: 30, Blur: 80, Color: "#000000AA"},
+		        Background: theme.Surface, BorderRadius: theme.RadiusLarge, BorderWidth: 1,
+		        BorderColor: theme.Edge,
 	        }} padding={giode.UniformInset(10)} />
 }
 
 func (c *CommandPalette) contentRow() giode.Element {
 	return <row style={{Width: -1, Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 2), Wrap: giode.WrapNoWrap}}>
-		       <components.Glyph name="command" size={18} color={theme.Primary} />
+		       <components.Glyph name="search" size={16} color={theme.Muted} />
 		       <box style={{FlexGrow: 1}}>
 			       {c.field}
 		       </box>

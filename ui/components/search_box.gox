@@ -9,7 +9,7 @@ import (
 func (s *SearchBox) bindControls(placeholder string) {
 	s.field = <giode.Input.Text placeholder={placeholder} style={{
 		          Background: "transparent", BorderColor: "transparent", Color: theme.Text, FontSize: 13,
-		          Padding: giode.SymmetricInset(4, 7),
+		          Padding: giode.SymmetricInset(4, 6),
 	          }} />
 	s.clear = <NewIconAction icon="x" hint="Clear" onClick={s.Clear} />
 }
@@ -17,8 +17,8 @@ func (s *SearchBox) bindControls(placeholder string) {
 func (s *SearchBox) view(border giode.Color) giode.Element {
 	return <row style={{
 		       Width: -1, Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
-		       Padding: giode.Inset{Left: 12, Right: 6}, BorderRadius: theme.Radius,
-		       Background: theme.Sunken, BorderWidth: 1, BorderColor: border, MinHeight: 38,
+		       Padding: giode.Inset{Left: 10, Right: 6}, BorderRadius: theme.Radius,
+		       Background: theme.Sunken, BorderWidth: 1, BorderColor: border, MinHeight: 34,
 	       }}>
 		       <Glyph name="search" size={15} color={theme.Muted} />
 		       <box style={{FlexGrow: 1}}>

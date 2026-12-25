@@ -13,9 +13,7 @@ import (
 func (v *View) pagesCardView(status string, color giode.Color, p *forge.PagesSite, details []string) giode.Element {
 	return <components.Frame st={giode.Styles{Width: -1, Padding: giode.UniformInset(18), Gap: 8}}>
 		       <row style={{Width: -1, Align: giode.AlignCenter, Gap: 14, Wrap: giode.WrapNoWrap}}>
-			       <box style={{Width: 36, Height: 36, BorderRadius: 10, Background: theme.PrimarySoft, Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
-				       <components.Glyph name="globe" size={18} color={theme.Primary} />
-			       </box>
+			       <components.Glyph name="globe" size={18} color={theme.Muted} />
 			       <stack style={{FlexGrow: 1, Gap: 5}}>
 				       <row style={{Align: giode.AlignCenter, Gap: 10}}>
 					       <text style={theme.Strong}>GitHub Pages</text>

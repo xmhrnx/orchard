@@ -46,7 +46,7 @@ func kindTint(k forge.Kind) string {
 	case forge.Gitea:
 		return "theme.muted"
 	case forge.Bitbucket:
-		return "#2684FF"
+		return "theme.accent"
 	}
 	return "theme.primary"
 }

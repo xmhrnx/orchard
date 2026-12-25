@@ -4,43 +4,45 @@ package theme
 
 import "github.com/xmhrnx/giode/v2"
 
-// darkPalette is "night orchard": warm charcoal surfaces and honey,
-// the colour of the fruit on the icon. Success is a soft blue, not
-// green, which also reads well for colour-blind people.
+// darkPalette is the orchard after dusk: olive-black ground and bone
+// text. Controls stay neutral, so every colour on screen says something:
+// leaf is in good shape, amber is ready to push, clay is unsaved work,
+// rose is waiting to be pulled and red is broken. There is no blue.
 var darkPalette = giode.Palette{
-	Primary:    "#E8A33D",
-	Secondary:  "#F2BC62",
-	Background: "#0D0C0B",
-	Surface:    "#161513",
-	Text:       "#ECEAE6",
-	Border:     "#2A2825",
-	OnPrimary:  "#1A1206",
-	Muted:      "#9A958D",
-	Accent:     "#E0B871",
-	Success:    "#7AA7F0",
-	Warning:    "#F08452",
-	Danger:     "#F06A6A",
-	Info:       "#A792F5",
-	// Chart series: honey, blue, violet, coral, rose, sky, sand, stone.
-	Chart: []giode.Color{"#E8A33D", "#7AA7F0", "#A792F5", "#F08452", "#F472B6", "#5EC8E5", "#E0B871", "#B8B2A8"},
+	Primary:    "#ECE9DC",
+	Secondary:  "#CFCBBA",
+	Background: "#10120E",
+	Surface:    "#171A14",
+	Text:       "#ECE9DC",
+	Border:     "#2A2E25",
+	OnPrimary:  "#0B0C08",
+	Muted:      "#979A8A",
+	Accent:     "#E6A94F",
+	Success:    "#A3C076",
+	Warning:    "#E2885A",
+	Danger:     "#EF6A5C",
+	Info:       "#DB8FAA",
+	// Neighbouring slots stay apart for colour-blind readers. The last
+	// is for everything grouped as "other".
+	Chart: []giode.Color{"#C98A2B", "#C2557F", "#6F9A45", "#9E5C98", "#CF6238", "#3F9E74", "#6E7164"},
 }
 
-// lightPalette is "morning orchard": parchment and deep honey.
+// lightPalette is the same orchard at noon, on paper.
 var lightPalette = giode.Palette{
-	Primary:    "#B97814",
-	Secondary:  "#CF8E26",
-	Background: "#F5F3EF",
-	Surface:    "#FFFFFF",
-	Text:       "#1C1915",
-	Border:     "#DDD8CF",
-	OnPrimary:  "#FFFFFF",
-	Muted:      "#6F6A62",
-	Accent:     "#A8761F",
-	Success:    "#2F6FD6",
-	Warning:    "#D2601E",
-	Danger:     "#D23C3C",
-	Info:       "#7C5CD6",
-	Chart:      []giode.Color{"#B97814", "#3B6FD0", "#7C5CD6", "#D2601E", "#C0397A", "#1E8FB0", "#A8761F", "#6E6A63"},
+	Primary:    "#26291F",
+	Secondary:  "#43483A",
+	Background: "#F4F2EA",
+	Surface:    "#FCFBF6",
+	Text:       "#1F2219",
+	Border:     "#DAD7C9",
+	OnPrimary:  "#FAF8F0",
+	Muted:      "#666A59",
+	Accent:     "#96600B",
+	Success:    "#4F7228",
+	Warning:    "#AD4C1F",
+	Danger:     "#BF352B",
+	Info:       "#A03D66",
+	Chart:      []giode.Color{"#B0761A", "#B04572", "#5E8A36", "#8F4E88", "#C2562E", "#2F8A60", "#8C8F80"},
 }
 
 // Install registers Orchard's palettes for both modes.

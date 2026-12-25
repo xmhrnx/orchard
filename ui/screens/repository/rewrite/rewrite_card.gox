@@ -9,15 +9,13 @@ import (
 
 func rewriteCardRow(icon string, title string, about string, needsFilterRepo bool) giode.Element {
 	return <row style={{Width: -1, Gap: 12, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
-		       <box style={{Padding: giode.UniformInset(9), BorderRadius: 11, Background: theme.DangerSoft}}>
-			       <components.Glyph name={icon} size={18} color={theme.Danger} />
-		       </box>
+		       <components.Glyph name={icon} size={18} color={theme.Danger} />
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
 			       <text style={theme.Heading}>{title}</text>
 			       <text style={{FontSize: 12.5, Color: theme.Muted, LineHeight: 18}}>{about}</text>
 		       </stack>
 		       <visible if={needsFilterRepo}>
-			       <components.Pill icon="sparkle" text="git-filter-repo" fg={theme.Info} bg={theme.InfoSoft} />
+			       <components.Pill icon="sparkle" text="git-filter-repo" fg={theme.Muted} bg={theme.Hover} />
 		       </visible>
 	       </row>
 }

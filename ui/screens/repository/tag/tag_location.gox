@@ -16,7 +16,7 @@ func remoteOnly() giode.Element {
 }
 
 func localOnly() giode.Element {
-	return <components.Pill icon="push" text="not on origin" fg={theme.Warning} bg={theme.AccentSoft} />
+	return <components.Pill icon="push" text="not on origin" fg={theme.Warning} bg={theme.WarningSoft} />
 }
 
 func lightweightTag() giode.Element {

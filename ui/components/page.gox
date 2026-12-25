@@ -1,0 +1,17 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+// Page centres a column of forms or cards of a readable width under the
+// top bar.
+func Page(kids ...giode.Element) giode.Element {
+	return <row style={{Width: -1, Height: -1, Justify: giode.JustifyCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Top: 26, Left: theme.Gutter, Right: theme.Gutter, Bottom: 16}}}>
+		       <stack style={{Width: -1, Height: -1, MaxWidth: theme.PageWidth, Gap: 20}}>
+			       {...kids}
+		       </stack>
+	       </row>
+}

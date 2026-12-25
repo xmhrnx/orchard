@@ -21,7 +21,7 @@ func rankingCardText(empty string) giode.Element {
 }
 
 func rankingCardShareBar(r rankRow, share float64) giode.Element {
-	return <components.ShareBar label={r.label} value={r.value} share={share} color={theme.Primary} />
+	return <components.ShareBar label={r.label} value={r.value} share={share} color="theme.chart1" />
 }
 
 func rankingCardView(body []giode.Element) giode.Element {

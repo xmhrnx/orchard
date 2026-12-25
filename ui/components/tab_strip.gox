@@ -16,10 +16,8 @@ func newTabButton(tabs []Tab, i int, content func(s giode.PressState) giode.Elem
 }
 
 func (t *TabStrip) view() giode.Element {
-	return <box style={{
-		       BorderRadius: 12, Background: theme.Sunken, Overflow: giode.OverflowHidden,
-		       BorderWidth: 1, BorderColor: theme.Hairline,
-	       }}>
+	return <stack style={{Width: -1}}>
 		       {t.track}
-	       </box>
+		       <box style={{Width: -1, Height: 1, Background: theme.Hairline}} />
+	       </stack>
 }
