@@ -20,7 +20,7 @@ func GraphCellWidth(lanes int) int { return graphInset*2 + max(lanes, 1)*LaneWid
 
 // GraphCell draws one row of the commit tree: the lines passing through
 // and the commit's node. Lines that change lanes bend in smooth curves,
-// so branches read like boughs. head marks the checked-out commit and
+// so branches stay easy to follow. head marks the checked-out commit and
 // merge draws the node hollow.
 func GraphCell(row graph.Row, lanes int, head, merge bool) giode.Element {
 	width := GraphCellWidth(lanes)

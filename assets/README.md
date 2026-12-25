@@ -2,7 +2,7 @@
 
 | Path | What it is |
 | --- | --- |
-| `brand/icon.svg` | The source of the app icon: a tree whose trunk and boughs are git branches, with the newest commit on each branch as amber fruit. |
+| `brand/icon.svg` | The source of the app icon: a ring that is both the O of Orchard and a commit, with the newest commit in amber set into it. |
 | `icon.png` | The icon rendered at 1024×1024, used by the Giode CLI for every platform's app icon and by the window. |
 | `brand/icon-256.png` | The small logo shown in the top bar and title bar. |
 | `icons/` | UI glyphs, 24×24 stroke SVGs that follow the text colour. Each file name is the glyph's name. |

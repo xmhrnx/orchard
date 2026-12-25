@@ -16,8 +16,8 @@ var (
 	logoImg  image.Image
 )
 
-// LogoMark is the app icon at size dp: the git-branch tree bearing
-// commit fruit.
+// LogoMark is the app icon at size dp: a ring for the O and
+// for a commit, with the newest one set into it.
 func LogoMark(size int) giode.Element {
 	logoOnce.Do(func() {
 		if img, err := png.Decode(bytes.NewReader(assets.Logo)); err == nil {
