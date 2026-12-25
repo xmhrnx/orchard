@@ -10,7 +10,7 @@ import (
 func (s *Screen) body() giode.Element {
 	all := s.env.WS.Repos()
 	if len(all) == 0 {
-		return s.plantYourFirstTree()
+		return s.addYourFirst()
 	}
 	list := giode.Element(s.bodyBox())
 	if len(s.rows) == 0 {

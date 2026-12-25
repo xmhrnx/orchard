@@ -9,23 +9,19 @@ import (
 // Colors derived from the palette. Mixing theme tokens yields
 // color-mix values that follow light/dark switches.
 var (
-	Canvas  giode.Color = "theme.background"
-	Surface giode.Color = "theme.surface"
-	// Ground is what pages stand on, below the horizon under the top bar.
-	Ground = giode.Mix("theme.surface", "theme.background", 0.5)
-	// Wood is the trunks and boughs of the repositories' trees.
-	Wood                   = giode.Mix("#94795A", "theme.background", 0.8)
-	WoodBroken             = giode.Mix("theme.danger", "theme.background", 0.55)
-	Raised                 = giode.Mix("theme.text", "theme.surface", 0.035)
-	Sunken                 = giode.Mix("theme.background", "theme.surface", 0.5)
-	Hover                  = giode.Mix("theme.text", "theme.surface", 0.06)
-	Pressed                = giode.Mix("theme.text", "theme.surface", 0.10)
-	Hairline   giode.Color = "theme.border"
+	Canvas   giode.Color = "theme.background"
+	Surface  giode.Color = "theme.surface"
+	Raised               = giode.Mix("theme.text", "theme.surface", 0.035)
+	Sunken               = giode.Mix("theme.background", "theme.surface", 0.5)
+	Hover                = giode.Mix("theme.text", "theme.surface", 0.06)
+	Pressed              = giode.Mix("theme.text", "theme.surface", 0.10)
+	Hairline giode.Color = "theme.border"
 	// Edge outlines what floats over a page: dialogs, menus, panels.
 	Edge = giode.Mix("theme.text", "theme.border", 0.16)
-	// Action fills the main button of a page: deep leaf, so that light
-	// text stays legible on it.
-	Action                  = giode.Mix("theme.success", "theme.background", 0.4)
+	// Action fills the main button of a page: very dark blue under light
+	// text in both modes.
+	Action      giode.Color = "theme.secondary"
+	OnAction    giode.Color = "#F2F4F8"
 	Text        giode.Color = "theme.text"
 	Muted       giode.Color = "theme.muted"
 	Faint                   = giode.Mix("theme.muted", "theme.surface", 0.6)

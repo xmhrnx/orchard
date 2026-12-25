@@ -3,24 +3,19 @@ package shell
 import (
 	"github.com/xmhrnx/giode/v2"
 
-	"orchard/ui/components"
 	"orchard/ui/env"
 	"orchard/ui/theme"
 )
 
-// topBarHeight matches the low treeline, whose horizon is the bar's
-// lower edge.
 const topBarHeight = 52
 
 // TopBar is the one piece of chrome around every page: where to go, the
-// orchard in miniature to move between repositories, the command
-// palette and Coffer. The repository list shows its own, taller
-// treeline, so the bar leaves it out there.
+// pinned repositories, the command palette and Coffer.
 type TopBar struct {
 	env    *env.Env
 	home   *giode.PressableElement
 	links  []*navLink
-	trees  *components.Treeline
+	pinned *pinnedRepos
 	search *giode.PressableElement
 	coffer func() giode.Element
 }
@@ -40,7 +35,7 @@ func NewTopBar(e *env.Env, openPalette func(), coffer func() giode.Element) *Top
 	} {
 		t.links = append(t.links, newNavLink(e, d.label, d.pages))
 	}
-	t.trees = components.NewLowTreeline(e.WS.Repos, e.Nav.OpenRepo, func() string { return e.Nav.Current().RepoID })
+	t.pinned = &pinnedRepos{env: e}
 	t.bindControls(openPalette)
 	return t
 }
@@ -53,11 +48,7 @@ func (t *TopBar) Layout(gtx giode.Context) giode.Dimensions {
 	for i, l := range t.links {
 		links[i] = l
 	}
-	middle, horizon := giode.Element(t.trees), true
-	if t.env.Nav.Current().Page == env.PageRepos {
-		middle, horizon = nil, false
-	}
-	return t.view(links, middle, horizon, t.env.WS.Busy()).Layout(gtx)
+	return t.view(links, t.env.WS.Busy()).Layout(gtx)
 }
 
 // navLink is a destination in the bar, bright while it is on screen.

@@ -149,10 +149,10 @@ command palette.
 - Shortcuts: `Ctrl/⌘+Shift+U` update all, `Ctrl/⌘+Shift+F` fetch all, `F5` refresh,
   `Ctrl/⌘+1/2/3/,` for the pages, `Alt+←` back.
 - Open a repository in the file manager or a terminal, copy paths and hashes.
-- The top bar shows the orchard as a row of trees, one per repository: green tips are clean,
-  orange ones are changed files, amber ones commits to push, and pink roots commits to pull.
-  Click a tree to open its repository. The filters over the list use the same colours.
-- Dark ("night orchard") and light ("morning orchard") themes in bark, leaf and bone, the
+- Pinned repositories sit in the top bar on every page, with a dot when something is waiting:
+  orange for changed files, amber for commits to push, pink for commits to pull, red for
+  problems. The filters over the list use the same colours.
+- A black and very dark blue theme and a light one, the
   system's own window frame styled to match (on a Mac the content runs under the title bar, with
   the native traffic lights), and animated transitions.
 
@@ -229,7 +229,7 @@ ui/                  GOX views and their Go state and event handlers
   theme/             palettes, fonts and shared style tokens
   env/               what screens share: window, workspace, toasts, navigation
   shell/             window bar, top bar, command palette and Coffer connection
-  components/        controls, trees, rows and dialogs shared across features
+  components/        controls, rows and dialogs shared across features
   screens/
     overview/        repository list, scanning and removal
     account/         connected hosting accounts

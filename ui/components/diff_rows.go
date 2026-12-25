@@ -49,7 +49,7 @@ func diffLine(l gitx.DiffLine) giode.Element {
 	case gitx.LineRemoved:
 		fg, bg = giode.Mix(string(theme.Danger), "theme.text", 0.75), giode.Mix(string(theme.Danger), "theme.surface", 0.12)
 	case gitx.LineHunk:
-		fg, bg = theme.Info, theme.InfoSoft
+		fg, bg = theme.Muted, "transparent"
 	case gitx.LineMeta:
 		fg = theme.Muted
 	}

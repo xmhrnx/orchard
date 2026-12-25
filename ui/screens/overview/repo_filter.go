@@ -21,7 +21,7 @@ const (
 	filterIssues
 )
 
-// filters labels the choices with the colours the trees use.
+// filters labels the choices with the colours the rows use.
 func (s *Screen) filters() []components.Filter {
 	count := func(f repoFilter) func() int { return func() int { return s.counts[f] } }
 	return []components.Filter{

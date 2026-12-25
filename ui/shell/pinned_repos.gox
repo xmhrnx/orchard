@@ -1,0 +1,32 @@
+package shell
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"orchard/ui/theme"
+)
+
+func (l *pinnedRepo) newPress(name string) *giode.PressableElement {
+	return <giode.Pressable content={l.content} label={"Open " + name} onClick={l.handleClick} />
+}
+
+func pinnedRepoView(name string, fg giode.Color, weight giode.FontWeight, bg, dot giode.Color) giode.Element {
+	return <row style={{
+		       Gap: 7, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, MaxWidth: pinSlot - 2,
+		       Padding: giode.SymmetricInset(10, 6), BorderRadius: theme.Radius, Background: bg, Transition: theme.HoverFade,
+	       }}>
+		       <visible if={dot != ""}>
+			       <box style={{Width: 6, Height: 6, BorderRadius: 3, Background: dot}} />
+		       </visible>
+		       <text style={theme.Ellipsis(giode.Styles{FontSize: 13, FontWeight: weight, Color: fg})}>{name}</text>
+	       </row>
+}
+
+func pinnedReposView(links []giode.Element) giode.Element {
+	return <row style={{Width: -1, Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 10}}}>
+		       <visible if={len(links) > 0}>
+			       <box style={{Width: 1, Height: 18, Background: theme.Hairline, Margin: giode.Inset{Right: 8}}} />
+		       </visible>
+		       {...links}
+	       </row>
+}

@@ -35,7 +35,7 @@ func working(n int) giode.Element {
 	return <text style={theme.Caption}>{fmt.Sprintf("Working on %d…", n)}</text>
 }
 
-func (t *TopBar) view(links []giode.Element, middle giode.Element, horizon bool, busy int) giode.Element {
+func (t *TopBar) view(links []giode.Element, busy int) giode.Element {
 	return <stack style={{Width: -1}}>
 		       <row style={{Width: -1, Height: topBarHeight, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: theme.Canvas}}>
 			       <row style={{Gap: 18, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: theme.Gutter}}}>
@@ -45,9 +45,7 @@ func (t *TopBar) view(links []giode.Element, middle giode.Element, horizon bool,
 				       </row>
 			       </row>
 			       <box style={{FlexGrow: 1}}>
-				       <visible if={middle != nil}>
-					       {middle}
-				       </visible>
+				       {t.pinned}
 			       </box>
 			       <row style={{Gap: 12, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Right: theme.Gutter - 6}}}>
 				       <visible if={busy > 0}>
@@ -59,8 +57,6 @@ func (t *TopBar) view(links []giode.Element, middle giode.Element, horizon bool,
 				       <t.coffer />
 			       </row>
 		       </row>
-		       <visible if={horizon}>
-			       <box style={{Width: -1, Height: 1, Background: theme.Hairline}} />
-		       </visible>
+		       <box style={{Width: -1, Height: 1, Background: theme.Hairline}} />
 	       </stack>
 }

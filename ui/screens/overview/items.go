@@ -37,7 +37,6 @@ func (s *Screen) visibleIDs() []string {
 func (s *Screen) collectRows() {
 	f, query := repoFilter(s.filter.Active()), strings.ToLower(strings.TrimSpace(s.search.Query()))
 	s.rows, s.counts = s.rows[:0], [filterIssues + 1]int{}
-	clear(s.lit)
 	for _, r := range s.env.WS.Repos() {
 		if !matchesQuery(r, query) {
 			continue
@@ -49,7 +48,6 @@ func (s *Screen) collectRows() {
 		}
 		if f.includes(r) {
 			s.rows = append(s.rows, r)
-			s.lit[r.ID] = true
 		}
 	}
 	s.sel.Retain(s.allIDs())

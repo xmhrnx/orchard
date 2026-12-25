@@ -9,7 +9,7 @@ import (
 func (s *Screen) sectionsView() giode.Element {
 	return <stack style={{Width: -1, Gap: 16, Padding: giode.Inset{Bottom: 24}}}>
 		       <components.Section title="Appearance" trailing={nil}>
-			       <SettingRow title="Theme" about="Night orchard or morning orchard." control={s.themeMode} />
+			       <SettingRow title="Theme" about="Black and very dark blue, or white." control={s.themeMode} />
 		       </components.Section>
 		       {s.Updates}
 		       <components.Section title="Repository updates" trailing={nil}>

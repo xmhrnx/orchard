@@ -25,7 +25,7 @@ func Button(label, icon string, kind ButtonKind, onClick func()) *giode.ButtonEl
 	variant := giode.VariantContained
 	switch kind {
 	case Primary:
-		st.Background, st.Color = theme.Action, theme.Text
+		st.Background, st.Color = theme.Action, theme.OnAction
 	case Secondary:
 		st.Background, st.Color = theme.Raised, theme.Text
 		st.BorderColor, st.BorderWidth = theme.Hairline, 1
